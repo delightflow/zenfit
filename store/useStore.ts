@@ -16,6 +16,18 @@ export interface UserProfile {
   planWeeks?: number; // 플랜 기간 (주)
 }
 
+/** 단건 결제(자동 갱신 없음) 구매 내역 */
+export interface PlanPurchase {
+  planId: 'plan_4w' | 'plan_8w';
+  weeks: number;
+  amount: number; // KRW
+  orderId: string;
+  paymentKey?: string;
+  status: 'paid' | 'pending_confirm' | 'test';
+  paidAt: string; // ISO
+  expiresAt: string; // ISO — 이용 기간 끝 (자동 갱신 없음)
+}
+
 export interface WorkoutLog {
   date: string; // YYYY-MM-DD
   completed: boolean;
@@ -64,6 +76,14 @@ interface AppState {
   splitPlans: Record<string, string[]>; // split -> exerciseId[] (분할별 고정 운동 목록)
   exerciseWeights: Record<string, number>; // exerciseId -> 마지막 사용 무게(kg)
   blacklistedExercises: string[]; // 추천하지 않기 운동 ID 목록
+  bodyweightOnly: boolean; // 도구 없는 맨몸 운동만 추천
+  setBodyweightOnly: (val: boolean) => void;
+
+  // 웹 퀴즈 퍼널 / 단건 결제
+  quizAnswers: Record<string, any> | null;
+  setQuizAnswers: (answers: Record<string, any>) => void;
+  purchase: PlanPurchase | null;
+  setPurchase: (p: PlanPurchase | null) => void;
 
   setLastSplit: (split: string) => void;
   setSplitPlan: (split: string, exerciseIds: string[]) => void;
@@ -116,6 +136,22 @@ export const useStore = create<AppState>((set, get) => ({
   splitPlans: {},
   exerciseWeights: {},
   blacklistedExercises: [],
+  bodyweightOnly: false,
+  quizAnswers: null,
+  purchase: null,
+
+  setBodyweightOnly: (val) => {
+    set({ bodyweightOnly: val });
+    get().saveToStorage();
+  },
+  setQuizAnswers: (answers) => {
+    set({ quizAnswers: answers });
+    get().saveToStorage();
+  },
+  setPurchase: (p) => {
+    set({ purchase: p });
+    get().saveToStorage();
+  },
 
   addWorkoutLog: (log) => {
     set((state) => ({
@@ -228,6 +264,9 @@ export const useStore = create<AppState>((set, get) => ({
           splitPlans: parsed.splitPlans ?? {},
           exerciseWeights: parsed.exerciseWeights ?? {},
           blacklistedExercises: parsed.blacklistedExercises ?? [],
+          bodyweightOnly: parsed.bodyweightOnly ?? false,
+          quizAnswers: parsed.quizAnswers ?? null,
+          purchase: parsed.purchase ?? null,
         });
         get().checkStreak();
       }
@@ -252,6 +291,9 @@ export const useStore = create<AppState>((set, get) => ({
         splitPlans: state.splitPlans,
         exerciseWeights: state.exerciseWeights,
         blacklistedExercises: state.blacklistedExercises,
+        bodyweightOnly: state.bodyweightOnly,
+        quizAnswers: state.quizAnswers,
+        purchase: state.purchase,
       });
       await AsyncStorage.setItem(STORAGE_KEY, data);
     } catch (e) {

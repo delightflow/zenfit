@@ -35,6 +35,7 @@ try {
 
 let generateWorkoutPlan: any, generateSplitPlan: any, getRecommendedParts: any, getNextSplit: any, allExercises: any;
 let BODY_PART_LABELS: any, BODY_PART_EMOJI: any, SPLIT_DEFS: any, getDefaultWeight: any, applyProgressiveOverload: any;
+let isHomeBodyweight: (e: any) => boolean = (e) => e?.equipment === 'bodyweight' || e?.equipment === 'none';
 try {
   const data = require('../../data/exercises');
   generateWorkoutPlan = data.generateWorkoutPlan;
@@ -47,6 +48,7 @@ try {
   BODY_PART_LABELS = data.BODY_PART_LABELS;
   BODY_PART_EMOJI = data.BODY_PART_EMOJI;
   SPLIT_DEFS = data.SPLIT_DEFS;
+  if (data.isHomeBodyweight) isHomeBodyweight = data.isHomeBodyweight;
 } catch (e: any) {
   MODULE_ERRORS.push(`exercises: ${e?.message}`);
 }
@@ -390,6 +392,8 @@ function WorkoutScreenInner() {
   const setSplitPlanStore = useStore((s: any) => s.setSplitPlan);
   const updateExerciseWeights = useStore((s: any) => s.updateExerciseWeights);
   const toggleBlacklist = useStore((s: any) => s.toggleBlacklist);
+  const bodyweightOnly: boolean = useStore((s: any) => s.bodyweightOnly) ?? false;
+  const setBodyweightOnly = useStore((s: any) => s.setBodyweightOnly);
 
   const [plan, setPlan] = useState<WorkoutPlan | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
@@ -443,10 +447,10 @@ function WorkoutScreenInner() {
   const goalSplits = SPLIT_DEFS?.[profile?.goal || 'maintain'] || SPLIT_DEFS?.maintain || {};
 
   // 분할 선택 시 결정적 플랜 생성 (저장된 운동 + 무게 사용)
-  const handleSelectSplit = (split: 'A' | 'B' | 'C') => {
+  const handleSelectSplit = (split: 'A' | 'B' | 'C', bwOnly: boolean = bodyweightOnly, force = false) => {
     if (!profile || !generateSplitPlan) return;
     // 이미 선택된 분할이면 운동 목록 유지 (재생성 방지)
-    if (activeSplit === split && plan) return;
+    if (!force && activeSplit === split && plan) return;
     try {
       const goal = profile.goal || 'maintain';
       const experience = profile.experience || 'beginner';
@@ -456,6 +460,7 @@ function WorkoutScreenInner() {
         savedWeights: exerciseWeights,
         blacklist: blacklistedExercises,
         oneRM: profile?.estimatedOneRM,
+        bodyweightOnly: bwOnly,
       });
       if (newPlan && newPlan.exercises.length > 0) {
         setPlan(newPlan);
@@ -1073,6 +1078,7 @@ function WorkoutScreenInner() {
         savedWeights: exerciseWeights,
         blacklist: blacklistedExercises,
         oneRM: profile?.estimatedOneRM,
+        bodyweightOnly,
       });
       console.log('[ZenFit] Plan result:', { exerciseCount: workout?.exercises?.length, name: workout?.name });
       if (workout && workout.exercises && workout.exercises.length > 0) {
@@ -1368,7 +1374,8 @@ function WorkoutScreenInner() {
     const currentEx = plan.exercises[swapIndex].exercise;
     const currentIds = plan.exercises.map((e) => e.exercise.id);
     return allExercises.filter(
-      (e) => e.bodyPart === currentEx.bodyPart && !currentIds.includes(e.id)
+      (e) => e.bodyPart === currentEx.bodyPart && !currentIds.includes(e.id) &&
+             (!bodyweightOnly || isHomeBodyweight(e))
     );
   };
 
@@ -1482,6 +1489,24 @@ function WorkoutScreenInner() {
               )}
             </View>
           </View>
+
+          {/* 맨몸 운동만 보기 필터 */}
+          <TouchableOpacity
+            style={[styles.bwToggle, bodyweightOnly && styles.bwToggleOn]}
+            onPress={() => {
+              const next = !bodyweightOnly;
+              setBodyweightOnly?.(next);
+              handleSelectSplit(activeSplit || 'A', next, true);
+            }}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: bodyweightOnly }}
+          >
+            <Text style={styles.bwToggleIcon}>{bodyweightOnly ? '✅' : '⬜'}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.bwToggleTitle, bodyweightOnly && { color: Colors.primary }]}>맨몸 운동만 보기</Text>
+              <Text style={styles.bwToggleDesc}>기구 없이 집에서 (의자·벽·수건 정도만)</Text>
+            </View>
+          </TouchableOpacity>
 
           {plan.exercises.map((item, exIdx) => {
             const isWeighted = item.exercise.equipment !== 'bodyweight';
@@ -1677,6 +1702,7 @@ function WorkoutScreenInner() {
                 const currentIds = plan?.exercises.map((e) => e.exercise.id) ?? [];
                 const filtered = (allExercises ?? []).filter((e: any) =>
                   !currentIds.includes(e.id) &&
+                  (!bodyweightOnly || isHomeBodyweight(e)) &&
                   (addSearchQuery === '' || e.name.toLowerCase().includes(addSearchQuery.toLowerCase()))
                 );
                 return filtered.length === 0 ? (
@@ -2365,6 +2391,18 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   splitChipResetText: { color: Colors.textMuted, fontSize: FontSize.xs },
+
+  // 맨몸 운동만 보기 토글
+  bwToggle: {
+    marginHorizontal: Spacing.lg, marginTop: Spacing.md, marginBottom: Spacing.sm,
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
+    backgroundColor: Colors.card, borderRadius: BorderRadius.md,
+    padding: Spacing.md, borderWidth: 1, borderColor: Colors.cardBorder,
+  },
+  bwToggleOn: { borderColor: Colors.primary, backgroundColor: 'rgba(78,238,176,0.08)' },
+  bwToggleIcon: { fontSize: 18 },
+  bwToggleTitle: { color: Colors.text, fontSize: FontSize.sm, fontWeight: '700' },
+  bwToggleDesc: { color: Colors.textMuted, fontSize: FontSize.xs, marginTop: 2 },
 
   // + 운동 추가 버튼
   addExerciseBtn: {

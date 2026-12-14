@@ -27,9 +27,23 @@ jobs:
       - run: npm ci
 
       - name: Build web
+        # ⚠️ EXPO_PUBLIC_* 값은 공개 번들에 그대로 들어간다. 비밀 키를 여기에 넣지 말 것.
+        #    (Gemini 키·토스 시크릿 키는 Supabase Edge Function 시크릿으로만 관리)
         env:
-          EXPO_PUBLIC_GEMINI_API_KEY: ${{ secrets.EXPO_PUBLIC_GEMINI_API_KEY }}
+          EXPO_PUBLIC_AI_PROXY_URL: ${{ vars.EXPO_PUBLIC_AI_PROXY_URL }}
+          EXPO_PUBLIC_TOSS_CLIENT_KEY: ${{ vars.EXPO_PUBLIC_TOSS_CLIENT_KEY }}
+          EXPO_PUBLIC_PAYMENT_CONFIRM_URL: ${{ vars.EXPO_PUBLIC_PAYMENT_CONFIRM_URL }}
+          EXPO_PUBLIC_FUNNEL_EVENTS_URL: ${{ vars.EXPO_PUBLIC_FUNNEL_EVENTS_URL }}
         run: npx expo export --platform web
+
+      - name: Fail if a Google API key leaked into the bundle
+        run: |
+          if grep -rEl 'AIza[0-9A-Za-z_-]{35}' dist; then
+            echo "::error::Google API key found in web bundle"; exit 1
+          fi
+
+      - name: SPA fallback for deep links (/quiz/success 등)
+        run: cp dist/index.html dist/404.html
 
       - name: Add .nojekyll
         run: touch dist/.nojekyll

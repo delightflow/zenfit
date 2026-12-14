@@ -20,8 +20,13 @@ function TabIcon({ name, focused }: { name: string; focused: boolean }) {
 
 export default function TabLayout() {
   const onboarded = useStore((s) => s.onboarded);
+  const purchase = useStore((s) => s.purchase);
   const insets = useSafeAreaInsets();
 
+  // 웹 빌드 = '8주 맨몸 홈트 플랜' 퍼널: 퀴즈 → 결제(단건) 후 앱 진입
+  if (Platform.OS === 'web' && (!onboarded || !purchase)) {
+    return <Redirect href="/quiz" />;
+  }
   if (!onboarded) {
     return <Redirect href="/onboarding" />;
   }

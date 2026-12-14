@@ -8,10 +8,9 @@ import * as ImagePicker from 'expo-image-picker';
 import { Colors, Spacing, FontSize, BorderRadius } from '../../constants/theme';
 import { useStore, BodyPhoto } from '../../store/useStore';
 import Svg, { Rect, Text as SvgText, Line } from 'react-native-svg';
-import Constants from 'expo-constants';
+import { analyzeBodyPhoto, isBodyAnalysisAvailable } from '../../services/bodyAnalysis';
 
-const GEMINI_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY
-  || Constants.expoConfig?.extra?.EXPO_PUBLIC_GEMINI_API_KEY || '';
+const AI_AVAILABLE = isBodyAnalysisAvailable();
 const { width: SCREEN_W } = Dimensions.get('window');
 const PHOTO_SIZE = (SCREEN_W - Spacing.lg * 2 - Spacing.sm) / 2;
 
@@ -84,55 +83,6 @@ function MiniChart({ data, color, label, unit }: { data: number[], color: string
       </Text>
     </View>
   );
-}
-
-// ─── Gemini Vision Analysis ───
-async function analyzeBodyPhoto(base64: string, profile: any): Promise<string> {
-  if (!GEMINI_KEY) return '(API 키가 설정되지 않았습니다. 앱을 업데이트해주세요.)';
-  try {
-    const prompt = `당신은 피트니스 전문 트레이너입니다. 이 체형 사진을 분석해주세요.
-
-사용자 정보: ${profile.gender === 'male' ? '남성' : '여성'}, ${profile.age}세, ${profile.height}cm, ${profile.weight}kg
-목표: ${profile.goal === 'lose' ? '체중 감량' : profile.goal === 'gain' ? '근육 증가' : '체력 향상'} (목표 체중: ${profile.targetWeight}kg)
-
-다음 항목을 200자 이내로 분석해주세요:
-1. 현재 체형 평가 (간단히)
-2. 추정 체지방률
-3. 6개월 후 예상 변화
-4. 맞춤 운동 조언 1가지
-
-친근하고 동기부여가 되는 톤으로 작성해주세요. 한국어로 답변하세요.`;
-
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_KEY}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: 'image/jpeg', data: base64 } },
-            ],
-          }],
-        }),
-      }
-    );
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      console.error('[ZenFit] Gemini API error:', res.status, errText);
-      return `분석 실패 (${res.status}). 잠시 후 다시 시도해주세요.`;
-    }
-    const json = await res.json();
-    if (json?.error) {
-      console.error('[ZenFit] Gemini error:', json.error);
-      return `AI 분석 오류: ${json.error.message || '알 수 없는 오류'}`;
-    }
-    return json?.candidates?.[0]?.content?.parts?.[0]?.text || '분석 결과를 가져올 수 없습니다.';
-  } catch (e: any) {
-    console.error('[ZenFit] Gemini fetch error:', e);
-    return `분석 중 오류: ${e?.message || '네트워크를 확인해주세요.'}`;
-  }
 }
 
 // ─── Main Screen ───
@@ -239,13 +189,13 @@ export default function SimulationScreen() {
       }
 
       // Auto-analyze with Gemini
-      if (base64Data && GEMINI_KEY) {
+      if (base64Data && AI_AVAILABLE) {
         setAnalyzing(id);
         const analysis = await analyzeBodyPhoto(base64Data, profile);
         updateBodyPhoto(id, { aiAnalysis: analysis });
         setAnalyzing(null);
-      } else if (!GEMINI_KEY) {
-        updateBodyPhoto(id, { aiAnalysis: '(API 키 미설정 - AI 분석 불가)' });
+      } else if (!AI_AVAILABLE) {
+        updateBodyPhoto(id, { aiAnalysis: '(AI 분석 서버 미연결 - 사진은 저장됨)' });
       } else if (!base64Data) {
         updateBodyPhoto(id, { aiAnalysis: '(이미지 변환 실패 - 사진은 저장됨)' });
       }

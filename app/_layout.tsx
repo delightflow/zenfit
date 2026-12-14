@@ -41,6 +41,9 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding/index" options={{ animation: 'fade' }} />
         <Stack.Screen name="workout/index" options={{ animation: 'fade' }} />
+        <Stack.Screen name="quiz/index" options={{ animation: 'fade' }} />
+        <Stack.Screen name="quiz/success" options={{ animation: 'fade' }} />
+        <Stack.Screen name="quiz/fail" options={{ animation: 'fade' }} />
       </Stack>
     </>
   );

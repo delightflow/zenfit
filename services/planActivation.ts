@@ -1,0 +1,36 @@
+import { useStore, PlanPurchase } from '../store/useStore';
+import { getOffer, profileFromAnswers, PlanId } from '../data/funnel';
+
+/** 결제(또는 무료 체험) 후 퀴즈 답변으로 프로필을 만들고 맨몸 플랜을 활성화한다 */
+export function activatePlan(opts: {
+  planId: PlanId;
+  status: PlanPurchase['status'];
+  orderId: string;
+  paymentKey?: string;
+  paidAt?: string;
+}) {
+  const st = useStore.getState();
+  const offer = getOffer(opts.planId);
+  const answers = st.quizAnswers ?? {};
+  const paidAt = opts.paidAt ? new Date(opts.paidAt) : new Date();
+  const expiresAt = new Date(paidAt.getTime() + offer.weeks * 7 * 24 * 60 * 60 * 1000);
+
+  st.setProfile(profileFromAnswers(answers, offer.weeks));
+  st.setBodyweightOnly(true);
+  st.setPurchase({
+    planId: offer.id,
+    weeks: offer.weeks,
+    amount: offer.price,
+    orderId: opts.orderId,
+    paymentKey: opts.paymentKey,
+    status: opts.status,
+    paidAt: paidAt.toISOString(),
+    expiresAt: expiresAt.toISOString(),
+  });
+  st.setOnboarded(true);
+}
+
+export const formatDate = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+};

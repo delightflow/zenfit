@@ -1,0 +1,652 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Modal, ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useLocalSearchParams } from 'expo-router';
+import Svg, { Polyline, Circle, Text as SvgText, Line } from 'react-native-svg';
+import { Colors, Spacing, FontSize, BorderRadius } from '../../constants/theme';
+import { useStore } from '../../store/useStore';
+import {
+  QUIZ_STEPS, QuizStep, PLAN_OFFERS, DEFAULT_PLAN, PlanId, getOffer, formatWon, perDay,
+  profileFromAnswers, experienceFromAnswers, bmi, bmiLabel, projectWeights,
+  BUSINESS_INFO, REFUND_POLICY,
+} from '../../data/funnel';
+import { generateSplitPlan, SPLIT_DEFS } from '../../data/exercises';
+import { track } from '../../services/funnelAnalytics';
+import { paymentMode, isTestKey, newOrderId, requestPlanPayment } from '../../services/payments';
+import { activatePlan } from '../../services/planActivation';
+import { quizStyles } from '../../components/quizStyles';
+
+type Phase = 'intro' | 'quiz' | 'loading' | 'result' | 'paywall';
+
+const EXP_LABEL = { beginner: '입문', intermediate: '중급', advanced: '고급' } as const;
+
+export default function QuizScreen() {
+  const params = useLocalSearchParams<{ step?: string }>();
+  const savedAnswers = useStore((s) => s.quizAnswers);
+  const setQuizAnswers = useStore((s) => s.setQuizAnswers);
+
+  const resumePaywall = params.step === 'paywall' && !!savedAnswers;
+  const [phase, setPhase] = useState<Phase>(resumePaywall ? 'paywall' : 'intro');
+  const [stepIdx, setStepIdx] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, any>>(savedAnswers ?? {});
+  const [selectedPlan, setSelectedPlan] = useState<PlanId>(DEFAULT_PLAN);
+
+  useEffect(() => {
+    track(resumePaywall ? 'paywall_resume' : 'landing_view');
+  }, []);
+
+  const step = QUIZ_STEPS[stepIdx];
+
+  const goNext = (next: Record<string, any>) => {
+    if (stepIdx < QUIZ_STEPS.length - 1) {
+      track('quiz_step', { step: step.id, idx: stepIdx });
+      setStepIdx(stepIdx + 1);
+    } else {
+      track('quiz_complete', {
+        goal: next.goal, exp: experienceFromAnswers(next), freq: next.frequency,
+      });
+      setQuizAnswers(next);
+      setPhase('loading');
+    }
+  };
+
+  const goBack = () => {
+    if (stepIdx === 0) setPhase('intro');
+    else setStepIdx(stepIdx - 1);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.frame}>
+        {phase === 'intro' && (
+          <Intro onStart={() => { track('quiz_start'); setPhase('quiz'); }} />
+        )}
+        {phase === 'quiz' && (
+          <QuizQuestion
+            key={step.id}
+            step={step}
+            idx={stepIdx}
+            answers={answers}
+            onBack={goBack}
+            onAnswer={(value) => {
+              const next = { ...answers, [step.id]: value };
+              setAnswers(next);
+              goNext(next);
+            }}
+          />
+        )}
+        {phase === 'loading' && <Loading onDone={() => { track('result_view'); setPhase('result'); }} />}
+        {phase === 'result' && (
+          <Result answers={answers} onContinue={() => { track('paywall_view'); setPhase('paywall'); }} />
+        )}
+        {phase === 'paywall' && (
+          <Paywall answers={answers} selected={selectedPlan} onSelect={setSelectedPlan} />
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+// ───────────────────────── Intro ─────────────────────────
+
+function Intro({ onStart }: { onStart: () => void }) {
+  return (
+    <ScrollView contentContainerStyle={styles.introWrap}>
+      <Text style={styles.brand}>심핏</Text>
+      <Text style={styles.heroEmoji}>🏠💪</Text>
+      <Text style={styles.heroTitle}>8주 맨몸 홈트 플랜</Text>
+      <Text style={styles.heroSub}>
+        기구 없이, 집에서, 하루 20분.{'\n'}1분 퀴즈로 내 몸에 맞는 플랜을 받아보세요.
+      </Text>
+      <View style={styles.bullets}>
+        {[
+          '✅ 등·어깨·코어·하체 부위별 맨몸 루틴',
+          '✅ 내 체력에 맞춘 A/B/C 분할',
+          '✅ 세트·휴식을 알려주는 음성 코칭',
+          '✅ 1회 결제 · 자동 갱신 없음',
+        ].map((b) => <Text key={b} style={styles.bullet}>{b}</Text>)}
+      </View>
+      <TouchableOpacity style={styles.primaryBtn} onPress={onStart}>
+        <Text style={styles.primaryBtnText}>퀴즈 시작하기</Text>
+      </TouchableOpacity>
+      <Text style={styles.finePrint}>약 1분 · 질문 {QUIZ_STEPS.filter((s) => s.kind !== 'info').length}개</Text>
+    </ScrollView>
+  );
+}
+
+// ───────────────────────── Question ─────────────────────────
+
+function QuizQuestion({
+  step, idx, answers, onAnswer, onBack,
+}: {
+  step: QuizStep; idx: number; answers: Record<string, any>;
+  onAnswer: (v: any) => void; onBack: () => void;
+}) {
+  const progress = (idx + 1) / QUIZ_STEPS.length;
+  const [multi, setMulti] = useState<string[]>(
+    step.kind === 'multi' ? (answers[step.id] as string[] | undefined) ?? [] : []
+  );
+  const [text, setText] = useState<string>(
+    step.kind === 'number' || step.kind === 'text' ? String(answers[step.id] ?? '') : ''
+  );
+  const [picked, setPicked] = useState<string | null>(null);
+  const advancing = useRef(false);
+
+  const pickSingle = (v: string) => {
+    if (advancing.current) return;
+    advancing.current = true;
+    setPicked(v);
+    setTimeout(() => onAnswer(v), 180);
+  };
+
+  // 숫자 입력 검증
+  let numError: string | null = null;
+  let numValue = NaN;
+  if (step.kind === 'number') {
+    numValue = Number(text);
+    if (text === '') numError = '';
+    else if (!Number.isFinite(numValue) || numValue < step.min || numValue > step.max) {
+      numError = `${step.min}–${step.max}${step.unit} 사이로 입력해주세요`;
+    } else if (step.id === 'targetWeight') {
+      const h = Number(answers.height) || 0;
+      const b = bmi(h, numValue);
+      if (h && b < 17) numError = '건강을 위해 조금 더 높은 목표를 정해주세요 (BMI 17 이상)';
+    }
+  }
+
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={styles.qHeader}>
+        <TouchableOpacity onPress={onBack} hitSlop={12}>
+          <Text style={styles.backText}>←</Text>
+        </TouchableOpacity>
+        <View style={styles.progressTrack}>
+          <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+        </View>
+        <Text style={styles.progressText}>{idx + 1}/{QUIZ_STEPS.length}</Text>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.qBody} keyboardShouldPersistTaps="handled">
+        {step.kind === 'info' ? (
+          <View style={styles.infoCard}>
+            <Text style={styles.infoEmoji}>{step.emoji}</Text>
+            <Text style={styles.qTitle}>{step.title}</Text>
+            <Text style={styles.infoBody}>{step.body}</Text>
+          </View>
+        ) : (
+          <>
+            <Text style={styles.qTitle}>{step.title}</Text>
+            {step.subtitle ? <Text style={styles.qSub}>{step.subtitle}</Text> : null}
+          </>
+        )}
+
+        {step.kind === 'single' && step.options.map((o) => {
+          const active = picked === o.value || (!picked && answers[step.id] === o.value);
+          return (
+            <TouchableOpacity
+              key={o.value}
+              style={[styles.option, active && styles.optionActive]}
+              onPress={() => pickSingle(o.value)}
+              accessibilityRole="button"
+            >
+              {o.emoji ? <Text style={styles.optionEmoji}>{o.emoji}</Text> : null}
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.optionLabel, active && { color: Colors.primary }]}>{o.label}</Text>
+                {o.desc ? <Text style={styles.optionDesc}>{o.desc}</Text> : null}
+              </View>
+            </TouchableOpacity>
+          );
+        })}
+
+        {step.kind === 'multi' && step.options.map((o) => {
+          const active = multi.includes(o.value);
+          return (
+            <TouchableOpacity
+              key={o.value}
+              style={[styles.option, active && styles.optionActive]}
+              onPress={() => setMulti(active ? multi.filter((x) => x !== o.value) : [...multi, o.value])}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: active }}
+            >
+              {o.emoji ? <Text style={styles.optionEmoji}>{o.emoji}</Text> : null}
+              <Text style={[styles.optionLabel, { flex: 1 }, active && { color: Colors.primary }]}>{o.label}</Text>
+              <Text style={styles.check}>{active ? '☑️' : '⬜'}</Text>
+            </TouchableOpacity>
+          );
+        })}
+
+        {step.kind === 'number' && (
+          <View style={styles.numberRow}>
+            <TextInput
+              style={styles.numberInput}
+              value={text}
+              onChangeText={(t) => setText(t.replace(/[^0-9.]/g, '').slice(0, 5))}
+              placeholder={step.placeholder}
+              placeholderTextColor={Colors.textMuted}
+              keyboardType="decimal-pad"
+              autoFocus
+              onSubmitEditing={() => { if (numError === null) onAnswer(numValue); }}
+            />
+            <Text style={styles.numberUnit}>{step.unit}</Text>
+          </View>
+        )}
+        {step.kind === 'number' && numError ? <Text style={styles.errorText}>{numError}</Text> : null}
+        {step.kind === 'number' && step.id === 'targetWeight' && numError === null && (
+          <Text style={styles.qSub}>
+            목표 BMI {bmi(Number(answers.height) || 0, numValue)} · {bmiLabel(bmi(Number(answers.height) || 0, numValue))}
+          </Text>
+        )}
+
+        {step.kind === 'text' && (
+          <TextInput
+            style={styles.textInput}
+            value={text}
+            onChangeText={(t) => setText(t.slice(0, 12))}
+            placeholder={step.placeholder}
+            placeholderTextColor={Colors.textMuted}
+            autoFocus
+            onSubmitEditing={() => onAnswer(text.trim())}
+          />
+        )}
+      </ScrollView>
+
+      {step.kind !== 'single' && (
+        <View style={styles.footer}>
+          {step.kind === 'info' && (
+            <TouchableOpacity style={styles.primaryBtn} onPress={() => onAnswer(true)}>
+              <Text style={styles.primaryBtnText}>계속</Text>
+            </TouchableOpacity>
+          )}
+          {step.kind === 'multi' && (
+            <TouchableOpacity
+              style={[styles.primaryBtn, multi.length < (step.min ?? 1) && styles.btnDisabled]}
+              disabled={multi.length < (step.min ?? 1)}
+              onPress={() => onAnswer(multi)}
+            >
+              <Text style={styles.primaryBtnText}>다음</Text>
+            </TouchableOpacity>
+          )}
+          {step.kind === 'number' && (
+            <TouchableOpacity
+              style={[styles.primaryBtn, numError !== null && styles.btnDisabled]}
+              disabled={numError !== null}
+              onPress={() => onAnswer(numValue)}
+            >
+              <Text style={styles.primaryBtnText}>다음</Text>
+            </TouchableOpacity>
+          )}
+          {step.kind === 'text' && (
+            <TouchableOpacity
+              style={[styles.primaryBtn, !step.optional && !text.trim() && styles.btnDisabled]}
+              disabled={!step.optional && !text.trim()}
+              onPress={() => onAnswer(text.trim())}
+            >
+              <Text style={styles.primaryBtnText}>{text.trim() ? '다음' : '건너뛰기'}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
+// ───────────────────────── Loading ─────────────────────────
+
+const LOADING_STEPS = [
+  '답변 분석 중',
+  '체력 수준에 맞게 난이도 조정 중',
+  '맨몸 동작으로 A/B/C 분할 구성 중',
+  '8주 진행 계획 만드는 중',
+];
+
+function Loading({ onDone }: { onDone: () => void }) {
+  const [pct, setPct] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => {
+      setPct((p) => {
+        if (p >= 100) { clearInterval(t); setTimeout(onDone, 300); return 100; }
+        return p + 2;
+      });
+    }, 60);
+    return () => clearInterval(t);
+  }, []);
+  const current = Math.min(LOADING_STEPS.length - 1, Math.floor(pct / (100 / LOADING_STEPS.length)));
+  return (
+    <View style={styles.loadingWrap}>
+      <Text style={styles.loadingPct}>{pct}%</Text>
+      <View style={[styles.progressTrack, { width: '80%', flex: 0 }]}>
+        <View style={[styles.progressFill, { width: `${pct}%` }]} />
+      </View>
+      <View style={{ marginTop: Spacing.lg }}>
+        {LOADING_STEPS.map((s, i) => (
+          <Text key={s} style={[styles.loadingStep, i <= current && { color: Colors.text }]}>
+            {i < current || pct === 100 ? '✅' : i === current ? '⏳' : '▫️'} {s}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// ───────────────────────── Result ─────────────────────────
+
+function Result({ answers, onContinue }: { answers: Record<string, any>; onContinue: () => void }) {
+  const profile = useMemo(() => profileFromAnswers(answers, 8), [answers]);
+  const b = bmi(profile.height, profile.weight);
+  const weights = projectWeights(profile.weight, profile.targetWeight, 8);
+  const preview = useMemo(() => (['A', 'B', 'C'] as const).map((split) => {
+    const plan = generateSplitPlan(profile.goal, profile.experience, split, { bodyweightOnly: true });
+    return { split, def: SPLIT_DEFS[profile.goal][split], names: plan.exercises.map((e) => e.exercise.name) };
+  }), [profile]);
+  const name = profile.name || '회원';
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={styles.resultWrap}>
+        <Text style={styles.resultKicker}>플랜 준비 완료</Text>
+        <Text style={styles.resultTitle}>{name}님을 위한{'\n'}8주 맨몸 홈트 플랜</Text>
+
+        <View style={styles.statGrid}>
+          <Stat label="현재 BMI" value={`${b}`} sub={bmiLabel(b)} />
+          <Stat label="목표" value={`${profile.weight}→${profile.targetWeight}kg`} />
+          <Stat label="운동 빈도" value={`주 ${profile.workoutDays.length}회`} sub={`하루 ~${answers.duration ?? 20}분`} />
+          <Stat label="난이도" value={EXP_LABEL[profile.experience]} sub="기구 없음" />
+        </View>
+
+        {profile.targetWeight !== profile.weight && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>8주 체중 예상</Text>
+            <WeightChart weights={weights} />
+            <Text style={styles.finePrint}>
+              주당 체중의 0.5% 이내로 보수적으로 계산한 예상치예요. 식단·수면 등에 따라 개인차가 있어요.
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>1주차 미리보기 · 맨몸 운동만</Text>
+          {preview.map((p) => (
+            <View key={p.split} style={styles.previewRow}>
+              <Text style={styles.previewLabel}>{p.def.emoji} {p.def.label}</Text>
+              <Text style={styles.previewNames}>{p.names.join(' · ')}</Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+      <View style={styles.footer}>
+        <TouchableOpacity style={styles.primaryBtn} onPress={onContinue}>
+          <Text style={styles.primaryBtnText}>내 플랜 시작하기</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statValue}>{value}</Text>
+      {sub ? <Text style={styles.statSub}>{sub}</Text> : null}
+    </View>
+  );
+}
+
+function WeightChart({ weights }: { weights: number[] }) {
+  const W = 300, H = 120, P = 24;
+  const min = Math.min(...weights) - 1, max = Math.max(...weights) + 1;
+  const x = (i: number) => P + (i * (W - P * 2)) / (weights.length - 1);
+  const y = (w: number) => P / 2 + ((max - w) * (H - P * 1.5)) / (max - min || 1);
+  const pts = weights.map((w, i) => `${x(i)},${y(w)}`).join(' ');
+  const last = weights.length - 1;
+  return (
+    <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
+      <Line x1={P} y1={H - P / 2} x2={W - P} y2={H - P / 2} stroke={Colors.cardBorder} strokeWidth={1} />
+      <Polyline points={pts} fill="none" stroke={Colors.primary} strokeWidth={3} />
+      <Circle cx={x(0)} cy={y(weights[0])} r={4} fill={Colors.textSecondary} />
+      <Circle cx={x(last)} cy={y(weights[last])} r={5} fill={Colors.primary} />
+      <SvgText x={x(0)} y={y(weights[0]) - 8} fill={Colors.textSecondary} fontSize={11} fontFamily="system-ui, sans-serif" textAnchor="start">
+        {`${weights[0]}kg`}
+      </SvgText>
+      <SvgText x={x(last)} y={y(weights[last]) - 8} fill={Colors.primary} fontSize={12} fontWeight="bold" fontFamily="system-ui, sans-serif" textAnchor="end">
+        {`8주 ${weights[last]}kg`}
+      </SvgText>
+      <SvgText x={P} y={H - 1} fill={Colors.textMuted} fontSize={9}>지금</SvgText>
+      <SvgText x={W - P} y={H - 1} fill={Colors.textMuted} fontSize={9} textAnchor="end">8주</SvgText>
+    </Svg>
+  );
+}
+
+// ───────────────────────── Paywall ─────────────────────────
+
+function Paywall({
+  answers, selected, onSelect,
+}: { answers: Record<string, any>; selected: PlanId; onSelect: (p: PlanId) => void }) {
+  const mode = paymentMode();
+  const offer = getOffer(selected);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fakeDoor, setFakeDoor] = useState(false);
+  const [showPolicy, setShowPolicy] = useState(false);
+  const name = (answers.name || '').trim();
+
+  const startCheckout = async () => {
+    setError(null);
+    track('checkout_click', { plan: selected, price: offer.price, mode });
+    if (mode === 'fake_door') {
+      setFakeDoor(true);
+      return;
+    }
+    const orderId = newOrderId(selected);
+    try {
+      setBusy(true);
+      await requestPlanPayment(offer, orderId);
+      // 리다이렉트 방식이면 여기까지 오지 않는다
+    } catch (e: any) {
+      const code = e?.code ?? '';
+      track('payment_abort', { plan: selected, code: String(code).slice(0, 40) });
+      setError(code === 'USER_CANCEL' ? '결제를 취소했어요.' : e?.message || '결제창을 열지 못했어요.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startFree = () => {
+    track('fake_door_continue', { plan: selected });
+    activatePlan({ planId: selected, status: 'test', orderId: `trial-${Date.now().toString(36)}` });
+    setFakeDoor(false);
+    router.replace('/(tabs)');
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={styles.resultWrap}>
+        <Text style={styles.resultTitle}>{name ? `${name}님, ` : ''}8주 뒤 달라진 몸을{'\n'}지금 시작하세요</Text>
+
+        <View style={styles.card}>
+          {[
+            '내 체력에 맞춘 A/B/C 맨몸 분할 루틴',
+            '등·어깨까지 기구 없이 — 문틀·의자·수건이면 충분',
+            '세트·휴식·횟수를 알려주는 음성 코칭',
+            '운동 기록 · 연속 달성 스트릭',
+          ].map((t) => <Text key={t} style={styles.bullet}>✅ {t}</Text>)}
+        </View>
+
+        {PLAN_OFFERS.map((o) => {
+          const active = o.id === selected;
+          return (
+            <TouchableOpacity
+              key={o.id}
+              style={[styles.planCard, active && styles.planCardActive]}
+              onPress={() => { onSelect(o.id); track('plan_select', { plan: o.id }); }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={styles.radio}>{active ? '🔘' : '⚪'}</Text>
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={[styles.planTitle, active && { color: Colors.primary }]}>{o.title}</Text>
+                  {o.badge ? <Text style={styles.badge}>{o.badge}</Text> : null}
+                </View>
+                <Text style={styles.planSub}>1회 결제 · 자동 갱신 없음</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={styles.planPrice}>{formatWon(o.price)}</Text>
+                <Text style={styles.planPerDay}>하루 {formatWon(perDay(o))}</Text>
+              </View>
+            </TouchableOpacity>
+          );
+        })}
+
+        <Text style={styles.noRenew}>
+          🔒 결제 후 {offer.weeks}주 동안 이용할 수 있어요. 기간이 끝나도 자동으로 결제되지 않아요.
+        </Text>
+        {mode === 'toss' && isTestKey() && (
+          <Text style={styles.testNotice}>테스트 결제 모드 — 실제로 청구되지 않습니다</Text>
+        )}
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+        <TouchableOpacity onPress={() => setShowPolicy(!showPolicy)}>
+          <Text style={styles.policyToggle}>환불 규정 · 사업자 정보 {showPolicy ? '▲' : '▼'}</Text>
+        </TouchableOpacity>
+        {showPolicy && (
+          <View style={styles.policyBox}>
+            {REFUND_POLICY.map((p) => <Text key={p} style={styles.policyText}>· {p}</Text>)}
+            <Text style={[styles.policyText, { marginTop: Spacing.sm }]}>
+              상호 {BUSINESS_INFO.company} · 대표 {BUSINESS_INFO.ceo}{'\n'}
+              사업자등록번호 {BUSINESS_INFO.bizNo} · 통신판매업 {BUSINESS_INFO.mailOrderNo}{'\n'}
+              {BUSINESS_INFO.address} · {BUSINESS_INFO.contact}
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <TouchableOpacity style={[styles.primaryBtn, busy && styles.btnDisabled]} disabled={busy} onPress={startCheckout}>
+          {busy
+            ? <ActivityIndicator color={Colors.background} />
+            : <Text style={styles.primaryBtnText}>{offer.title} 시작하기 · {formatWon(offer.price)}</Text>}
+        </TouchableOpacity>
+        <Text style={styles.finePrint}>결제 시 환불 규정에 동의한 것으로 봅니다</Text>
+      </View>
+
+      <Modal visible={fakeDoor} transparent animationType="fade" onRequestClose={() => setFakeDoor(false)}>
+        <View style={styles.modalBg}>
+          <View style={styles.modalCard}>
+            <Text style={styles.infoEmoji}>🙌</Text>
+            <Text style={styles.qTitle}>관심 가져주셔서 고마워요!</Text>
+            <Text style={styles.infoBody}>
+              결제는 아직 준비 중이에요. 준비되는 동안 {offer.weeks}주 플랜을 무료로 먼저 써보세요.
+              {'\n'}결제 정보는 받지 않았고, 청구되지 않아요.
+            </Text>
+            <TouchableOpacity style={[styles.primaryBtn, { alignSelf: 'stretch' }]} onPress={startFree}>
+              <Text style={styles.primaryBtnText}>무료로 플랜 시작하기</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setFakeDoor(false)}>
+              <Text style={styles.policyToggle}>닫기</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+// ───────────────────────── Styles ─────────────────────────
+
+const styles = StyleSheet.create({
+  ...quizStyles,
+  introWrap: { padding: Spacing.lg, paddingTop: Spacing.xl, flexGrow: 1, justifyContent: 'center' },
+  brand: { color: Colors.primary, fontSize: FontSize.md, fontWeight: '800', textAlign: 'center', letterSpacing: 2 },
+  heroEmoji: { fontSize: 56, textAlign: 'center', marginTop: Spacing.lg },
+  heroTitle: { color: Colors.text, fontSize: 34, fontWeight: '900', textAlign: 'center', marginTop: Spacing.md },
+  heroSub: { color: Colors.textSecondary, fontSize: FontSize.md, textAlign: 'center', marginTop: Spacing.sm, lineHeight: 24 },
+  bullets: { marginVertical: Spacing.xl, gap: Spacing.sm },
+  bullet: { color: Colors.text, fontSize: FontSize.md, lineHeight: 24 },
+
+  qHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.lg, paddingBottom: Spacing.sm },
+  backText: { color: Colors.textSecondary, fontSize: 24 },
+  progressTrack: { flex: 1, height: 6, backgroundColor: Colors.surface, borderRadius: 3, overflow: 'hidden' },
+  progressFill: { height: '100%', backgroundColor: Colors.primary, borderRadius: 3 },
+  progressText: { color: Colors.textMuted, fontSize: FontSize.xs, minWidth: 36, textAlign: 'right' },
+  qBody: { padding: Spacing.lg, paddingTop: Spacing.md, gap: Spacing.sm },
+  qTitle: { color: Colors.text, fontSize: FontSize.xl, fontWeight: '800', lineHeight: 32, textAlign: 'left' },
+  qSub: { color: Colors.textSecondary, fontSize: FontSize.sm, marginBottom: Spacing.sm },
+  option: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+    backgroundColor: Colors.card, borderRadius: BorderRadius.lg, padding: Spacing.md,
+    borderWidth: 2, borderColor: Colors.cardBorder, minHeight: 60,
+  },
+  optionActive: { borderColor: Colors.primary, backgroundColor: 'rgba(78,238,176,0.08)' },
+  optionEmoji: { fontSize: 26 },
+  optionLabel: { color: Colors.text, fontSize: FontSize.md, fontWeight: '700' },
+  optionDesc: { color: Colors.textMuted, fontSize: FontSize.xs, marginTop: 2 },
+  check: { fontSize: 18 },
+  numberRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm, marginTop: Spacing.xl },
+  numberInput: {
+    color: Colors.text, fontSize: 44, fontWeight: '800', textAlign: 'center', minWidth: 140,
+    borderBottomWidth: 2, borderBottomColor: Colors.primary, paddingVertical: Spacing.sm,
+  },
+  numberUnit: { color: Colors.textSecondary, fontSize: FontSize.xl, fontWeight: '700' },
+  textInput: {
+    color: Colors.text, fontSize: FontSize.xl, backgroundColor: Colors.card, borderRadius: BorderRadius.md,
+    padding: Spacing.md, borderWidth: 1, borderColor: Colors.cardBorder, marginTop: Spacing.md,
+  },
+  infoCard: { alignItems: 'flex-start', gap: Spacing.md, paddingVertical: Spacing.lg },
+  infoEmoji: { fontSize: 48 },
+  infoBody: { color: Colors.textSecondary, fontSize: FontSize.md, lineHeight: 25 },
+  footer: { padding: Spacing.lg, paddingTop: Spacing.sm, borderTopWidth: 1, borderTopColor: Colors.cardBorder, backgroundColor: Colors.background },
+
+  loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.lg },
+  loadingPct: { color: Colors.primary, fontSize: 56, fontWeight: '900', marginBottom: Spacing.md },
+  loadingStep: { color: Colors.textMuted, fontSize: FontSize.md, marginVertical: 4 },
+
+  resultWrap: { padding: Spacing.lg, gap: Spacing.md },
+  resultKicker: { color: Colors.primary, fontSize: FontSize.sm, fontWeight: '800' },
+  resultTitle: { color: Colors.text, fontSize: 26, fontWeight: '900', lineHeight: 36 },
+  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  stat: {
+    width: '48.5%', backgroundColor: Colors.card, borderRadius: BorderRadius.md, padding: Spacing.md,
+    borderWidth: 1, borderColor: Colors.cardBorder,
+  },
+  statLabel: { color: Colors.textMuted, fontSize: FontSize.xs },
+  statValue: { color: Colors.text, fontSize: FontSize.lg, fontWeight: '800', marginTop: 4 },
+  statSub: { color: Colors.primary, fontSize: FontSize.xs, marginTop: 2 },
+  card: {
+    backgroundColor: Colors.card, borderRadius: BorderRadius.lg, padding: Spacing.md,
+    borderWidth: 1, borderColor: Colors.cardBorder, gap: Spacing.sm,
+  },
+  cardTitle: { color: Colors.text, fontSize: FontSize.md, fontWeight: '800' },
+  previewRow: { paddingVertical: 4 },
+  previewLabel: { color: Colors.primary, fontSize: FontSize.sm, fontWeight: '700' },
+  previewNames: { color: Colors.textSecondary, fontSize: FontSize.sm, marginTop: 2, lineHeight: 20 },
+
+  planCard: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+    backgroundColor: Colors.card, borderRadius: BorderRadius.lg, padding: Spacing.md,
+    borderWidth: 2, borderColor: Colors.cardBorder,
+  },
+  planCardActive: { borderColor: Colors.primary, backgroundColor: 'rgba(78,238,176,0.08)' },
+  radio: { fontSize: 18 },
+  planTitle: { color: Colors.text, fontSize: FontSize.lg, fontWeight: '800' },
+  badge: {
+    color: Colors.background, backgroundColor: Colors.primary, fontSize: 11, fontWeight: '800',
+    paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden',
+  },
+  planSub: { color: Colors.textMuted, fontSize: FontSize.xs, marginTop: 2 },
+  planPrice: { color: Colors.text, fontSize: FontSize.lg, fontWeight: '800' },
+  planPerDay: { color: Colors.textMuted, fontSize: FontSize.xs, marginTop: 2 },
+  noRenew: { color: Colors.textSecondary, fontSize: FontSize.sm, lineHeight: 20 },
+  testNotice: { color: Colors.warning, fontSize: FontSize.sm, fontWeight: '700', textAlign: 'center' },
+  policyToggle: { color: Colors.textMuted, fontSize: FontSize.sm, textAlign: 'center', paddingVertical: Spacing.sm, textDecorationLine: 'underline' },
+  policyBox: { backgroundColor: Colors.surface, borderRadius: BorderRadius.md, padding: Spacing.md, gap: 4 },
+  policyText: { color: Colors.textMuted, fontSize: FontSize.xs, lineHeight: 18 },
+
+  modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center', padding: Spacing.lg },
+  modalCard: {
+    width: '100%', maxWidth: 420, backgroundColor: Colors.card, borderRadius: BorderRadius.xl,
+    padding: Spacing.lg, gap: Spacing.md, alignItems: 'center',
+  },
+});
