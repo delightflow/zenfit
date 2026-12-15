@@ -23,8 +23,11 @@ const W = +(q.get('w') || 960), H = +(q.get('h') || 540);
 const wrap = document.getElementById('wrap');
 wrap.style.width = W + 'px'; wrap.style.height = H + 'px';
 if (q.get('mark') === '0') document.getElementById('mark').remove();
+// ?bg=backgrounds/living-16x9.jpg : 실사 배경 사진 위에 투명 캔버스로 합성 (바닥은 그림자만)
+const BG = q.get('bg');
+if (BG) Object.assign(wrap.style, { backgroundImage: `url(${BG})`, backgroundSize: 'cover', backgroundPosition: 'center' });
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: !!BG });
 renderer.setPixelRatio(1);
 renderer.setSize(W, H);
 renderer.shadowMap.enabled = true;
@@ -35,11 +38,14 @@ renderer.toneMappingExposure = 1.05;
 wrap.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x101412);
-scene.fog = new THREE.Fog(0x101412, 6, 12);
+if (!BG) {
+  scene.background = new THREE.Color(0x101412);
+  scene.fog = new THREE.Fog(0x101412, 6, 12);
+}
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x1d2622, 0.9));
-const key = new THREE.DirectionalLight(0xffffff, 2.2);
+// 배경 사진이 있으면 창가 햇살에 맞춰 따뜻한 빛, 민트 림라이트 없음
+scene.add(new THREE.HemisphereLight(0xffffff, BG ? 0x8a7560 : 0x1d2622, BG ? 1.3 : 0.9));
+const key = new THREE.DirectionalLight(BG ? 0xfff0dc : 0xffffff, BG ? 2.0 : 2.2);
 key.position.set(2.5, 4.2, 3.2);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
@@ -49,9 +55,9 @@ key.shadow.bias = -0.0005;
 scene.add(key);
 const rim = new THREE.DirectionalLight(0x4eeeb0, 0.9);
 rim.position.set(-3, 2.5, -2.5);
-scene.add(rim);
+if (!BG) scene.add(rim);
 
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x171d1a, roughness: 0.95 }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), BG ? new THREE.ShadowMaterial({ opacity: 0.32 }) : new THREE.MeshStandardMaterial({ color: 0x171d1a, roughness: 0.95 }));
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
 scene.add(floor);
@@ -93,7 +99,7 @@ window.setup = async (id) => {
     if (p.type === 'towel') {
       const m = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9 });
       towel = [0, 1].map(() => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 10), m); c.castShadow = true; scene.add(c); return c; });
-    } else scene.add(buildProp(p));
+    } else if (!(BG && p.type === 'mat')) scene.add(buildProp(p)); // 사진에 매트가 있으면 3D 매트는 생략
   }
   const c = ex.camera;
   window.cam = new THREE.PerspectiveCamera(c.fov, W / H, 0.05, 30);

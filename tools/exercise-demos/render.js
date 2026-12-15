@@ -4,6 +4,7 @@
 //   node render.js --check         # IK 도달 오차·바닥 관통 검사
 //   node render.js --sheet         # 키 장면 콘택트 시트 → tools/exercise-demos/out/sheet-<id>.png
 //   node render.js --tex           # textures/face.png, top.png 를 입혀서 렌더
+//   node render.js --bg living-16x9.jpg  # backgrounds/ 의 실사 사진 위에 합성 (Gemini 나노바나나 생성)
 // 출력: 960x540, 30fps, H.264, 2회 반복(최소 4초)
 const http = require('http');
 const fs = require('fs');
@@ -40,7 +41,7 @@ const server = http.createServer((req, res) => {
   for (const id of ids) {
     const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
     page.on('pageerror', (e) => console.error(id, 'pageerror', e.message));
-    await page.goto(`http://127.0.0.1:${port}/tools/exercise-demos/scene.html?tex=${flag('--tex') ? 1 : 0}`);
+    await page.goto(`http://127.0.0.1:${port}/tools/exercise-demos/scene.html?tex=${flag('--tex') ? 1 : 0}${opt('--bg') ? `&bg=backgrounds/${opt('--bg')}` : ''}`);
     await page.waitForFunction(() => window.ready === true);
     const { period } = await page.evaluate((id) => window.setup(id), id);
     const wrap = await page.$('#wrap');
