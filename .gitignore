@@ -44,3 +44,6 @@ docs/
 # generated native folders
 /ios
 /android
+
+# 동작 시연 검수용 콘택트 시트
+tools/exercise-demos/out/

@@ -12,6 +12,10 @@
 그 키를 **삭제(또는 재발급)** 하세요. 새 키는 아래 Supabase 시크릿에만 넣습니다.
 GitHub 저장소 Secrets의 `EXPO_PUBLIC_GEMINI_API_KEY`도 삭제하세요 (더는 쓰지 않음).
 
+**RapidAPI 키도 같은 상황입니다.** 예전 `services/exercisedb.ts`에 RapidAPI 키(`DvSx…m4D`)가 코드에 박혀 공개 저장소에 올라갔습니다.
+코드와 ExerciseDB 연동은 삭제했고(동작 영상은 이제 앱에 포함된 Three.js 렌더본), RapidAPI 대시보드 → Apps → 해당 앱 → Authorization에서
+키를 **삭제(재발급)** 하세요. git 기록에는 여전히 남아 있으므로 폐기가 유일한 해결입니다.
+
 ## 1. 결제 모드
 
 | 설정 | 동작 |

@@ -11,7 +11,7 @@ const path = require('path');
 const SRC = __dirname;
 const OUT = path.resolve(SRC, '..', 'out');
 const FPS = 30;
-const CONCEPTS = ['pushup', 'monday', 'norenew', 'back', 'demo'];
+const CONCEPTS = ['pushup', 'monday', 'norenew', 'back', 'routine', 'demo'];
 const STATIC_SIZES = [['feed45', 1080, 1350], ['square', 1080, 1080], ['story', 1080, 1920]];
 
 const args = process.argv.slice(2);

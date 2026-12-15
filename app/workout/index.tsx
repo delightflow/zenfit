@@ -21,9 +21,9 @@ try {
   BorderRadius = { sm: 8, md: 12, lg: 16, xl: 24, full: 9999 };
 }
 
-let getExerciseMedia: any;
+let getExerciseDemo: any;
 try {
-  getExerciseMedia = require('../../services/exercisedb').getExerciseMedia;
+  getExerciseDemo = require('../../services/exerciseDemos').getExerciseDemo;
 } catch (e) {}
 
 let useStore: any;
@@ -427,7 +427,7 @@ function WorkoutScreenInner() {
   const [autoCountActive, setAutoCountActive] = useState(false); // Auto counting state
   const [countSpeed, setCountSpeed] = useState(3); // Seconds between counts
   const [setRemaining, setSetRemaining] = useState<number | null>(null); // timed set remaining seconds
-  const [exerciseMedia, setExerciseMedia] = useState<{ imageUrl: string; videoUrl: string } | null>(null);
+  const [exerciseMedia, setExerciseMedia] = useState<{ demo: number | null } | null>(null);
   const autoCountRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timedSetRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const autoCountStartedAtRef = useRef<number>(0);
@@ -1072,17 +1072,12 @@ function WorkoutScreenInner() {
     };
   }, [autoCountActive, phase, countSpeed, currentExIndex, currentSet]);
 
-  // Fetch exercise media from ExerciseDB when exercise changes
+  // 동작 시연 영상 (앱에 포함된 로컬 MP4)
   useEffect(() => {
     if (!plan || phase === 'preview' || phase === 'complete') return;
     const ex = plan.exercises[currentExIndex]?.exercise;
-    if (!ex || !getExerciseMedia) return;
-    setExerciseMedia(null);
-    getExerciseMedia(ex.name, ex.bodyPart).then((media: any) => {
-      setExerciseMedia({ imageUrl: media?.imageUrl || '', videoUrl: media?.videoUrl || '' });
-    }).catch(() => {
-      setExerciseMedia({ imageUrl: '', videoUrl: '' });
-    });
+    if (!ex) return;
+    setExerciseMedia({ demo: getExerciseDemo ? getExerciseDemo(ex.id) : null });
   }, [currentExIndex, phase, plan]);
 
   // Generate workout plan (A/B/C 스플릿 기반 - 화면 목록과 운동 시작이 일치하도록)
@@ -1847,29 +1842,19 @@ function WorkoutScreenInner() {
               </View>
             )}
 
-            {/* Exercise Media (ExerciseDB video or image or placeholder) */}
-            {exerciseMedia === null ? (
-              <View style={[styles.exerciseMediaCard, styles.exerciseMediaPlaceholder]}>
-                <ActivityIndicator color={Colors.primary} />
-              </View>
-            ) : exerciseMedia.videoUrl && Video ? (
-              <View style={styles.exerciseMediaCard}>
+            {/* 동작 시연 영상 (Three.js로 렌더한 로컬 MP4) 또는 부위 이모지 */}
+            {exerciseMedia?.demo != null && Video ? (
+              <View style={styles.exerciseDemoCard}>
                 <Video
-                  source={{ uri: exerciseMedia.videoUrl }}
+                  key={ex.id}
+                  source={exerciseMedia.demo}
                   style={styles.exerciseMediaImage}
-                  resizeMode={ResizeMode?.COVER ?? 'cover'}
+                  videoStyle={styles.exerciseMediaImage}
+                  resizeMode={ResizeMode?.CONTAIN ?? 'contain'}
                   shouldPlay
                   isLooping
                   isMuted
                   useNativeControls={false}
-                />
-              </View>
-            ) : exerciseMedia.imageUrl ? (
-              <View style={styles.exerciseMediaCard}>
-                <Image
-                  source={{ uri: exerciseMedia.imageUrl }}
-                  style={styles.exerciseMediaImage}
-                  resizeMode="cover"
                 />
               </View>
             ) : (
@@ -2502,6 +2487,10 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md, backgroundColor: Colors.card,
   },
   exerciseMediaImage: { width: '100%', height: '100%' },
+  exerciseDemoCard: {
+    width: '100%', aspectRatio: 16 / 9, borderRadius: BorderRadius.lg, overflow: 'hidden',
+    marginTop: Spacing.md, backgroundColor: '#101412',
+  },
   exerciseMediaPlaceholder: {
     alignItems: 'center', justifyContent: 'center',
     borderWidth: 1, borderColor: Colors.cardBorder,

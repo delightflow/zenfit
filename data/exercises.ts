@@ -3947,6 +3947,31 @@ export const HOME_GEAR_REQUIRED: Record<string, string> = {
   dragon_flag: '벤치',
 };
 
+/**
+ * 맨몸 코스의 기본 동작 우선순위. 같은 부위·같은 난이도라면 이 순서로 먼저 고른다.
+ * (이름순으로 고르면 스쿼트·푸시업 같은 기본기가 빠지는 문제를 막는다)
+ */
+export const STAPLE_ORDER: string[] = [
+  // 하체
+  'squat', 'glute_bridge', 'lunge', 'reverse_lunge', 'wall_sit', 'calf_raise', 'sumo_squat', 'bulgarian_split_squat', 'jump_squat',
+  // 가슴
+  'pushup', 'incline_pushup', 'wide_pushup', 'diamond_pushup', 'decline_pushup',
+  // 등
+  'superman', 'prone_ytw', 'doorframe_row', 'reverse_snow_angel', 'prone_pulldown', 'towel_row', 'reverse_plank',
+  // 어깨
+  'pike_pushup', 'incline_pike_pushup', 'wall_slide', 'prone_swimmer', 'arm_circles', 'hindu_pushup', 'elevated_pike_pushup',
+  // 팔
+  'bent_knee_chair_dip', 'tricep_dip', 'towel_bicep_curl',
+  // 코어
+  'plank', 'dead_bug', 'bird_dog', 'crunch', 'side_plank', 'mountain_climber', 'leg_raise', 'russian_twist', 'bicycle_crunch',
+  // 유산소
+  'jumping_jack', 'high_knees', 'inchworm', 'shadow_boxing', 'speed_skater', 'burpee',
+];
+const stapleRank = (id: string) => {
+  const i = STAPLE_ORDER.indexOf(id);
+  return i < 0 ? 999 : i;
+};
+
 /** 도구 없이 집에서 할 수 있는 맨몸 운동인가 */
 export function isHomeBodyweight(e: Pick<Exercise, 'id' | 'equipment'>): boolean {
   return (e.equipment === 'bodyweight' || e.equipment === 'none') && !HOME_GEAR_REQUIRED[e.id];
@@ -4253,6 +4278,7 @@ export function generateSplitPlan(
         .filter((e) => e.bodyPart === part && !used.has(e.id))
         .sort((a, b) =>
           (options.preferHarder ? diffRank[b.difficulty] - diffRank[a.difficulty] : diffRank[a.difficulty] - diffRank[b.difficulty]) ||
+          stapleRank(a.id) - stapleRank(b.id) ||
           a.name.localeCompare(b.name))
     );
     // 이미 고른 운동의 부위 수만큼 그 부위는 뒤로 미룬다
