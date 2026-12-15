@@ -57,7 +57,7 @@ const rim = new THREE.DirectionalLight(0x4eeeb0, 0.9);
 rim.position.set(-3, 2.5, -2.5);
 if (!BG) scene.add(rim);
 
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), BG ? new THREE.ShadowMaterial({ opacity: 0.32 }) : new THREE.MeshStandardMaterial({ color: 0x171d1a, roughness: 0.95 }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), BG ? new THREE.ShadowMaterial({ opacity: 0.45 }) : new THREE.MeshStandardMaterial({ color: 0x171d1a, roughness: 0.95 }));
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
 scene.add(floor);
@@ -108,7 +108,10 @@ window.setup = async (id) => {
 };
 
 /** 동작 전체(모든 프레임의 관절 + 소품)가 화면의 약 78%에 들어오도록 카메라 거리·중심을 맞춘다.
- *  카메라 방향(pos - target)은 poses.js 설정을 그대로 쓴다. */
+ *  카메라 방향(pos - target)은 poses.js 설정을 그대로 쓴다.
+ *  배경 사진이 있으면 방에 비해 사람이 거대해 보이지 않게 45%로 줄이고,
+ *  동작의 바닥 중심이 사진 속 매트 위치(BG_ANCHOR, 화면 비율)에 오도록 화면을 민다. */
+const BG_FILL = 0.45, BG_ANCHOR = [0.575, 0.70];
 function autoFrame(c) {
   const pts = [];
   for (let i = 0; i < 32; i++) {
@@ -129,7 +132,12 @@ function autoFrame(c) {
     cam.updateMatrixWorld();
     let mx = 0;
     for (const p of pts) { const n = p.clone().project(cam); mx = Math.max(mx, Math.abs(n.x), Math.abs(n.y)); }
-    d *= mx / 0.78;
+    d *= mx / (BG ? BG_FILL : 0.78);
+  }
+  if (BG) {
+    const n = new THREE.Vector3(center.x, 0, center.z).project(cam);
+    const tx = BG_ANCHOR[0] * 2 - 1, ty = 1 - BG_ANCHOR[1] * 2;
+    cam.setViewOffset(W, H, ((n.x - tx) / 2) * W, (-(n.y - ty) / 2) * H, W, H);
   }
 }
 
