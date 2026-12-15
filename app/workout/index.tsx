@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, Component, ErrorInfo, ReactNo
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Vibration, Modal, FlatList, TextInput, Platform, ActivityIndicator, Alert, Image, NativeModules, BackHandler, AppState } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import type { Exercise, SetDetail, WorkoutPlan } from '../../data/exercises';
 
 // === Dynamic imports: catch module-level failures ===
 const MODULE_ERRORS: string[] = [];
@@ -1386,7 +1387,7 @@ function WorkoutScreenInner() {
     const currentEx = plan.exercises[swapIndex].exercise;
     const currentIds = plan.exercises.map((e) => e.exercise.id);
     return allExercises.filter(
-      (e) => e.bodyPart === currentEx.bodyPart && !currentIds.includes(e.id) &&
+      (e: Exercise) => e.bodyPart === currentEx.bodyPart && !currentIds.includes(e.id) &&
              (!bodyweightOnly || isHomeBodyweight(e))
     );
   };
