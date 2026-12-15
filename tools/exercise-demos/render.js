@@ -30,7 +30,7 @@ const server = http.createServer((req, res) => {
 (async () => {
   await new Promise((r) => server.listen(0, r));
   const port = server.address().port;
-  const { EXERCISES } = await import(path.join(__dirname, 'poses.js'));
+  const { EXERCISES } = await import(require('url').pathToFileURL(path.join(__dirname, 'poses.js')).href);
   const ids = opt('--only') ? opt('--only').split(',') : Object.keys(EXERCISES);
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   fs.mkdirSync(OUT_VIDEO, { recursive: true });
