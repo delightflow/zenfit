@@ -15,7 +15,7 @@ export function activatePlan(opts: {
   const paidAt = opts.paidAt ? new Date(opts.paidAt) : new Date();
   const expiresAt = new Date(paidAt.getTime() + offer.weeks * 7 * 24 * 60 * 60 * 1000);
 
-  st.setProfile(profileFromAnswers(answers, offer.weeks));
+  st.setProfile({ ...profileFromAnswers(answers, offer.weeks), courseStartedAt: paidAt.toISOString() });
   st.setBodyweightOnly(true);
   st.setPurchase({
     planId: offer.id,

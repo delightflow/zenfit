@@ -14,6 +14,7 @@ export interface UserProfile {
   estimatedOneRM?: { bench: number; squat: number; deadlift: number };
   focusAreas?: string[];
   planWeeks?: number; // 플랜 기간 (주)
+  courseStartedAt?: string; // 맨몸 코스 시작 시각 (ISO). 없으면 코스 미시작
 }
 
 /** 단건 결제(자동 갱신 없음) 구매 내역 */
@@ -136,7 +137,7 @@ export const useStore = create<AppState>((set, get) => ({
   splitPlans: {},
   exerciseWeights: {},
   blacklistedExercises: [],
-  bodyweightOnly: false,
+  bodyweightOnly: true, // 심핏 = 맨몸 홈트 코스. 기구 운동은 선택
   quizAnswers: null,
   purchase: null,
 
@@ -264,7 +265,7 @@ export const useStore = create<AppState>((set, get) => ({
           splitPlans: parsed.splitPlans ?? {},
           exerciseWeights: parsed.exerciseWeights ?? {},
           blacklistedExercises: parsed.blacklistedExercises ?? [],
-          bodyweightOnly: parsed.bodyweightOnly ?? false,
+          bodyweightOnly: parsed.bodyweightOnly ?? true,
           quizAnswers: parsed.quizAnswers ?? null,
           purchase: parsed.purchase ?? null,
         });

@@ -7,9 +7,9 @@ import { useStore, UserProfile } from '../../store/useStore';
 
 const { width } = Dimensions.get('window');
 
-type Step = 'welcome' | 'name' | 'gender' | 'body' | 'goal' | 'focus' | 'experience' | 'irm' | 'schedule' | 'duration' | 'recommend' | 'done';
+type Step = 'welcome' | 'name' | 'gender' | 'body' | 'goal' | 'focus' | 'experience' | 'pushup' | 'schedule' | 'duration' | 'recommend' | 'done';
 
-const STEPS: Step[] = ['welcome', 'name', 'gender', 'body', 'goal', 'focus', 'experience', 'irm', 'schedule', 'duration', 'recommend', 'done'];
+const STEPS: Step[] = ['welcome', 'name', 'gender', 'body', 'goal', 'focus', 'experience', 'pushup', 'schedule', 'duration', 'recommend', 'done'];
 
 export default function OnboardingScreen() {
   const setProfile = useStore((s) => s.setProfile);
@@ -27,21 +27,8 @@ export default function OnboardingScreen() {
   const [workoutDays, setWorkoutDays] = useState<number[]>([1, 3, 5]); // Mon, Wed, Fri
   const [workoutFreq, setWorkoutFreq] = useState<number>(3); // 주간 운동 횟수
 
-  // 1RM 입력 (직접 입력 또는 추정값 사용)
-  const [irmBench, setIrmBench] = useState('');
-  const [irmSquat, setIrmSquat] = useState('');
-  const [irmDeadlift, setIrmDeadlift] = useState('');
-
-  // 체중 × 경험수준 기반 1RM 추정값 계산
-  const getEstimatedIRM = () => {
-    const RM_MULT: Record<string, Record<string, { bench: number; squat: number; deadlift: number }>> = {
-      male:   { beginner: { bench: 0.5, squat: 0.75, deadlift: 1.0 }, intermediate: { bench: 1.0, squat: 1.5, deadlift: 2.0 }, advanced: { bench: 1.5, squat: 2.0, deadlift: 2.5 } },
-      female: { beginner: { bench: 0.3, squat: 0.5,  deadlift: 0.65 }, intermediate: { bench: 0.65, squat: 1.0, deadlift: 1.3 }, advanced: { bench: 1.0, squat: 1.3, deadlift: 1.65 } },
-    };
-    const bw = parseInt(weight) || 75;
-    const m = RM_MULT[gender]?.[experience] ?? RM_MULT.male.beginner;
-    return { bench: Math.round(bw * m.bench), squat: Math.round(bw * m.squat), deadlift: Math.round(bw * m.deadlift) };
-  };
+  // 맨몸 체력 체크: 푸시업 최대 개수 → 시작 난이도 보정
+  const [pushups, setPushups] = useState<'0' | '1-5' | '6-15' | '16+'>('1-5');
 
   const stepIndex = STEPS.indexOf(step);
   const progress = (stepIndex / (STEPS.length - 1)) * 100;
@@ -55,13 +42,12 @@ export default function OnboardingScreen() {
     const bw = parseInt(weight) || 75;
     const selectedGoal = GOAL_OPTIONS.find((o) => o.key === goalKey)?.goal ?? goal;
 
-    // 1RM: 직접 입력값 우선, 없으면 추정값 사용
-    const est = getEstimatedIRM();
-    const estimatedOneRM = {
-      bench:    parseInt(irmBench) || est.bench,
-      squat:    parseInt(irmSquat) || est.squat,
-      deadlift: parseInt(irmDeadlift) || est.deadlift,
-    };
+    // 푸시업 체크로 난이도 보정: 경험이 있어도 맨몸 기초가 약하면 한 단계 낮춰 시작
+    const level: typeof experience =
+      pushups === '0' ? 'beginner'
+      : pushups === '1-5' && experience === 'advanced' ? 'intermediate'
+      : pushups === '16+' && experience === 'beginner' ? 'intermediate'
+      : experience;
 
     const profile: UserProfile = {
       name,
@@ -71,11 +57,11 @@ export default function OnboardingScreen() {
       weight: bw,
       targetWeight: parseInt(targetWeight) || 70,
       goal: selectedGoal,
-      experience,
+      experience: level,
       workoutDays,
-      estimatedOneRM,
       focusAreas,
       planWeeks: durationMode === 'custom-weeks' ? (parseInt(customWeeks) || 8) : planWeeks,
+      courseStartedAt: new Date().toISOString(),
     };
     setProfile(profile);
     setOnboarded(true);
@@ -93,7 +79,7 @@ export default function OnboardingScreen() {
   };
 
   const GOAL_OPTIONS = [
-    { key: 'start',  goal: 'gain' as const,     icon: '🏋️', label: '웨이트 트레이닝 시작', desc: '웨이트 트레이닝에 필요한 기초를 다져요' },
+    { key: 'start',  goal: 'gain' as const,     icon: '🌱', label: '맨몸 운동 시작', desc: '기구 없이 기초 체력과 자세부터 다져요' },
     { key: 'muscle', goal: 'gain' as const,     icon: '💪', label: '근육량 증가',           desc: '근육을 키워 더 강하고 균형 잡힌 몸을 만들어요' },
     { key: 'diet',   goal: 'lose' as const,     icon: '🔥', label: '다이어트',              desc: '체중을 감량하고 건강한 체형을 만들어요' },
     { key: 'target', goal: 'maintain' as const, icon: '🎯', label: '특정 부위 공략',        desc: '특정 부위를 집중적으로 강화하고 개선해요' },
@@ -132,7 +118,7 @@ export default function OnboardingScreen() {
   const ALL_PLANS = [
     { id: 'abs', icon: '🎯', badge: 'PREMIUM', title: '복근 조각 플랜', levels: ['입문', '초급', '중급', '고급 이상'], desc: '복부 근육을 세밀하게 나누어 조각처럼 만드는 플랜이에요. 코어를 단단히 다져 선명하고 강한 복근을 완성해 보세요.', goals: ['lose', 'maintain'], focus: ['선명한 복근 만들기', '탄탄한 몸 만들기'] },
     { id: 'bulk', icon: '💪', badge: null, title: '벌크업 플랜', levels: ['입문', '초급', '중급', '고급 이상'], desc: '벌크업은 체중과 근육량을 동시에 늘릴 수 있는 과정이에요. 마른 몸이 고민이거나 더 큰 몸을 원한다면 도전해 보세요!', goals: ['gain'], focus: ['벌크업 하기', '전체적인 근육량 증가', '굵고 큰 팔 만들기', '마른 몸 벗어나기'] },
-    { id: 'diet', icon: '🔥', badge: null, title: '체지방 제거 플랜', levels: ['입문', '초급', '중급'], desc: '유산소와 웨이트를 조합해 체지방을 효과적으로 태우는 플랜이에요. 건강한 다이어트를 도와드려요.', goals: ['lose'], focus: ['평생 숙제 다이어트', '뱃살, 옆구리살 빼기', '체지방 제거'] },
+    { id: 'diet', icon: '🔥', badge: null, title: '체지방 제거 플랜', levels: ['입문', '초급', '중급'], desc: '유산소와 맨몸 근력 운동을 조합해 체지방을 효과적으로 태우는 플랜이에요. 건강한 다이어트를 도와드려요.', goals: ['lose'], focus: ['평생 숙제 다이어트', '뱃살, 옆구리살 빼기', '체지방 제거'] },
     { id: 'lower', icon: '🦵', badge: null, title: '하체 집중 플랜', levels: ['입문', '초급', '중급', '고급 이상'], desc: '하체 근육을 집중적으로 강화하는 플랜이에요. 탄탄한 하체와 힙업 효과를 동시에 얻을 수 있어요.', goals: ['maintain', 'lose'], focus: ['슬림한 하체 라인 만들기', '힙업', '하체 근력 강화'] },
     { id: 'shoulder', icon: '⚡', badge: null, title: '어깨 & 등 완성 플랜', levels: ['중급', '고급 이상'], desc: '넓고 강한 어깨와 두꺼운 등을 만드는 플랜이에요. 직각 어깨와 V라인을 동시에 완성해요.', goals: ['gain', 'maintain'], focus: ['넓은 어깨 갖기', '직각 어깨 갖기'] },
     { id: 'beginner', icon: '🌱', badge: 'NEW', title: '초보자 기초 플랜', levels: ['입문'], desc: '운동 처음이어도 괜찮아요. 기초 체력과 올바른 자세부터 차근차근 만들어가는 플랜이에요.', goals: ['gain', 'lose', 'maintain'], focus: ['마른 몸 벗어나기', '건강한 습관 만들기'] },
@@ -172,12 +158,12 @@ export default function OnboardingScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {step === 'welcome' && (
           <View style={styles.center}>
-            <Text style={styles.logo}>🏋️‍♂️</Text>
+            <Text style={styles.logo}>🏠💪</Text>
             <Text style={styles.appName}>심핏</Text>
-            <Text style={styles.tagline}>AI가 만드는 나만의 운동 습관</Text>
+            <Text style={styles.tagline}>기구 없이, 집에서 하는 8주 맨몸 코스</Text>
             <Text style={styles.description}>
-              매일 조금씩, 꾸준히.{'\n'}
-              듀오링고처럼 운동 습관을 만들어보세요.
+              하루 20분, 매트 한 장이면 충분해요.{'\n'}
+              주차마다 조금씩 강도를 올려드릴게요.
             </Text>
             <TouchableOpacity style={styles.primaryButton} onPress={next}>
               <Text style={styles.primaryButtonText}>시작하기 🚀</Text>
@@ -343,66 +329,30 @@ export default function OnboardingScreen() {
           </View>
         )}
 
-        {step === 'irm' && (() => {
-          const est = getEstimatedIRM();
-          const irmItems = [
-            { key: 'bench',    label: '벤치프레스', emoji: '🏋️', state: irmBench,    setState: setIrmBench,    est: est.bench },
-            { key: 'squat',    label: '스쿼트',     emoji: '🦵', state: irmSquat,    setState: setIrmSquat,    est: est.squat },
-            { key: 'deadlift', label: '데드리프트', emoji: '💀', state: irmDeadlift, setState: setIrmDeadlift, est: est.deadlift },
-          ];
-          return (
-            <View style={styles.stepContainer}>
-              <Text style={styles.stepEmoji}>💪</Text>
-              <Text style={styles.stepTitle}>1RM을 알고 계신가요?</Text>
-              <Text style={styles.stepSubtitle}>
-                모르시면 비워두세요.{'\n'}추정값으로 무게를 설정해드립니다.
-              </Text>
-              {irmItems.map((item) => (
-                <View key={item.key} style={styles.irmRow}>
-                  <Text style={styles.irmLabel}>{item.emoji} {item.label}</Text>
-                  <View style={styles.irmInputRow}>
-                    <TouchableOpacity
-                      style={styles.irmBtn}
-                      onPress={() => {
-                        const cur = parseInt(item.state) || item.est;
-                        item.setState(String(Math.max(0, cur - 5)));
-                      }}
-                    >
-                      <Text style={styles.irmBtnText}>−</Text>
-                    </TouchableOpacity>
-                    <TextInput
-                      style={styles.irmInput}
-                      keyboardType="numeric"
-                      placeholder={`~${item.est}kg`}
-                      placeholderTextColor={Colors.textMuted}
-                      value={item.state}
-                      onChangeText={item.setState}
-                    />
-                    <TouchableOpacity
-                      style={styles.irmBtn}
-                      onPress={() => {
-                        const cur = parseInt(item.state) || item.est;
-                        item.setState(String(cur + 5));
-                      }}
-                    >
-                      <Text style={styles.irmBtnText}>+</Text>
-                    </TouchableOpacity>
-                    <Text style={styles.irmUnit}>kg</Text>
-                  </View>
-                </View>
-              ))}
-              <Text style={styles.irmHint}>
-                * 1RM = 1회 최대 중량. 자신 없으면 빈칸으로 두세요.
-              </Text>
-              <TouchableOpacity style={[styles.primaryButton, { marginTop: Spacing.lg }]} onPress={next}>
-                <Text style={styles.primaryButtonText}>다음</Text>
+        {step === 'pushup' && (
+          <View style={styles.stepContainer}>
+            <Text style={styles.stepEmoji}>💪</Text>
+            <Text style={styles.stepTitle}>푸시업, 한 번에 몇 개 할 수 있나요?</Text>
+            <Text style={styles.stepSubtitle}>무릎 대고 하는 것도 괜찮아요.{'\n'}맨몸 코스 시작 난이도를 맞춰드려요.</Text>
+            {([
+              { key: '0', label: '아직 못 해요' },
+              { key: '1-5', label: '1–5개' },
+              { key: '6-15', label: '6–15개' },
+              { key: '16+', label: '16개 이상' },
+            ] as const).map((item) => (
+              <TouchableOpacity
+                key={item.key}
+                style={[styles.goalCard, pushups === item.key && styles.goalCardSelected]}
+                onPress={() => setPushups(item.key)}
+              >
+                <Text style={[styles.goalLabel, pushups === item.key && styles.goalLabelSelected]}>{item.label}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={next} style={{ alignItems: 'center', marginTop: Spacing.sm }}>
-                <Text style={{ color: Colors.textMuted, fontSize: FontSize.sm }}>모르겠어요 (추정값 사용)</Text>
-              </TouchableOpacity>
-            </View>
-          );
-        })()}
+            ))}
+            <TouchableOpacity style={styles.primaryButton} onPress={next}>
+              <Text style={styles.primaryButtonText}>다음</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         {step === 'schedule' && (
           <View style={styles.stepContainer}>
@@ -554,23 +504,7 @@ export default function OnboardingScreen() {
               <Text style={styles.doneSummaryItem}>🎯 {goal === 'lose' ? '체중 감량' : goal === 'gain' ? '근육 증가' : '체력 향상'}</Text>
               <Text style={styles.doneSummaryItem}>📏 {weight}kg → {targetWeight}kg</Text>
               <Text style={styles.doneSummaryItem}>📅 주 {workoutDays.length}회 운동</Text>
-              {(() => {
-                const est = getEstimatedIRM();
-                const bench    = parseInt(irmBench)    || est.bench;
-                const squat    = parseInt(irmSquat)    || est.squat;
-                const deadlift = parseInt(irmDeadlift) || est.deadlift;
-                const isCustom = irmBench || irmSquat || irmDeadlift;
-                return (
-                  <>
-                    <Text style={[styles.doneSummaryItem, { marginTop: 8, color: Colors.primary, fontWeight: '700' }]}>
-                      💪 1RM {isCustom ? '(입력값)' : '(추정값)'}
-                    </Text>
-                    <Text style={styles.doneSummaryItem}>
-                      벤치 {bench}kg  스쿼트 {squat}kg  데드 {deadlift}kg
-                    </Text>
-                  </>
-                );
-              })()}
+              <Text style={styles.doneSummaryItem}>🏠 {planWeeks}주 맨몸 홈트 코스 · 기구 없음</Text>
             </View>
             <TouchableOpacity style={styles.primaryButton} onPress={finish}>
               <Text style={styles.primaryButtonText}>운동 시작하기! 💪</Text>
@@ -666,23 +600,6 @@ const styles = StyleSheet.create({
   chipTextSelected: { color: Colors.primary },
   focusHint: { fontSize: FontSize.xs, color: Colors.textMuted, textAlign: 'center', marginTop: Spacing.xs },
 
-  // 1RM 입력 스타일
-  irmRow: { marginBottom: Spacing.md },
-  irmLabel: { fontSize: FontSize.md, fontWeight: '600', color: Colors.text, marginBottom: Spacing.xs },
-  irmInputRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  irmBtn: {
-    width: 40, height: 40, borderRadius: 20,
-    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.primary,
-    justifyContent: 'center', alignItems: 'center',
-  },
-  irmBtnText: { fontSize: FontSize.lg, fontWeight: '700', color: Colors.primary },
-  irmInput: {
-    flex: 1, height: 44, backgroundColor: Colors.card, borderRadius: BorderRadius.md,
-    borderWidth: 1, borderColor: Colors.cardBorder, textAlign: 'center',
-    fontSize: FontSize.lg, fontWeight: '700', color: Colors.text,
-  },
-  irmUnit: { fontSize: FontSize.md, color: Colors.textSecondary, width: 24 },
-  irmHint: { fontSize: FontSize.xs, color: Colors.textMuted, marginTop: Spacing.sm, textAlign: 'center' },
 
   // Frequency buttons (경쟁사 스타일 큰 버튼 리스트)
   freqButton: {

@@ -53,6 +53,18 @@ try {
   MODULE_ERRORS.push(`exercises: ${e?.message}`);
 }
 
+let getCourseStatus: any, effectiveLevel: any, planKey: any, applyCourseWeek: any, courseSplitOptions: any;
+try {
+  const course = require('../../data/course');
+  getCourseStatus = course.getCourseStatus;
+  effectiveLevel = course.effectiveLevel;
+  planKey = course.planKey;
+  applyCourseWeek = course.applyCourseWeek;
+  courseSplitOptions = course.courseSplitOptions;
+} catch (e: any) {
+  MODULE_ERRORS.push(`course: ${e?.message}`);
+}
+
 let generateCoachingTimeline: any, getEventTimestamps: any, findEventAtTime: any;
 try {
   const ac = require('../../services/audioCoaching');
@@ -443,6 +455,28 @@ function WorkoutScreenInner() {
   const interstitialRef = useRef<any>(null);
   const adReadyRef = useRef(false);
 
+  // 8주 맨몸 코스: 주차에 따라 동작 난이도·세트·반복을 조정
+  const course = getCourseStatus?.(profile?.courseStartedAt, profile?.planWeeks ?? 8) ?? null;
+  const courseWeek = course?.template ?? null;
+
+  /** 분할 플랜 생성 (+ 코스 주차 규칙 적용). 저장 키는 코스 단계별로 분리 */
+  const buildSplitPlan = (split: 'A' | 'B' | 'C', bwOnly: boolean) => {
+    const goal = profile.goal || 'maintain';
+    const baseLevel = profile.experience || 'beginner';
+    const level = courseWeek && effectiveLevel ? effectiveLevel(baseLevel, courseWeek) : baseLevel;
+    const key = planKey ? planKey(split, courseWeek) : split;
+    let built = generateSplitPlan(goal, level, split, {
+      savedExerciseIds: splitPlans?.[key],
+      savedWeights: exerciseWeights,
+      blacklist: blacklistedExercises,
+      oneRM: profile?.estimatedOneRM,
+      bodyweightOnly: bwOnly,
+      ...(courseWeek && courseSplitOptions ? courseSplitOptions(baseLevel, courseWeek) : {}),
+    });
+    if (built && courseWeek && applyCourseWeek) built = applyCourseWeek(built, courseWeek, course.week);
+    return { plan: built, key };
+  };
+
   // 분할 정의 (목표별)
   const goalSplits = SPLIT_DEFS?.[profile?.goal || 'maintain'] || SPLIT_DEFS?.maintain || {};
 
@@ -452,21 +486,12 @@ function WorkoutScreenInner() {
     // 이미 선택된 분할이면 운동 목록 유지 (재생성 방지)
     if (!force && activeSplit === split && plan) return;
     try {
-      const goal = profile.goal || 'maintain';
-      const experience = profile.experience || 'beginner';
-      const savedIds = splitPlans?.[split];
-      const newPlan = generateSplitPlan(goal, experience, split, {
-        savedExerciseIds: savedIds,
-        savedWeights: exerciseWeights,
-        blacklist: blacklistedExercises,
-        oneRM: profile?.estimatedOneRM,
-        bodyweightOnly: bwOnly,
-      });
+      const { plan: newPlan, key } = buildSplitPlan(split, bwOnly);
       if (newPlan && newPlan.exercises.length > 0) {
         setPlan(newPlan);
         setActiveSplit(split);
         // 운동 ID 목록 저장 (다음에도 같은 운동 사용)
-        setSplitPlanStore(split, newPlan.exercises.map((e: any) => e.exercise.id));
+        setSplitPlanStore(key, newPlan.exercises.map((e: any) => e.exercise.id));
       }
     } catch (e) {
       console.log('[ZenFit] Split plan error:', e);
@@ -1071,20 +1096,12 @@ function WorkoutScreenInner() {
       const experience = profile.experience || 'beginner';
       // 마지막 완료한 분할의 다음 분할을 자동 선택
       const nextSplit = (getNextSplit(lastSplit) || 'A') as 'A' | 'B' | 'C';
-      const savedIds = splitPlans?.[nextSplit];
-      console.log('[ZenFit] Split plan init:', { goal, experience, nextSplit, lastSplit, savedIds });
-      const workout = generateSplitPlan(goal, experience, nextSplit, {
-        savedExerciseIds: savedIds,
-        savedWeights: exerciseWeights,
-        blacklist: blacklistedExercises,
-        oneRM: profile?.estimatedOneRM,
-        bodyweightOnly,
-      });
+      const { plan: workout, key: planStoreKey } = buildSplitPlan(nextSplit, bodyweightOnly);
       console.log('[ZenFit] Plan result:', { exerciseCount: workout?.exercises?.length, name: workout?.name });
       if (workout && workout.exercises && workout.exercises.length > 0) {
         setPlan(workout);
         setActiveSplit(nextSplit);
-        setSplitPlanStore(nextSplit, workout.exercises.map((e: any) => e.exercise.id));
+        setSplitPlanStore(planStoreKey, workout.exercises.map((e: any) => e.exercise.id));
         setPlanError(null);
       } else {
         setPlanError(`운동 플랜이 비어있습니다. (goal=${goal}, exp=${experience}, split=${nextSplit})`);
@@ -1461,6 +1478,16 @@ function WorkoutScreenInner() {
               <Text style={styles.planStat}>🔥 ~{plan.estimatedCalories} kcal</Text>
             </View>
           </View>
+
+          {course && courseWeek && (
+            <View style={styles.courseBanner}>
+              <Text style={styles.courseBannerKicker}>
+                8주 맨몸 코스 · {course.week}/{course.length}주차 · {courseWeek.phase}
+              </Text>
+              <Text style={styles.courseBannerTitle}>{courseWeek.title}</Text>
+              <Text style={styles.courseBannerDesc}>{courseWeek.desc}</Text>
+            </View>
+          )}
 
           {/* A/B/C 분할 루틴 선택 */}
           <View style={styles.splitSelectorRow}>
@@ -2275,7 +2302,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 0,
   },
   setLabel: {
-    width: 48,
+    width: 56,
     fontSize: FontSize.sm,
     color: Colors.textMuted,
     fontWeight: '600',
@@ -2326,6 +2353,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
     minWidth: 44,
+    width: 64, // 웹 TextInput 기본 폭(size=20)이 행을 넘치지 않도록
     height: 32,
   },
   repsInputWide: {
@@ -2338,6 +2366,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
     minWidth: 60,
+    width: 88,
     height: 32,
   },
 
@@ -2391,6 +2420,16 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   splitChipResetText: { color: Colors.textMuted, fontSize: FontSize.xs },
+
+  // 코스 주차 배너
+  courseBanner: {
+    marginHorizontal: Spacing.lg, marginTop: Spacing.md, padding: Spacing.md,
+    backgroundColor: 'rgba(78,238,176,0.08)', borderRadius: BorderRadius.md,
+    borderWidth: 1, borderColor: 'rgba(78,238,176,0.3)',
+  },
+  courseBannerKicker: { color: Colors.primary, fontSize: FontSize.xs, fontWeight: '800' },
+  courseBannerTitle: { color: Colors.text, fontSize: FontSize.md, fontWeight: '800', marginTop: 2 },
+  courseBannerDesc: { color: Colors.textSecondary, fontSize: FontSize.xs, marginTop: 4, lineHeight: 18 },
 
   // 맨몸 운동만 보기 토글
   bwToggle: {

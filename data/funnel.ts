@@ -28,6 +28,22 @@ export const formatWon = (n: number) => `${n.toLocaleString('ko-KR')}원`;
 /** 하루 가격 (원 단위 반올림) */
 export const perDay = (o: PlanOffer) => Math.round(o.price / (o.weeks * 7));
 
+// ───────────────────────── 광고 ↔ 랜딩 메시지 일치 ─────────────────────────
+// 광고 URL의 ?v= 값에 따라 퀴즈 첫 화면 헤드라인을 광고와 같은 메시지로 맞춘다.
+// (marketing/ads 의 영상 컨셉과 1:1)
+export interface LandingVariant { emoji: string; title: string; sub: string }
+
+export const LANDING_VARIANTS: Record<string, LandingVariant> = {
+  default: { emoji: '🏠💪', title: '8주 맨몸 홈트 플랜', sub: '기구 없이, 집에서, 하루 20분.\n1분 퀴즈로 내 몸에 맞는 플랜을 받아보세요.' },
+  pushup: { emoji: '💪', title: '푸시업 0개여도\n시작할 수 있어요', sub: '지금 몇 개 하는지 알려주세요.\n그 수준에서 시작하는 8주 맨몸 코스를 짜드려요.' },
+  monday: { emoji: '📅', title: '월요일부터,\n헬스장 말고 거실에서', sub: '기구 0개, 하루 20분.\n1분 퀴즈로 이번 주 월요일 루틴을 받아보세요.' },
+  norenew: { emoji: '🔒', title: '자동결제 없는\n8주 홈트 플랜', sub: '한 번 결제하고 8주 동안. 해지할 필요가 없어요.\n1분 퀴즈로 내 플랜부터 확인하세요.' },
+  back: { emoji: '🔙', title: '기구 없이\n등·어깨 운동', sub: '문틀·의자·수건이면 충분해요.\n등·어깨를 포함한 8주 맨몸 코스를 받아보세요.' },
+};
+
+export const landingVariant = (v?: string | null): LandingVariant =>
+  (v && LANDING_VARIANTS[v]) || LANDING_VARIANTS.default;
+
 // ───────────────────────── 퀴즈 질문 ─────────────────────────
 
 export interface QuizOption {

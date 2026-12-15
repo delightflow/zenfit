@@ -4206,6 +4206,10 @@ export function generateSplitPlan(
     oneRM?: { bench: number; squat: number; deadlift: number };
     /** true면 도구 없는 맨몸 운동만 */
     bodyweightOnly?: boolean;
+    /** 볼륨(운동 수·세트)을 정할 레벨. 없으면 experience (코스에서 난이도만 올릴 때 사용) */
+    volumeLevel?: Difficulty;
+    /** 같은 부위 안에서 어려운 동작부터 고른다 (코스 강화 단계) */
+    preferHarder?: boolean;
   } = {}
 ): WorkoutPlan {
   const splitDefs = SPLIT_DEFS[goal] || SPLIT_DEFS.maintain;
@@ -4235,9 +4239,38 @@ export function generateSplitPlan(
     intermediate: { lose: { exercises: 5, sets: 3, reps: '15', restMult: 0.75 }, gain: { exercises: 5, sets: 4, reps: '10', restMult: 1.25 }, maintain: { exercises: 5, sets: 3, reps: '12', restMult: 1.00 } },
     advanced:     { lose: { exercises: 6, sets: 4, reps: '15', restMult: 0.75 }, gain: { exercises: 6, sets: 5, reps: '10', restMult: 1.25 }, maintain: { exercises: 6, sets: 4, reps: '12', restMult: 1.00 } },
   };
-  const cfg = volumeCfg[experience]?.[goal] ?? volumeCfg.beginner.maintain;
+  const cfg = volumeCfg[options.volumeLevel ?? experience]?.[goal] ?? volumeCfg.beginner.maintain;
   const count = cfg.exercises;
   let selected: Exercise[];
+
+  // 결정적 + 부위 균형 선택: 분할의 부위를 돌아가며 하나씩 (예: 가슴→등→어깨→가슴…)
+  const diffRank: Record<Difficulty, number> = { beginner: 0, intermediate: 1, advanced: 2 };
+  const pickBalanced = (pool: Exercise[], n: number, already: Exercise[] = []): Exercise[] => {
+    const out = [...already];
+    const used = new Set(out.map((e) => e.id));
+    const groups = targetParts.map((part) =>
+      pool
+        .filter((e) => e.bodyPart === part && !used.has(e.id))
+        .sort((a, b) =>
+          (options.preferHarder ? diffRank[b.difficulty] - diffRank[a.difficulty] : diffRank[a.difficulty] - diffRank[b.difficulty]) ||
+          a.name.localeCompare(b.name))
+    );
+    // 이미 고른 운동의 부위 수만큼 그 부위는 뒤로 미룬다
+    const counts = targetParts.map((part) => out.filter((e) => e.bodyPart === part).length);
+    while (out.length < n && groups.some((g) => g.length)) {
+      let gi = -1;
+      for (let i = 0; i < groups.length; i++) {
+        if (!groups[i].length) continue;
+        if (gi < 0 || counts[i] < counts[gi]) gi = i;
+      }
+      const ex = groups[gi].shift()!;
+      if (used.has(ex.id)) continue;
+      used.add(ex.id);
+      out.push(ex);
+      counts[gi]++;
+    }
+    return out;
+  };
 
   if (options.savedExerciseIds && options.savedExerciseIds.length > 0) {
     // 저장된 운동 목록 사용 (블랙리스트 제외된 운동은 대체)
@@ -4247,23 +4280,10 @@ export function generateSplitPlan(
       const ex = exercises.find((e) => e.id === id);
       if (ex && (!options.bodyweightOnly || isHomeBodyweight(ex))) selected.push(ex);
     }
-    // 부족하면 추가
-    if (selected.length < count) {
-      const usedIds = new Set(selected.map((e) => e.id));
-      const extras = available.filter((e) => !usedIds.has(e.id));
-      // 결정적 정렬: 난이도 → 이름 순
-      extras.sort((a, b) => a.difficulty.localeCompare(b.difficulty) || a.name.localeCompare(b.name));
-      for (const ex of extras) {
-        if (selected.length >= count) break;
-        selected.push(ex);
-      }
-    }
+    // 부족하면 부위 균형을 맞춰 추가
+    if (selected.length < count) selected = pickBalanced(available, count, selected);
   } else {
-    // 첫 번째 생성: 결정적 정렬 (난이도 → 이름 순)으로 선택
-    const sorted = [...available].sort(
-      (a, b) => a.difficulty.localeCompare(b.difficulty) || a.name.localeCompare(b.name)
-    );
-    selected = sorted.slice(0, Math.min(count, sorted.length));
+    selected = pickBalanced(available, count);
   }
 
   const plan = selected.map((exercise) => {

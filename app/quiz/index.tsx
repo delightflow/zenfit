@@ -10,8 +10,9 @@ import { useStore } from '../../store/useStore';
 import {
   QUIZ_STEPS, QuizStep, PLAN_OFFERS, DEFAULT_PLAN, PlanId, getOffer, formatWon, perDay,
   profileFromAnswers, experienceFromAnswers, bmi, bmiLabel, projectWeights,
-  BUSINESS_INFO, REFUND_POLICY,
+  BUSINESS_INFO, REFUND_POLICY, landingVariant,
 } from '../../data/funnel';
+import { getAttribution } from '../../services/funnelAnalytics';
 import { generateSplitPlan, SPLIT_DEFS } from '../../data/exercises';
 import { track } from '../../services/funnelAnalytics';
 import { paymentMode, isTestKey, newOrderId, requestPlanPayment } from '../../services/payments';
@@ -92,14 +93,16 @@ export default function QuizScreen() {
 // ───────────────────────── Intro ─────────────────────────
 
 function Intro({ onStart }: { onStart: () => void }) {
+  // 광고 컨셉(?v=)과 같은 헤드라인. 첫 방문 값이 저장돼 있어 새로고침해도 유지된다
+  const urlV = typeof window !== 'undefined' && window.location
+    ? new URLSearchParams(window.location.search).get('v') : null;
+  const lv = landingVariant(urlV ?? getAttribution().v);
   return (
     <ScrollView contentContainerStyle={styles.introWrap}>
       <Text style={styles.brand}>심핏</Text>
-      <Text style={styles.heroEmoji}>🏠💪</Text>
-      <Text style={styles.heroTitle}>8주 맨몸 홈트 플랜</Text>
-      <Text style={styles.heroSub}>
-        기구 없이, 집에서, 하루 20분.{'\n'}1분 퀴즈로 내 몸에 맞는 플랜을 받아보세요.
-      </Text>
+      <Text style={styles.heroEmoji}>{lv.emoji}</Text>
+      <Text style={styles.heroTitle}>{lv.title}</Text>
+      <Text style={styles.heroSub}>{lv.sub}</Text>
       <View style={styles.bullets}>
         {[
           '✅ 등·어깨·코어·하체 부위별 맨몸 루틴',
@@ -350,7 +353,11 @@ function Result({ answers, onContinue }: { answers: Record<string, any>; onConti
 
         <View style={styles.statGrid}>
           <Stat label="현재 BMI" value={`${b}`} sub={bmiLabel(b)} />
-          <Stat label="목표" value={`${profile.weight}→${profile.targetWeight}kg`} />
+          <Stat
+            label="목표"
+            value={profile.targetWeight === profile.weight ? `${profile.weight}kg` : `${profile.weight}→${profile.targetWeight}kg`}
+            sub={profile.targetWeight === profile.weight ? '체중 유지 · 체력 향상' : undefined}
+          />
           <Stat label="운동 빈도" value={`주 ${profile.workoutDays.length}회`} sub={`하루 ~${answers.duration ?? 20}분`} />
           <Stat label="난이도" value={EXP_LABEL[profile.experience]} sub="기구 없음" />
         </View>
@@ -463,7 +470,7 @@ function Paywall({
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.resultWrap}>
-        <Text style={styles.resultTitle}>{name ? `${name}님, ` : ''}8주 뒤 달라진 몸을{'\n'}지금 시작하세요</Text>
+        <Text style={styles.resultTitle}>{name ? `${name}님의 ` : ''}8주 맨몸 코스,{'\n'}오늘 시작하세요</Text>
 
         <View style={styles.card}>
           {[
