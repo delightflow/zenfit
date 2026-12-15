@@ -163,7 +163,8 @@ export async function createFigure(opts = {}) {
   const pelvis = add(new THREE.SphereGeometry(1, 28, 16), M.bottom);
   const head = add(new THREE.SphereGeometry(LEN.headR, 32, 20), M.skin);
   const face = faceTex
-    ? add(new THREE.CircleGeometry(LEN.headR * 0.8, 40), new THREE.MeshStandardMaterial({ map: faceTex, transparent: true, alphaTest: 0.05, roughness: 0.7 }))
+    // 머리 구보다 살짝 큰 구의 앞쪽 조각(+z 중심, 약 92°×92°)에 얼굴 이미지를 감싼다
+    ? add(new THREE.SphereGeometry(LEN.headR * 1.01, 32, 24, Math.PI / 2 - 0.8, 1.6, Math.PI / 2 - 0.8, 1.6), new THREE.MeshStandardMaterial({ map: faceTex, transparent: true, alphaTest: 0.05, roughness: 0.7 }))
     : null;
   if (face) face.castShadow = false;
   const hair = add(new THREE.SphereGeometry(LEN.headR * 1.05, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), M.hair);
@@ -210,7 +211,7 @@ export async function createFigure(opts = {}) {
     nose.position.copy(J.head).addScaledVector(hz, LEN.headR * 0.98).addScaledVector(J.headAxis, -0.01);
     nose.visible = !face;
     if (face) {
-      face.position.copy(J.head).addScaledVector(hz, LEN.headR * 0.72);
+      face.position.copy(J.head);
       face.quaternion.setFromRotationMatrix(hb);
     }
   }

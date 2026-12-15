@@ -10,3 +10,10 @@
 
 - 실존 인물 얼굴, 유명인 닮은 얼굴은 쓰지 않습니다 (광고에도 쓰이므로).
 - 생성 이미지를 넣었다면 생성 도구·프롬프트·날짜를 이 파일 아래에 기록해 두세요.
+
+## 생성 기록
+
+- 2026-12-15, Codex CLI(`codex exec --enable image_generation`), 생성 후 512×512로 줄임
+- `face.png`: "flat minimalist vector illustration of a generic friendly adult face, front view, only simple facial features (two dark oval eyes, soft eyebrows, small gentle smile, tiny nose hint, light blush), centered and filling the frame, completely flat solid skin-tone background color #e9b995 edge to edge, no hair, no ears, no outline, no text, square 1024x1024, fictional person" → 원형으로 잘라 바깥을 투명 처리
+- `top.png`: "seamless tileable fabric texture of a mint green athletic sportswear knit (base color #4eeeb0), subtle fine knit weave, very low contrast, flat even lighting, no seams, no shadows, no logos, no text, square, top-down macro"
+- 얼굴은 이목구비만 있는 단순 일러스트로, 실존 인물·유명인을 닮지 않았음을 확인함
