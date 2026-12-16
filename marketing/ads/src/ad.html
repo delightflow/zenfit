@@ -143,7 +143,7 @@ const DURATION = 15;
 const DEMO = '../../../assets/demos/';
 // 3D 동작 시연 클립 (tools/exercise-demos 렌더본). d~o 동안 보이고, d 시점부터 처음부터 재생
 // ?real=1 이면 real/<id>.mp4 (Gemini 웹으로 만든 실사 클립)가 있는 동작은 실사로 바꿔 섞는다
-const REAL = q.get('real') === '1' ? ['pushup', 'squat'] : [];
+const REAL = q.get('real') === '1' ? ['pushup', 'squat', 'glute_bridge', 'superman', 'plank'] : [];
 const clip = (id, name, sub, d, o, cls = 'a pop') =>
   `<div class="clipbox ${cls}" ${a(d, o)}><video class="clip" src="${REAL.includes(id) ? 'real/' : DEMO}${id}.mp4" data-start="${d}" muted playsinline preload="auto"></video><span class="clipname">${name}${sub ? `<small>${sub}</small>` : ''}</span></div>`;
 
