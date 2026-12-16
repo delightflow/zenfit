@@ -4,6 +4,7 @@
 //   node render.js --preview 1,4,8,13    # 지정 초의 프레임만 PNG로 (확인용)
 //   node render.js --audio-only          # 영상은 그대로 두고 소리(내레이션+음악)만 다시 입힘
 //   node render.js --vo                  # 내레이션 버전 → simfit_<컨셉>_9x16_15s_vo.mp4 (없으면 노래만 버전)
+//   node render.js --real                # real/ 의 실사 클립을 3D 대신 섞음 → 파일명 끝에 _real
 // 소리: audio/vo/<컨셉>/NN.wav (audio/make_vo.py) + 배경음악 BGM(기본 audio/bgm.mp3, BGM_START초부터).
 //       없으면 무음 트랙. 자세한 건 audio/README.md
 // 필요: Playwright(Chromium), ffmpeg
@@ -25,7 +26,8 @@ const AUDIO = path.join(SRC, 'audio');
 const BGM = process.env.BGM || path.join(AUDIO, 'bgm.mp3');
 const BGM_START = Number(process.env.BGM_START || 37);
 const VO = args.includes('--vo');
-const videoName = (c) => `simfit_${c}_9x16_15s${VO ? '_vo' : ''}.mp4`;
+const REAL = args.includes('--real');
+const videoName = (c) => `simfit_${c}_9x16_15s${VO ? '_vo' : ''}${REAL ? '_real' : ''}.mp4`;
 
 // 내레이션(장면 시각에 배치) + 배경음악(내레이션 구간 덕킹) → -14 LUFS 스테레오 48kHz
 // 내레이션이 없으면 배경음악(노래)만, 둘 다 없으면 null (호출부에서 무음 트랙 사용)
@@ -77,7 +79,7 @@ if (args.includes('--audio-only')) {
   const { chromium } = require('playwright'); // --audio-only 에는 필요 없어서 여기서 불러옴
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
-  const url = (c, m, w, h) => `file://${path.join(SRC, 'ad.html')}?c=${c}&m=${m}&w=${w}&h=${h}&vo=${VO ? 1 : 0}`;
+  const url = (c, m, w, h) => `file://${path.join(SRC, 'ad.html')}?c=${c}&m=${m}&w=${w}&h=${h}&vo=${VO ? 1 : 0}&real=${REAL ? 1 : 0}`;
 
   for (const c of only) {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
