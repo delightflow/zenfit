@@ -3,6 +3,7 @@
 //   node render.js --only pushup         # 한 컨셉만
 //   node render.js --preview 1,4,8,13    # 지정 초의 프레임만 PNG로 (확인용)
 //   node render.js --audio-only          # 영상은 그대로 두고 소리(내레이션+음악)만 다시 입힘
+//   node render.js --vo                  # 내레이션 버전 → simfit_<컨셉>_9x16_15s_vo.mp4 (없으면 노래만 버전)
 // 소리: audio/vo/<컨셉>/NN.wav (audio/make_vo.py) + 배경음악 BGM(기본 audio/bgm.mp3, BGM_START초부터).
 //       없으면 무음 트랙. 자세한 건 audio/README.md
 // 필요: Playwright(Chromium), ffmpeg
@@ -23,12 +24,14 @@ const tmpRoot = process.env.FRAMES_DIR || path.join(require('os').tmpdir(), 'sim
 const AUDIO = path.join(SRC, 'audio');
 const BGM = process.env.BGM || path.join(AUDIO, 'bgm.mp3');
 const BGM_START = Number(process.env.BGM_START || 37);
+const VO = args.includes('--vo');
+const videoName = (c) => `simfit_${c}_9x16_15s${VO ? '_vo' : ''}.mp4`;
 
 // 내레이션(장면 시각에 배치) + 배경음악(내레이션 구간 덕킹) → -14 LUFS 스테레오 48kHz
 // 내레이션이 없으면 배경음악(노래)만, 둘 다 없으면 null (호출부에서 무음 트랙 사용)
 function mixAudio(c, dur, outFile) {
   const script = JSON.parse(fs.readFileSync(path.join(AUDIO, 'vo.json'), 'utf8'))[c] || [];
-  const vo = script.map(([start], i) => [start, path.join(AUDIO, 'vo', c, `${String(i).padStart(2, '0')}.wav`)]).filter(([, f]) => fs.existsSync(f));
+  const vo = !VO ? [] : script.map(([start], i) => [start, path.join(AUDIO, 'vo', c, `${String(i).padStart(2, '0')}.wav`)]).filter(([, f]) => fs.existsSync(f));
   const hasBgm = fs.existsSync(BGM);
   if (!vo.length && !hasBgm) return null;
   if (!vo.length) {
@@ -57,7 +60,7 @@ function mixAudio(c, dur, outFile) {
 
 if (args.includes('--audio-only')) {
   for (const c of only) {
-    const mp4 = path.join(OUT, `simfit_${c}_9x16_15s.mp4`);
+    const mp4 = path.join(OUT, videoName(c));
     const dur = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp4]).toString());
     const m4a = mixAudio(c, dur, path.join(require('os').tmpdir(), `simfit-${c}.m4a`));
     if (!m4a) { console.log('skip (소리 파일 없음)', c); continue; }
@@ -74,7 +77,7 @@ if (args.includes('--audio-only')) {
   const { chromium } = require('playwright'); // --audio-only 에는 필요 없어서 여기서 불러옴
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
-  const url = (c, m, w, h) => `file://${path.join(SRC, 'ad.html')}?c=${c}&m=${m}&w=${w}&h=${h}`;
+  const url = (c, m, w, h) => `file://${path.join(SRC, 'ad.html')}?c=${c}&m=${m}&w=${w}&h=${h}&vo=${VO ? 1 : 0}`;
 
   for (const c of only) {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
@@ -102,7 +105,7 @@ if (args.includes('--audio-only')) {
       await stage.screenshot({ path: path.join(dir, `${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });
     }
     await page.close();
-    const mp4 = path.join(OUT, `simfit_${c}_9x16_15s.mp4`);
+    const mp4 = path.join(OUT, videoName(c));
     const m4a = mixAudio(c, dur, path.join(dir, 'audio.m4a'));
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(dir, '%04d.jpg'),
       // 내레이션+음악, 없으면 무음 오디오 트랙 (일부 매체는 오디오 트랙이 없으면 거부)
