@@ -9,7 +9,6 @@ function TabIcon({ name, focused }: { name: string; focused: boolean }) {
   const icons: Record<string, string> = {
     index: '🏋️',
     analysis: '📊',
-    simulation: '✨',
     profile: '👤',
   };
   return (
@@ -68,13 +67,6 @@ export default function TabLayout() {
         options={{
           title: tr('분석', 'Progress'),
           tabBarIcon: ({ focused }) => <TabIcon name="analysis" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="simulation"
-        options={{
-          title: tr('AI 시뮬', 'AI Sim'),
-          tabBarIcon: ({ focused }) => <TabIcon name="simulation" focused={focused} />,
         }}
       />
       <Tabs.Screen
