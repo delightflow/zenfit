@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Vibration, Modal,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import type { Exercise, SetDetail, WorkoutPlan } from '../../data/exercises';
+import { tr, isEn, fmtReps, fmtKg, SPEECH_LANG } from '../../services/i18n';
 
 // === Dynamic imports: catch module-level failures ===
 const MODULE_ERRORS: string[] = [];
@@ -99,10 +100,10 @@ class WorkoutErrorBoundary extends Component<
         <View style={{ flex: 1, backgroundColor: '#0D0D0D', justifyContent: 'center', alignItems: 'center', padding: 40, paddingTop: 80 }}>
           <Text style={{ fontSize: 48 }}>💥</Text>
           <Text style={{ color: '#FF6B6B', fontSize: 18, fontWeight: '700', marginTop: 16, textAlign: 'center' }}>
-            운동 화면 오류 발생
+            {tr('운동 화면 오류 발생', 'Workout screen error')}
           </Text>
           <Text style={{ color: '#999', fontSize: 14, marginTop: 12, textAlign: 'center', lineHeight: 20 }}>
-            {this.state.error?.message || '알 수 없는 오류'}
+            {this.state.error?.message || tr('알 수 없는 오류', 'Unknown error')}
           </Text>
           <Text style={{ color: '#666', fontSize: 11, marginTop: 8, textAlign: 'center', lineHeight: 16 }}>
             {this.state.error?.stack?.split('\n').slice(0, 3).join('\n')}
@@ -111,7 +112,7 @@ class WorkoutErrorBoundary extends Component<
             style={{ marginTop: 24, backgroundColor: '#4EEEB0', borderRadius: 12, paddingVertical: 14, paddingHorizontal: 32 }}
             onPress={() => router.back()}
           >
-            <Text style={{ color: '#0D0D0D', fontWeight: '700', fontSize: 16 }}>홈으로 돌아가기</Text>
+            <Text style={{ color: '#0D0D0D', fontWeight: '700', fontSize: 16 }}>{tr('홈으로 돌아가기', 'Back to home')}</Text>
           </TouchableOpacity>
         </View>
       );
@@ -184,7 +185,7 @@ const initWorkoutNotificationChannel = async () => {
   try {
     await Notifications.requestPermissionsAsync();
     await Notifications.setNotificationChannelAsync('workout-bg', {
-      name: '운동 백그라운드',
+      name: tr('운동 백그라운드', 'Workout in background'),
       importance: Notifications.AndroidImportance?.LOW ?? 2,
       enableVibrate: false,
       showBadge: false,
@@ -229,14 +230,46 @@ const setupBackgroundAudio = async () => {
 // Voice coaching helper
 const speak = (text: string) => {
   try {
-    Speech?.speak(text, { language: 'ko-KR', rate: 0.9, pitch: 1.0 });
+    Speech?.speak(text, { language: SPEECH_LANG, rate: 0.9, pitch: 1.0 });
   } catch (e) {
     // Silently fail if TTS unavailable
   }
 };
 
-// Pre-recorded Korean number sounds (expo-av) - works in background unlike expo-speech
-const COUNT_SOUND_SOURCES: Record<number, any> = {
+// Pre-recorded number sounds (expo-av) - works in background unlike expo-speech
+// 한국어: assets/sounds, 영어: assets/sounds/en (tools/app-sounds/make_sounds_en.py, 같은 남성 목소리)
+const COUNT_SOUND_SOURCES: Record<number, any> = isEn ? {
+  1: require('../../assets/sounds/en/1.mp3'),
+  2: require('../../assets/sounds/en/2.mp3'),
+  3: require('../../assets/sounds/en/3.mp3'),
+  4: require('../../assets/sounds/en/4.mp3'),
+  5: require('../../assets/sounds/en/5.mp3'),
+  6: require('../../assets/sounds/en/6.mp3'),
+  7: require('../../assets/sounds/en/7.mp3'),
+  8: require('../../assets/sounds/en/8.mp3'),
+  9: require('../../assets/sounds/en/9.mp3'),
+  10: require('../../assets/sounds/en/10.mp3'),
+  11: require('../../assets/sounds/en/11.mp3'),
+  12: require('../../assets/sounds/en/12.mp3'),
+  13: require('../../assets/sounds/en/13.mp3'),
+  14: require('../../assets/sounds/en/14.mp3'),
+  15: require('../../assets/sounds/en/15.mp3'),
+  16: require('../../assets/sounds/en/16.mp3'),
+  17: require('../../assets/sounds/en/17.mp3'),
+  18: require('../../assets/sounds/en/18.mp3'),
+  19: require('../../assets/sounds/en/19.mp3'),
+  20: require('../../assets/sounds/en/20.mp3'),
+  21: require('../../assets/sounds/en/21.mp3'),
+  22: require('../../assets/sounds/en/22.mp3'),
+  23: require('../../assets/sounds/en/23.mp3'),
+  24: require('../../assets/sounds/en/24.mp3'),
+  25: require('../../assets/sounds/en/25.mp3'),
+  26: require('../../assets/sounds/en/26.mp3'),
+  27: require('../../assets/sounds/en/27.mp3'),
+  28: require('../../assets/sounds/en/28.mp3'),
+  29: require('../../assets/sounds/en/29.mp3'),
+  30: require('../../assets/sounds/en/30.mp3'),
+} : {
   1: require('../../assets/sounds/1.mp3'),
   2: require('../../assets/sounds/2.mp3'),
   3: require('../../assets/sounds/3.mp3'),
@@ -269,7 +302,12 @@ const COUNT_SOUND_SOURCES: Record<number, any> = {
   30: require('../../assets/sounds/30.mp3'),
 };
 
-const PHRASE_SOUND_SOURCES = {
+const PHRASE_SOUND_SOURCES = isEn ? {
+  start: require('../../assets/sounds/en/start.mp3'),
+  set_complete: require('../../assets/sounds/en/set_complete.mp3'),
+  go: require('../../assets/sounds/en/go.mp3'),
+  rest: require('../../assets/sounds/en/rest.mp3'),
+} : {
   start: require('../../assets/sounds/start.mp3'),
   set_complete: require('../../assets/sounds/set_complete.mp3'),
   go: require('../../assets/sounds/go.mp3'),
@@ -338,7 +376,7 @@ const speakCount = (n: number) => {
     playCountAudio(src);
   } else {
     // fallback for numbers > 30
-    try { Speech?.speak(`${n}`, { language: 'ko-KR', rate: 1.0 }); } catch (e) {}
+    try { Speech?.speak(`${n}`, { language: SPEECH_LANG, rate: 1.0 }); } catch (e) {}
   }
 };
 
@@ -367,7 +405,7 @@ export default function WorkoutScreenWrapper() {
       <View style={{ flex: 1, backgroundColor: '#0D0D0D', justifyContent: 'center', alignItems: 'center', padding: 40, paddingTop: 80 }}>
         <Text style={{ fontSize: 48 }}>⚠️</Text>
         <Text style={{ color: '#FF6B6B', fontSize: 18, fontWeight: '700', marginTop: 16, textAlign: 'center' }}>
-          모듈 로드 실패
+          {tr('모듈 로드 실패', 'Failed to load modules')}
         </Text>
         <Text style={{ color: '#999', fontSize: 14, marginTop: 12, textAlign: 'center', lineHeight: 20 }}>
           {MODULE_ERRORS.join('\n')}
@@ -376,7 +414,7 @@ export default function WorkoutScreenWrapper() {
           style={{ marginTop: 24, backgroundColor: '#4EEEB0', borderRadius: 12, paddingVertical: 14, paddingHorizontal: 32 }}
           onPress={() => router.back()}
         >
-          <Text style={{ color: '#0D0D0D', fontWeight: '700', fontSize: 16 }}>돌아가기</Text>
+          <Text style={{ color: '#0D0D0D', fontWeight: '700', fontSize: 16 }}>{tr('돌아가기', 'Go back')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -566,7 +604,7 @@ function WorkoutScreenInner() {
   const coachingSpeakAsync = (text: string, durationMs: number): Promise<void> => {
     return new Promise<void>((resolve) => {
       try {
-        Speech?.speak(text, { language: 'ko-KR', rate: 0.9, pitch: 1.0, onDone: resolve, onError: resolve });
+        Speech?.speak(text, { language: SPEECH_LANG, rate: 0.9, pitch: 1.0, onDone: resolve, onError: resolve });
       } catch { resolve(); }
       setTimeout(resolve, durationMs + 500);
     });
@@ -786,12 +824,12 @@ function WorkoutScreenInner() {
   const confirmExit = useCallback(() => {
     if (phase === 'exercise' || phase === 'rest') {
       Alert.alert(
-        '운동을 종료하시겠어요?',
-        '지금까지의 진행 상황이 저장되지 않습니다.',
+        tr('운동을 종료하시겠어요?', 'End workout?'),
+        tr('지금까지의 진행 상황이 저장되지 않습니다.', "Your progress so far won't be saved."),
         [
-          { text: '계속하기', style: 'cancel' },
+          { text: tr('계속하기', 'Keep going'), style: 'cancel' },
           {
-            text: '종료',
+            text: tr('종료', 'End'),
             style: 'destructive',
             onPress: () => {
               stopCoaching();
@@ -900,10 +938,10 @@ function WorkoutScreenInner() {
         }
       })();
       // Android: show ongoing notification (foreground service hint)
-      const exName = plan?.exercises[currentExIndex]?.exercise?.name ?? '운동';
+      const exName = plan?.exercises[currentExIndex]?.exercise?.name ?? tr('운동', 'Workout');
       const setNum = currentSet + 1;
-      const phaseLabel = phase === 'rest' ? '휴식 중' : `${setNum}세트 진행 중`;
-      updateWorkoutNotification('심핏 운동 중 🏋️', `${exName} · ${phaseLabel}`);
+      const phaseLabel = phase === 'rest' ? tr('휴식 중', 'Resting') : tr(`${setNum}세트 진행 중`, `Set ${setNum} in progress`);
+      updateWorkoutNotification(tr('심핏 운동 중 🏋️', 'Simfit workout in progress 🏋️'), `${exName} · ${phaseLabel}`);
     } else {
       (async () => {
         try {
@@ -1084,7 +1122,7 @@ function WorkoutScreenInner() {
   // Generate workout plan (A/B/C 스플릿 기반 - 화면 목록과 운동 시작이 일치하도록)
   useEffect(() => {
     if (!profile) {
-      setPlanError(`프로필이 없습니다. 온보딩을 다시 진행해주세요.`);
+      setPlanError(tr(`프로필이 없습니다. 온보딩을 다시 진행해주세요.`, `No profile found. Please go through onboarding again.`));
       return;
     }
     try {
@@ -1100,11 +1138,11 @@ function WorkoutScreenInner() {
         setSplitPlanStore(planStoreKey, workout.exercises.map((e: any) => e.exercise.id));
         setPlanError(null);
       } else {
-        setPlanError(`운동 플랜이 비어있습니다. (goal=${goal}, exp=${experience}, split=${nextSplit})`);
+        setPlanError(tr(`운동 플랜이 비어있습니다. (goal=${goal}, exp=${experience}, split=${nextSplit})`, `The workout plan is empty. (goal=${goal}, exp=${experience}, split=${nextSplit})`));
       }
     } catch (e: any) {
       console.error('[ZenFit] Plan error:', e);
-      setPlanError(`플랜 생성 오류: ${e?.message || '알 수 없는 오류'}\n${e?.stack?.split('\n').slice(0, 2).join('\n') || ''}`);
+      setPlanError(`${tr('플랜 생성 오류', 'Plan generation error')}: ${e?.message || tr('알 수 없는 오류', 'Unknown error')}\n${e?.stack?.split('\n').slice(0, 2).join('\n') || ''}`);
     }
   }, [profile]);
 
@@ -1177,7 +1215,7 @@ function WorkoutScreenInner() {
       <SafeAreaView style={styles.container}>
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.lg }}>
           <TouchableOpacity onPress={() => router.back()} style={{ position: 'absolute', top: Spacing.lg, left: Spacing.lg }}>
-            <Text style={styles.backButton}>← 뒤로</Text>
+            <Text style={styles.backButton}>{tr('← 뒤로', '← Back')}</Text>
           </TouchableOpacity>
           {planError ? (
             <>
@@ -1189,17 +1227,17 @@ function WorkoutScreenInner() {
                 style={{ marginTop: Spacing.lg, backgroundColor: Colors.primary, borderRadius: BorderRadius.md, paddingVertical: Spacing.md, paddingHorizontal: Spacing.xl }}
                 onPress={() => router.back()}
               >
-                <Text style={{ color: Colors.background, fontWeight: '700', fontSize: FontSize.md }}>홈으로 돌아가기</Text>
+                <Text style={{ color: Colors.background, fontWeight: '700', fontSize: FontSize.md }}>{tr('홈으로 돌아가기', 'Back to home')}</Text>
               </TouchableOpacity>
             </>
           ) : (
             <>
               <ActivityIndicator size="large" color={Colors.primary} />
               <Text style={{ color: Colors.textSecondary, marginTop: Spacing.md, fontSize: FontSize.md }}>
-                운동 플랜 생성 중...
+                {tr('운동 플랜 생성 중...', 'Building your workout plan...')}
               </Text>
               <Text style={{ color: Colors.textMuted, marginTop: Spacing.sm, fontSize: FontSize.xs }}>
-                프로필: {profile ? '있음' : '없음'} | 플랜: {plan ? '있음' : '없음'}
+                {tr('프로필', 'Profile')}: {profile ? tr('있음', 'yes') : tr('없음', 'no')} | {tr('플랜', 'Plan')}: {plan ? tr('있음', 'yes') : tr('없음', 'no')}
               </Text>
             </>
           )}
@@ -1286,7 +1324,7 @@ function WorkoutScreenInner() {
         setIsTimerRunning(true);
         if (voiceEnabled && !coachingActive) {
           playCountAudio(PHRASE_SOUND_SOURCES.set_complete);
-          setTimeout(() => speak('다음 사이클 시작합니다'), 1000);
+          setTimeout(() => speak(tr('다음 사이클 시작합니다', 'Starting the next round')), 1000);
         }
         return;
       }
@@ -1462,15 +1500,15 @@ function WorkoutScreenInner() {
         <ScrollView showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
             <TouchableOpacity onPress={() => router.back()}>
-              <Text style={styles.backButton}>← 뒤로</Text>
+              <Text style={styles.backButton}>{tr('← 뒤로', '← Back')}</Text>
             </TouchableOpacity>
           </View>
 
           <View style={styles.planHeader}>
             <Text style={styles.planTitle}>{plan.name}</Text>
             <View style={styles.planStats}>
-              <Text style={styles.planStat}>🏋️ {totalExercises}개 운동</Text>
-              <Text style={styles.planStat}>⏱️ ~{plan.estimatedMinutes}분</Text>
+              <Text style={styles.planStat}>🏋️ {tr(`${totalExercises}개 운동`, `${totalExercises} exercises`)}</Text>
+              <Text style={styles.planStat}>⏱️ ~{plan.estimatedMinutes}{tr('분', ' min')}</Text>
               <Text style={styles.planStat}>🔥 ~{plan.estimatedCalories} kcal</Text>
             </View>
           </View>
@@ -1478,7 +1516,7 @@ function WorkoutScreenInner() {
           {course && courseWeek && (
             <View style={styles.courseBanner}>
               <Text style={styles.courseBannerKicker}>
-                8주 맨몸 코스 · {course.week}/{course.length}주차 · {courseWeek.phase}
+                {tr('8주 맨몸 코스', '8-week bodyweight course')} · {tr(`${course.week}/${course.length}주차`, `Week ${course.week}/${course.length}`)} · {courseWeek.phase}
               </Text>
               <Text style={styles.courseBannerTitle}>{courseWeek.title}</Text>
               <Text style={styles.courseBannerDesc}>{courseWeek.desc}</Text>
@@ -1487,7 +1525,7 @@ function WorkoutScreenInner() {
 
           {/* A/B/C 분할 루틴 선택 */}
           <View style={styles.splitSelectorRow}>
-            <Text style={styles.splitSelectorLabel}>분할 루틴</Text>
+            <Text style={styles.splitSelectorLabel}>{tr('분할 루틴', 'Split routine')}</Text>
             <View style={styles.splitChips}>
               {(['A', 'B', 'C'] as const).map((s) => (
                 <TouchableOpacity
@@ -1507,7 +1545,7 @@ function WorkoutScreenInner() {
                   style={styles.splitChipReset}
                   onPress={() => setActiveSplit(null)}
                 >
-                  <Text style={styles.splitChipResetText}>초기화</Text>
+                  <Text style={styles.splitChipResetText}>{tr('초기화', 'Reset')}</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -1526,8 +1564,8 @@ function WorkoutScreenInner() {
           >
             <Text style={styles.bwToggleIcon}>{bodyweightOnly ? '✅' : '⬜'}</Text>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.bwToggleTitle, bodyweightOnly && { color: Colors.primary }]}>맨몸 운동만 보기</Text>
-              <Text style={styles.bwToggleDesc}>기구 없이 집에서 (의자·벽·수건 정도만)</Text>
+              <Text style={[styles.bwToggleTitle, bodyweightOnly && { color: Colors.primary }]}>{tr('맨몸 운동만 보기', 'Bodyweight only')}</Text>
+              <Text style={styles.bwToggleDesc}>{tr('기구 없이 집에서 (의자·벽·수건 정도만)', 'At home, no equipment (just a chair, wall, or towel)')}</Text>
             </View>
           </TouchableOpacity>
 
@@ -1544,8 +1582,8 @@ function WorkoutScreenInner() {
                     <Text style={styles.exerciseCardName}>{item.exercise.name}</Text>
                     <Text style={styles.exerciseCardDetail}>
                       {BODY_PART_EMOJI[item.exercise.bodyPart]} {BODY_PART_LABELS[item.exercise.bodyPart]}
-                      {'  '}|{'  '}{isWeighted ? item.exercise.equipment : '맨몸'}
-                      {'  '}|{'  '}운동 대체 →
+                      {'  '}|{'  '}{isWeighted ? item.exercise.equipment : tr('맨몸', 'Bodyweight')}
+                      {'  '}|{'  '}{tr('운동 대체 →', 'Swap →')}
                     </Text>
                   </TouchableOpacity>
                   {plan.exercises.length > 2 && (
@@ -1561,7 +1599,7 @@ function WorkoutScreenInner() {
                     key={setIdx}
                     style={[styles.setRow, setIdx === 0 && styles.setRowFirst]}
                   >
-                    <Text style={styles.setLabel}>{setIdx + 1}세트</Text>
+                    <Text style={styles.setLabel}>{tr(`${setIdx + 1}세트`, `Set ${setIdx + 1}`)}</Text>
 
                     {isWeighted ? (
                       <>
@@ -1588,7 +1626,7 @@ function WorkoutScreenInner() {
                             keyboardType="default"
                             selectTextOnFocus
                           />
-                          <Text style={styles.setValueUnit}>회</Text>
+                          <Text style={styles.setValueUnit}>{tr('회', 'reps')}</Text>
                         </View>
                       </>
                     ) : (
@@ -1601,7 +1639,7 @@ function WorkoutScreenInner() {
                           keyboardType="default"
                           selectTextOnFocus
                         />
-                        <Text style={styles.setValueUnit}>{sd.reps.includes('초') ? '' : '회'}</Text>
+                        <Text style={styles.setValueUnit}>{sd.reps.includes('초') ? '' : tr('회', 'reps')}</Text>
                       </View>
                     )}
                   </View>
@@ -1610,10 +1648,10 @@ function WorkoutScreenInner() {
                 {/* Add/Remove Set buttons */}
                 <View style={styles.setActionRow}>
                   <TouchableOpacity style={styles.setActionBtn} onPress={() => handleRemoveSet(exIdx)}>
-                    <Text style={styles.setActionText}>- 세트 삭제</Text>
+                    <Text style={styles.setActionText}>{tr('- 세트 삭제', '- Remove set')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.setActionBtn} onPress={() => handleAddSet(exIdx)}>
-                    <Text style={styles.setActionText}>+ 세트 추가</Text>
+                    <Text style={styles.setActionText}>{tr('+ 세트 추가', '+ Add set')}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -1622,18 +1660,18 @@ function WorkoutScreenInner() {
 
           {/* + 운동 추가 버튼 */}
           <TouchableOpacity style={styles.addExerciseBtn} onPress={() => setShowAddExercise(true)}>
-            <Text style={styles.addExerciseBtnText}>+ 운동 추가</Text>
+            <Text style={styles.addExerciseBtnText}>{tr('+ 운동 추가', '+ Add exercise')}</Text>
           </TouchableOpacity>
 
           {/* 쿨다운 섹션 */}
           <View style={styles.cooldownSection}>
-            <Text style={styles.cooldownTitle}>🧘 쿨다운 스트레칭</Text>
-            <Text style={styles.cooldownSub}>운동 후 필수 · 약 5분</Text>
+            <Text style={styles.cooldownTitle}>{tr('🧘 쿨다운 스트레칭', '🧘 Cool-down stretches')}</Text>
+            <Text style={styles.cooldownSub}>{tr('운동 후 필수 · 약 5분', 'After every workout · about 5 min')}</Text>
             {[
-              { name: '폼롤러 흉추 마사지', time: '60초' },
-              { name: '고관절 굴근 스트레칭', time: '30초 × 좌우' },
-              { name: '어깨 후면 스트레칭', time: '30초 × 좌우' },
-              { name: '햄스트링 스트레칭', time: '30초 × 좌우' },
+              { name: tr('폼롤러 흉추 마사지', 'Foam roll upper back'), time: tr('60초', '60s') },
+              { name: tr('고관절 굴근 스트레칭', 'Hip flexor stretch'), time: tr('30초 × 좌우', '30s × each side') },
+              { name: tr('어깨 후면 스트레칭', 'Rear shoulder stretch'), time: tr('30초 × 좌우', '30s × each side') },
+              { name: tr('햄스트링 스트레칭', 'Hamstring stretch'), time: tr('30초 × 좌우', '30s × each side') },
             ].map((item, i) => (
               <View key={i} style={styles.cooldownItem}>
                 <View style={styles.cooldownNum}><Text style={styles.cooldownNumText}>{i + 1}</Text></View>
@@ -1650,16 +1688,16 @@ function WorkoutScreenInner() {
           >
             <Text style={styles.coachingToggleIcon}>🎧</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.coachingToggleTitle}>오디오 코칭으로 시작</Text>
+              <Text style={styles.coachingToggleTitle}>{tr('오디오 코칭으로 시작', 'Start with audio coaching')}</Text>
               <Text style={styles.coachingToggleDesc}>
-                종목·카운트·휴식을 자동 안내합니다. 잠금화면에서도 재생!
+                {tr('종목·카운트·휴식을 자동 안내합니다. 잠금화면에서도 재생!', 'Guides you through exercises, counts, and rest. Keeps playing on the lock screen!')}
               </Text>
             </View>
             <Text style={{ color: Colors.primary, fontSize: FontSize.lg }}>▶</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.startBtn} onPress={handleStartWorkout}>
-            <Text style={styles.startBtnText}>운동 시작 🚀</Text>
+            <Text style={styles.startBtnText}>{tr('운동 시작 🚀', 'Start workout 🚀')}</Text>
           </TouchableOpacity>
 
 
@@ -1671,18 +1709,18 @@ function WorkoutScreenInner() {
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>운동 교체</Text>
+                <Text style={styles.modalTitle}>{tr('운동 교체', 'Swap exercise')}</Text>
                 <TouchableOpacity onPress={() => setSwapIndex(null)}>
-                  <Text style={styles.modalClose}>닫기</Text>
+                  <Text style={styles.modalClose}>{tr('닫기', 'Close')}</Text>
                 </TouchableOpacity>
               </View>
               {swapIndex !== null && (
                 <Text style={styles.modalSubtitle}>
-                  {plan.exercises[swapIndex].exercise.name} → 같은 부위 다른 운동
+                  {plan.exercises[swapIndex].exercise.name} → {tr('같은 부위 다른 운동', 'another exercise for the same area')}
                 </Text>
               )}
               {swapCandidates.length === 0 ? (
-                <Text style={styles.modalEmpty}>교체 가능한 운동이 없습니다</Text>
+                <Text style={styles.modalEmpty}>{tr('교체 가능한 운동이 없습니다', 'No alternative exercises available')}</Text>
               ) : (
                 <FlatList
                   data={swapCandidates}
@@ -1693,7 +1731,7 @@ function WorkoutScreenInner() {
                       <View style={{ flex: 1 }}>
                         <Text style={styles.swapName}>{item.name}</Text>
                         <Text style={styles.swapDetail}>
-                          {item.equipment === 'bodyweight' ? '맨몸' : item.equipment} | {item.defaultSets}세트 x {item.defaultReps}
+                          {item.equipment === 'bodyweight' ? tr('맨몸', 'Bodyweight') : item.equipment} | {tr(`${item.defaultSets}세트`, `${item.defaultSets} sets`)} x {fmtReps(item.defaultReps)}
                         </Text>
                       </View>
                     </TouchableOpacity>
@@ -1709,14 +1747,14 @@ function WorkoutScreenInner() {
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>운동 추가</Text>
+                <Text style={styles.modalTitle}>{tr('운동 추가', 'Add exercise')}</Text>
                 <TouchableOpacity onPress={() => { setShowAddExercise(false); setAddSearchQuery(''); }}>
-                  <Text style={styles.modalClose}>닫기</Text>
+                  <Text style={styles.modalClose}>{tr('닫기', 'Close')}</Text>
                 </TouchableOpacity>
               </View>
               <TextInput
                 style={styles.addSearchInput}
-                placeholder="운동 이름 검색..."
+                placeholder={tr('운동 이름 검색...', 'Search exercises...')}
                 placeholderTextColor={Colors.textMuted}
                 value={addSearchQuery}
                 onChangeText={setAddSearchQuery}
@@ -1729,7 +1767,7 @@ function WorkoutScreenInner() {
                   (addSearchQuery === '' || e.name.toLowerCase().includes(addSearchQuery.toLowerCase()))
                 );
                 return filtered.length === 0 ? (
-                  <Text style={styles.modalEmpty}>검색 결과가 없습니다</Text>
+                  <Text style={styles.modalEmpty}>{tr('검색 결과가 없습니다', 'No results')}</Text>
                 ) : (
                   <FlatList
                     data={filtered}
@@ -1740,7 +1778,7 @@ function WorkoutScreenInner() {
                         <View style={{ flex: 1 }}>
                           <Text style={styles.swapName}>{item.name}</Text>
                           <Text style={styles.swapDetail}>
-                            {BODY_PART_LABELS[item.bodyPart as keyof typeof BODY_PART_LABELS]} | {item.equipment === 'bodyweight' ? '맨몸' : item.equipment} | {item.defaultSets}세트 x {item.defaultReps}
+                            {BODY_PART_LABELS[item.bodyPart as keyof typeof BODY_PART_LABELS]} | {item.equipment === 'bodyweight' ? tr('맨몸', 'Bodyweight') : item.equipment} | {tr(`${item.defaultSets}세트`, `${item.defaultSets} sets`)} x {fmtReps(item.defaultReps)}
                           </Text>
                         </View>
                         <Text style={{ color: Colors.primary, fontSize: 20, fontWeight: '700' }}>+</Text>
@@ -1788,21 +1826,21 @@ function WorkoutScreenInner() {
           <View style={styles.toggleRow}>
             {coachingActive ? (
               <View style={[styles.toggleBtn, styles.toggleBtnActive]}>
-                <Text style={styles.toggleBtnText}>🎧 코칭 중</Text>
+                <Text style={styles.toggleBtnText}>{tr('🎧 코칭 중', '🎧 Coaching')}</Text>
               </View>
             ) : (
               <TouchableOpacity
                 style={[styles.toggleBtn, coachingPaused && styles.toggleBtnActive]}
                 onPress={resumeCoaching}
               >
-                <Text style={styles.toggleBtnText}>{coachingPaused ? '🎧 코칭 재개' : '🎧 코칭 시작'}</Text>
+                <Text style={styles.toggleBtnText}>{coachingPaused ? tr('🎧 코칭 재개', '🎧 Resume coaching') : tr('🎧 코칭 시작', '🎧 Start coaching')}</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity
               style={[styles.toggleBtn, showGuide && styles.toggleBtnActive]}
               onPress={() => setShowGuide(!showGuide)}
             >
-              <Text style={styles.toggleBtnText}>📖 가이드</Text>
+              <Text style={styles.toggleBtnText}>{tr('📖 가이드', '📖 Guide')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -1811,7 +1849,7 @@ function WorkoutScreenInner() {
             {/* Exercise tip / guide card */}
             {showGuide ? (
               <View style={styles.guideCard}>
-                <Text style={styles.guideTitle}>운동 가이드</Text>
+                <Text style={styles.guideTitle}>{tr('운동 가이드', 'Exercise guide')}</Text>
                 {ex.guide.map((step, i) => (
                   <View key={i} style={styles.guideStep}>
                     <Text style={styles.guideStepNum}>{i + 1}</Text>
@@ -1820,7 +1858,7 @@ function WorkoutScreenInner() {
                 ))}
                 {ex.warnings.length > 0 && (
                   <View style={styles.warningBox}>
-                    <Text style={styles.warningTitle}>⚠️ 주의사항</Text>
+                    <Text style={styles.warningTitle}>{tr('⚠️ 주의사항', '⚠️ Cautions')}</Text>
                     {ex.warnings.map((w, i) => (
                       <Text key={i} style={styles.warningText}>• {w}</Text>
                     ))}
@@ -1828,7 +1866,7 @@ function WorkoutScreenInner() {
                 )}
                 {ex.tips.length > 0 && (
                   <View style={styles.tipsBox}>
-                    <Text style={styles.tipsTitle}>💡 팁</Text>
+                    <Text style={styles.tipsTitle}>{tr('💡 팁', '💡 Tips')}</Text>
                     {ex.tips.map((t, i) => (
                       <Text key={i} style={styles.tipsText}>• {t}</Text>
                     ))}
@@ -1876,10 +1914,10 @@ function WorkoutScreenInner() {
               <View style={styles.autoCounterContainer}>
                 <View style={styles.repCounterBtn}>
                   <Text style={styles.repCounterNumber}>{setRemaining}</Text>
-                  <Text style={styles.repCounterLabel}>초 남음</Text>
+                  <Text style={styles.repCounterLabel}>{tr('초 남음', 'sec left')}</Text>
                 </View>
                 <View style={styles.autoCountControls}>
-                  <Text style={styles.autoCountStartText}>시간 세트 자동 진행 중</Text>
+                  <Text style={styles.autoCountStartText}>{tr('시간 세트 자동 진행 중', 'Timed set running automatically')}</Text>
                 </View>
               </View>
             )}
@@ -1890,7 +1928,7 @@ function WorkoutScreenInner() {
                 {/* Count display */}
                 <View style={styles.repCounterBtn}>
                   <Text style={styles.repCounterNumber}>{repCount}</Text>
-                  <Text style={styles.repCounterLabel}>/ {sd.reps}회</Text>
+                  <Text style={styles.repCounterLabel}>/ {tr(`${sd.reps}회`, `${fmtReps(sd.reps)} reps`)}</Text>
                 </View>
 
                 {/* Control buttons */}
@@ -1900,21 +1938,21 @@ function WorkoutScreenInner() {
                       style={styles.autoCountStopBtn}
                       onPress={() => setAutoCountActive(false)}
                     >
-                      <Text style={styles.autoCountStopText}>일시정지</Text>
+                      <Text style={styles.autoCountStopText}>{tr('일시정지', 'Pause')}</Text>
                     </TouchableOpacity>
                   ) : (
                     <TouchableOpacity
                       style={styles.autoCountStartBtn}
                       onPress={() => setAutoCountActive(true)}
                     >
-                      <Text style={styles.autoCountStartText}>자동 진행 재개</Text>
+                      <Text style={styles.autoCountStartText}>{tr('자동 진행 재개', 'Resume auto count')}</Text>
                     </TouchableOpacity>
                   )}
                 </View>
 
                 {/* Speed control */}
                 <View style={styles.speedRow}>
-                  <Text style={styles.speedLabel}>속도:</Text>
+                  <Text style={styles.speedLabel}>{tr('속도:', 'Speed:')}</Text>
                   {[2, 3, 4, 5].map((s) => (
                     <TouchableOpacity
                       key={s}
@@ -1922,7 +1960,7 @@ function WorkoutScreenInner() {
                       onPress={() => setCountSpeed(s)}
                     >
                       <Text style={[styles.speedBtnText, countSpeed === s && styles.speedBtnTextActive]}>
-                        {s}초
+                        {s}{tr('초', 's')}
                       </Text>
                     </TouchableOpacity>
                   ))}
@@ -1946,7 +1984,7 @@ function WorkoutScreenInner() {
                     ]}
                   >
                     <Text style={[styles.exSetLabel, isCurrent && styles.exSetLabelCurrent]}>
-                      {isDone ? '✓' : `${idx + 1}세트`}
+                      {isDone ? '✓' : tr(`${idx + 1}세트`, `Set ${idx + 1}`)}
                     </Text>
 
                     {isWeighted && (
@@ -1972,7 +2010,7 @@ function WorkoutScreenInner() {
                       selectTextOnFocus
                       editable={isEditable}
                     />
-                    <Text style={styles.exSetUnit}>{s.reps.includes('초') ? '초' : '회'}</Text>
+                    <Text style={styles.exSetUnit}>{s.reps.includes('초') ? tr('초', 'sec') : tr('회', 'reps')}</Text>
                   </View>
                 );
               })}
@@ -1983,7 +2021,7 @@ function WorkoutScreenInner() {
           {currentExIndex < totalExercises - 1 && (
             <View style={styles.nextExCard}>
               <View style={styles.nextExCardInner}>
-                <Text style={styles.nextExLabel}>다음 운동</Text>
+                <Text style={styles.nextExLabel}>{tr('다음 운동', 'Up next')}</Text>
                 <Text style={styles.nextExName}>{plan.exercises[currentExIndex + 1].exercise.name}</Text>
               </View>
               <Text style={styles.nextExEmoji}>
@@ -2016,10 +2054,10 @@ function WorkoutScreenInner() {
               <TouchableOpacity style={styles.setCompleteBtn} onPress={handleSetComplete}>
                 <Text style={styles.setCompleteBtnText}>
                   {currentSet < currentPlanItem.setDetails.length - 1
-                    ? '즉시 다음 세트'
+                    ? tr('즉시 다음 세트', 'Next set now')
                     : currentExIndex < totalExercises - 1
-                      ? '즉시 다음 운동 →'
-                      : '운동 완료! 🎉'}
+                      ? tr('즉시 다음 운동 →', 'Next exercise now →')
+                      : tr('운동 완료! 🎉', 'Finish workout! 🎉')}
                 </Text>
               </TouchableOpacity>
 
@@ -2083,19 +2121,19 @@ function WorkoutScreenInner() {
           <TouchableOpacity onPress={confirmExit} style={{ position: 'absolute', top: 0, left: Spacing.lg }}>
             <Text style={styles.backButton}>←</Text>
           </TouchableOpacity>
-          <Text style={styles.restLabel}>휴식 시간</Text>
+          <Text style={styles.restLabel}>{tr('휴식 시간', 'Rest')}</Text>
           <Text style={styles.restTimer}>{formatTime(restTime)}</Text>
-          <Text style={styles.restHint}>다음: {nextEx?.exercise.name}</Text>
+          <Text style={styles.restHint}>{tr('다음', 'Next')}: {nextEx?.exercise.name}</Text>
 
           <View style={styles.restMotivation}>
             <Text style={styles.restMotivationText}>
-              {restTime > 30 ? '호흡을 가다듬으세요 😮‍💨' : '거의 다 쉬었어요! 준비하세요 💪'}
+              {restTime > 30 ? tr('호흡을 가다듬으세요 😮‍💨', 'Catch your breath 😮‍💨') : tr('거의 다 쉬었어요! 준비하세요 💪', 'Almost done resting! Get ready 💪')}
             </Text>
           </View>
 
           {!coachingActive && (
             <TouchableOpacity style={styles.skipRestBtn} onPress={handleSkipRest}>
-              <Text style={styles.skipRestBtnText}>휴식 건너뛰기 →</Text>
+              <Text style={styles.skipRestBtnText}>{tr('휴식 건너뛰기 →', 'Skip rest →')}</Text>
             </TouchableOpacity>
           )}
 
@@ -2105,14 +2143,14 @@ function WorkoutScreenInner() {
               style={[styles.skipRestBtn, { backgroundColor: Colors.primary + '20', borderColor: Colors.primary, borderWidth: 1, marginTop: Spacing.sm }]}
               onPress={resumeCoaching}
             >
-              <Text style={[styles.skipRestBtnText, { color: Colors.primary }]}>🎧 오디오 코칭 재개</Text>
+              <Text style={[styles.skipRestBtnText, { color: Colors.primary }]}>{tr('🎧 오디오 코칭 재개', '🎧 Resume audio coaching')}</Text>
             </TouchableOpacity>
           )}
 
           {/* Ad placeholder */}
           {!coachingActive && (
             <View style={styles.adPlaceholder}>
-              <Text style={styles.adText}>📢 광고 영역 (구독 시 제거)</Text>
+              <Text style={styles.adText}>{tr('📢 광고 영역 (구독 시 제거)', '📢 Ad space (removed with subscription)')}</Text>
             </View>
           )}
 
@@ -2157,18 +2195,18 @@ function WorkoutScreenInner() {
   );
 
   const celebMessages = [
-    '대단해요! 오늘의 운동이 내일의 나를 만듭니다.',
-    '당신은 상위 10%의 꾸준함을 가진 사람입니다!',
-    '근육이 자라고 있어요. 느끼시나요?',
-    '포기하지 않은 당신이 진짜 승리자입니다!',
-    '오늘도 한계를 넘었습니다. 내일이 기대됩니다!',
+    tr('대단해요! 오늘의 운동이 내일의 나를 만듭니다.', "Amazing! Today's workout builds tomorrow's you."),
+    tr('당신은 상위 10%의 꾸준함을 가진 사람입니다!', "Your consistency puts you in the top 10%!"),
+    tr('근육이 자라고 있어요. 느끼시나요?', "Your muscles are growing. Can you feel it?"),
+    tr('포기하지 않은 당신이 진짜 승리자입니다!', "You didn't give up. That's a real win!"),
+    tr('오늘도 한계를 넘었습니다. 내일이 기대됩니다!', "You pushed past your limits again. Can't wait for tomorrow!"),
   ];
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.completeContainer} showsVerticalScrollIndicator={false}>
         <Text style={styles.completeEmoji}>🎉</Text>
-        <Text style={styles.completeTitle}>운동 완료!</Text>
+        <Text style={styles.completeTitle}>{tr('운동 완료!', 'Workout complete!')}</Text>
         <Text style={styles.completeMessage}>
           {celebMessages[streak % celebMessages.length]}
         </Text>
@@ -2176,7 +2214,7 @@ function WorkoutScreenInner() {
         {/* Streak update */}
         <View style={styles.streakUpdate}>
           <Text style={styles.streakUpdateEmoji}>🔥</Text>
-          <Text style={styles.streakUpdateText}>{streak}일 연속 달성!</Text>
+          <Text style={styles.streakUpdateText}>{tr(`${streak}일 연속 달성!`, `${streak}-day streak!`)}</Text>
           {streak === bestStreak && streak > 1 && (
             <View style={styles.newRecordBadge}>
               <Text style={styles.newRecordText}>NEW RECORD!</Text>
@@ -2188,15 +2226,15 @@ function WorkoutScreenInner() {
         <View style={styles.completeSummary}>
           <View style={styles.completeStat}>
             <Text style={styles.completeStatValue}>{totalExercises}</Text>
-            <Text style={styles.completeStatLabel}>운동</Text>
+            <Text style={styles.completeStatLabel}>{tr('운동', 'Exercises')}</Text>
           </View>
           <View style={styles.completeStat}>
             <Text style={styles.completeStatValue}>{completedSets}</Text>
-            <Text style={styles.completeStatLabel}>세트</Text>
+            <Text style={styles.completeStatLabel}>{tr('세트', 'Sets')}</Text>
           </View>
           <View style={styles.completeStat}>
             <Text style={styles.completeStatValue}>{duration}</Text>
-            <Text style={styles.completeStatLabel}>분</Text>
+            <Text style={styles.completeStatLabel}>{tr('분', 'Min')}</Text>
           </View>
           <View style={styles.completeStat}>
             <Text style={styles.completeStatValue}>~{plan.estimatedCalories}</Text>
@@ -2206,14 +2244,14 @@ function WorkoutScreenInner() {
 
         {totalVolume > 0 && (
           <View style={styles.volumeCard}>
-            <Text style={styles.volumeLabel}>총 볼륨</Text>
-            <Text style={styles.volumeValue}>{totalVolume.toLocaleString()} kg</Text>
+            <Text style={styles.volumeLabel}>{tr('총 볼륨', 'Total volume')}</Text>
+            <Text style={styles.volumeValue}>{tr(`${totalVolume.toLocaleString()} kg`, fmtKg(totalVolume))}</Text>
           </View>
         )}
 
         {/* Exercise breakdown */}
         <View style={styles.breakdownCard}>
-          <Text style={styles.breakdownTitle}>운동 상세</Text>
+          <Text style={styles.breakdownTitle}>{tr('운동 상세', 'Exercise details')}</Text>
           {plan.exercises.map((item, i) => {
             const doneSets = item.setDetails.filter((s) => s.completed).length;
             return (
@@ -2222,7 +2260,7 @@ function WorkoutScreenInner() {
                   {BODY_PART_EMOJI[item.exercise.bodyPart]} {item.exercise.name}
                 </Text>
                 <Text style={styles.breakdownDetail}>
-                  {doneSets}/{item.setDetails.length} 세트
+                  {doneSets}/{item.setDetails.length} {tr('세트', 'sets')}
                 </Text>
               </View>
             );
@@ -2230,7 +2268,7 @@ function WorkoutScreenInner() {
         </View>
 
         <TouchableOpacity style={styles.homeBtn} onPress={() => router.replace('/(tabs)')}>
-          <Text style={styles.homeBtnText}>홈으로 돌아가기</Text>
+          <Text style={styles.homeBtnText}>{tr('홈으로 돌아가기', 'Back to home')}</Text>
         </TouchableOpacity>
 
         <View style={{ height: Spacing.xxl }} />

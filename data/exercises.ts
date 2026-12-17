@@ -1,3 +1,5 @@
+import { tr, isEn } from '../services/i18n';
+import { applyEnglishExerciseText } from './exercisesEn';
 export type BodyPart = 'chest' | 'back' | 'shoulder' | 'arms' | 'legs' | 'core' | 'cardio';
 export type Equipment = 'bodyweight' | 'dumbbell' | 'barbell' | 'machine' | 'cable' | 'band' | 'none';
 export type Difficulty = 'beginner' | 'intermediate' | 'advanced';
@@ -20,13 +22,13 @@ export interface Exercise {
 }
 
 export const BODY_PART_LABELS: Record<BodyPart, string> = {
-  chest: '가슴',
-  back: '등',
-  shoulder: '어깨',
-  arms: '팔',
-  legs: '하체',
-  core: '코어',
-  cardio: '유산소',
+  chest: tr('가슴', 'Chest'),
+  back: tr('등', 'Back'),
+  shoulder: tr('어깨', 'Shoulders'),
+  arms: tr('팔', 'Arms'),
+  legs: tr('하체', 'Legs'),
+  core: tr('코어', 'Core'),
+  cardio: tr('유산소', 'Cardio'),
 };
 
 export const BODY_PART_EMOJI: Record<BodyPart, string> = {
@@ -3927,6 +3929,9 @@ export const exercises: Exercise[] = [
 
 ];
 
+// 영어일 때 이름·안내·팁·주의·음성 코칭을 영어본으로 바꾼다 (data/exercisesEn)
+if (isEn) applyEnglishExerciseText(exercises);
+
 // ===== 맨몸 홈트 필터 =====
 // equipment가 'bodyweight'/'none'이어도 집에 흔치 않은 도구가 필요한 운동은 제외한다.
 // (의자·소파·벽·문틀·수건 정도는 집에 있다고 본다)
@@ -3988,19 +3993,19 @@ export interface SplitDef {
 
 export const SPLIT_DEFS: Record<string, Record<'A' | 'B' | 'C', SplitDef>> = {
   gain: {
-    A: { label: 'A 가슴·삼두', emoji: '🫁', desc: '가슴 + 삼두', parts: ['chest', 'arms'] },
-    B: { label: 'B 등·이두', emoji: '🔙', desc: '등 + 이두', parts: ['back', 'arms'] },
-    C: { label: 'C 하체·어깨', emoji: '🦵', desc: '하체 + 어깨', parts: ['legs', 'shoulder'] },
+    A: { label: tr('A 가슴·삼두', 'A Chest & Triceps'), emoji: '🫁', desc: tr('가슴 + 삼두', 'Chest + Triceps'), parts: ['chest', 'arms'] },
+    B: { label: tr('B 등·이두', 'B Back & Biceps'), emoji: '🔙', desc: tr('등 + 이두', 'Back + Biceps'), parts: ['back', 'arms'] },
+    C: { label: tr('C 하체·어깨', 'C Legs & Shoulders'), emoji: '🦵', desc: tr('하체 + 어깨', 'Legs + Shoulders'), parts: ['legs', 'shoulder'] },
   },
   lose: {
-    A: { label: 'A 상체', emoji: '💪', desc: '가슴 + 등 + 어깨', parts: ['chest', 'back', 'shoulder'] },
-    B: { label: 'B 하체·코어', emoji: '🦵', desc: '하체 + 코어', parts: ['legs', 'core'] },
-    C: { label: 'C 전신·유산소', emoji: '🏃', desc: '유산소 + 팔 + 코어', parts: ['cardio', 'arms', 'core'] },
+    A: { label: tr('A 상체', 'A Upper Body'), emoji: '💪', desc: tr('가슴 + 등 + 어깨', 'Chest + Back + Shoulders'), parts: ['chest', 'back', 'shoulder'] },
+    B: { label: tr('B 하체·코어', 'B Legs & Core'), emoji: '🦵', desc: tr('하체 + 코어', 'Legs + Core'), parts: ['legs', 'core'] },
+    C: { label: tr('C 전신·유산소', 'C Full Body & Cardio'), emoji: '🏃', desc: tr('유산소 + 팔 + 코어', 'Cardio + Arms + Core'), parts: ['cardio', 'arms', 'core'] },
   },
   maintain: {
-    A: { label: 'A 밀기', emoji: '🫁', desc: '가슴 + 어깨 + 삼두', parts: ['chest', 'shoulder', 'arms'] },
-    B: { label: 'B 당기기', emoji: '🔙', desc: '등 + 이두', parts: ['back', 'arms'] },
-    C: { label: 'C 하체·코어', emoji: '🦵', desc: '하체 + 코어', parts: ['legs', 'core'] },
+    A: { label: tr('A 밀기', 'A Push'), emoji: '🫁', desc: tr('가슴 + 어깨 + 삼두', 'Chest + Shoulders + Triceps'), parts: ['chest', 'shoulder', 'arms'] },
+    B: { label: tr('B 당기기', 'B Pull'), emoji: '🔙', desc: tr('등 + 이두', 'Back + Biceps'), parts: ['back', 'arms'] },
+    C: { label: tr('C 하체·코어', 'C Legs & Core'), emoji: '🦵', desc: tr('하체 + 코어', 'Legs + Core'), parts: ['legs', 'core'] },
   },
 };
 
@@ -4203,10 +4208,10 @@ export function generateWorkoutPlan(
   const estimatedCalories = plan.reduce((sum, p) => sum + p.exercise.caloriesPerSet * p.setDetails.length, 0);
   const estimatedMinutes = Math.round(totalSets * 1.5 + totalSets * (plan[0]?.restSeconds || 60) / 60);
 
-  const goalNames = { lose: '체중 감량', gain: '근육 증가', maintain: '체력 향상' };
+  const goalNames = { lose: tr('체중 감량', 'Fat Loss'), gain: tr('근육 증가', 'Muscle Gain'), maintain: tr('체력 향상', 'Fitness') };
 
   return {
-    name: `${goalNames[goal]} 워크아웃`,
+    name: tr(`${goalNames[goal]} 워크아웃`, `${goalNames[goal]} Workout`),
     exercises: plan,
     estimatedMinutes,
     estimatedCalories,
@@ -4339,7 +4344,7 @@ export function generateSplitPlan(
   const estimatedMinutes = Math.round(totalSets * 1.5 + totalSets * (plan[0]?.restSeconds || 60) / 60);
 
   return {
-    name: `${splitDef.label} 워크아웃`,
+    name: tr(`${splitDef.label} 워크아웃`, `${splitDef.label} Workout`),
     exercises: plan,
     estimatedMinutes,
     estimatedCalories,

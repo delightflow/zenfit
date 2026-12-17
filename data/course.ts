@@ -7,6 +7,7 @@
 // 4주·6주·12주 등 다른 길이의 플랜도 같은 8주 템플릿 위에 비례해서 매핑한다.
 
 import type { WorkoutPlan, Difficulty } from './exercises';
+import { tr } from '../services/i18n';
 
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 
@@ -22,14 +23,14 @@ export interface CourseWeek {
 }
 
 export const COURSE_TEMPLATE: CourseWeek[] = [
-  { week: 1, phase: '적응', title: '동작 익히기', desc: '가볍게, 자세를 정확히. 근육통이 와도 정상이에요.', setsDelta: -1, repsMult: 0.8, restMult: 1.2, levelBump: -1 },
-  { week: 2, phase: '적응', title: '리듬 만들기', desc: '정해진 요일에 빠지지 않는 게 이번 주 목표예요.', setsDelta: 0, repsMult: 0.9, restMult: 1.1, levelBump: -1 },
-  { week: 3, phase: '기본기', title: '기본 볼륨', desc: '이제 모든 세트를 끝까지 채워봐요.', setsDelta: 0, repsMult: 1.0, restMult: 1.0, levelBump: 0 },
-  { week: 4, phase: '기본기', title: '반복 늘리기', desc: '같은 동작, 조금 더 많이.', setsDelta: 0, repsMult: 1.15, restMult: 1.0, levelBump: 0 },
-  { week: 5, phase: '강화', title: '한 단계 어려운 동작', desc: '쉬워진 동작은 다음 단계 동작으로 바뀌어요.', setsDelta: 0, repsMult: 1.0, restMult: 1.0, levelBump: 1 },
-  { week: 6, phase: '강화', title: '세트 추가', desc: '세트를 하나 더해 근지구력을 키워요.', setsDelta: 1, repsMult: 1.0, restMult: 0.9, levelBump: 1 },
-  { week: 7, phase: '피크', title: '가장 힘든 주', desc: '반복도 세트도 최대. 이번 주만 버티면 돼요.', setsDelta: 1, repsMult: 1.15, restMult: 0.85, levelBump: 1 },
-  { week: 8, phase: '마무리', title: '정리 & 재측정', desc: '볼륨을 낮추고 1주차와 비교해 봐요. 푸시업 최대 개수를 다시 세어보세요.', setsDelta: 0, repsMult: 1.0, restMult: 1.0, levelBump: 1 },
+  { week: 1, phase: tr('적응', 'Adapt'), title: tr('동작 익히기', 'Learn the moves'), desc: tr('가볍게, 자세를 정확히. 근육통이 와도 정상이에요.', 'Go light and focus on form. Some soreness is normal.'), setsDelta: -1, repsMult: 0.8, restMult: 1.2, levelBump: -1 },
+  { week: 2, phase: tr('적응', 'Adapt'), title: tr('리듬 만들기', 'Build a rhythm'), desc: tr('정해진 요일에 빠지지 않는 게 이번 주 목표예요.', "This week's goal: don't miss a scheduled day."), setsDelta: 0, repsMult: 0.9, restMult: 1.1, levelBump: -1 },
+  { week: 3, phase: tr('기본기', 'Foundation'), title: tr('기본 볼륨', 'Base volume'), desc: tr('이제 모든 세트를 끝까지 채워봐요.', 'Now try to finish every set.'), setsDelta: 0, repsMult: 1.0, restMult: 1.0, levelBump: 0 },
+  { week: 4, phase: tr('기본기', 'Foundation'), title: tr('반복 늘리기', 'More reps'), desc: tr('같은 동작, 조금 더 많이.', 'Same moves, a few more reps.'), setsDelta: 0, repsMult: 1.15, restMult: 1.0, levelBump: 0 },
+  { week: 5, phase: tr('강화', 'Build'), title: tr('한 단계 어려운 동작', 'Harder variations'), desc: tr('쉬워진 동작은 다음 단계 동작으로 바뀌어요.', 'Moves that got easy switch to the next progression.'), setsDelta: 0, repsMult: 1.0, restMult: 1.0, levelBump: 1 },
+  { week: 6, phase: tr('강화', 'Build'), title: tr('세트 추가', 'Extra set'), desc: tr('세트를 하나 더해 근지구력을 키워요.', 'Add one more set to build muscular endurance.'), setsDelta: 1, repsMult: 1.0, restMult: 0.9, levelBump: 1 },
+  { week: 7, phase: tr('피크', 'Peak'), title: tr('가장 힘든 주', 'The toughest week'), desc: tr('반복도 세트도 최대. 이번 주만 버티면 돼요.', 'Max reps, max sets. Just get through this week.'), setsDelta: 1, repsMult: 1.15, restMult: 0.85, levelBump: 1 },
+  { week: 8, phase: tr('마무리', 'Finish'), title: tr('정리 & 재측정', 'Wrap-up & retest'), desc: tr('볼륨을 낮추고 1주차와 비교해 봐요. 푸시업 최대 개수를 다시 세어보세요.', 'Lower the volume and compare with week 1. Count your max push-ups again.'), setsDelta: 0, repsMult: 1.0, restMult: 1.0, levelBump: 1 },
 ];
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -113,7 +114,7 @@ export function applyCourseWeek(plan: WorkoutPlan, cw: CourseWeek, actualWeek: n
   const totalSets = exercises.reduce((s, e) => s + e.setDetails.length, 0);
   return {
     ...plan,
-    name: `${actualWeek}주차 · ${plan.name}`,
+    name: tr(`${actualWeek}주차 · ${plan.name}`, `Week ${actualWeek} · ${plan.name}`),
     exercises,
     estimatedCalories: exercises.reduce((s, e) => s + e.exercise.caloriesPerSet * e.setDetails.length, 0),
     estimatedMinutes: Math.round(totalSets * 1.5 + (totalSets * (exercises[0]?.restSeconds || 60)) / 60),
@@ -121,5 +122,5 @@ export function applyCourseWeek(plan: WorkoutPlan, cw: CourseWeek, actualWeek: n
 }
 
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
-  beginner: '입문', intermediate: '중급', advanced: '고급',
+  beginner: tr('입문', 'Beginner'), intermediate: tr('중급', 'Intermediate'), advanced: tr('고급', 'Advanced'),
 };

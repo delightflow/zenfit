@@ -12,6 +12,7 @@
  */
 
 import type { WorkoutPlan, WorkoutPlanItem } from '../data/exercises';
+import { tr, fmtReps } from './i18n';
 
 // === Types ===
 
@@ -62,9 +63,9 @@ SOUND_DURATION_MS['phrase_set_complete'] = 1500;
 SOUND_DURATION_MS['phrase_go'] = 1000;
 SOUND_DURATION_MS['phrase_rest'] = 1200;
 
-// TTS speech duration estimate (Korean: ~4 chars/sec)
+// TTS speech duration estimate (Korean: ~4 chars/sec, English: ~12 chars/sec)
 const estimateSpeechDurationMs = (text: string): number => {
-  return Math.max(1500, text.length * 250);
+  return Math.max(1500, text.length * tr(250, 85));
 };
 
 // === Timeline Generator ===
@@ -85,7 +86,7 @@ export function generateCoachingTimeline(
     type: 'speech',
     payload: '', // filled in below
     durationMs: 4000,
-    meta: { phase: 'intro', label: '운동 시작 안내' },
+    meta: { phase: 'intro', label: tr('운동 시작 안내', 'Workout intro') },
   });
 
   events.push({ type: 'silence', payload: '', durationMs: 2000, meta: { phase: 'intro' } });
@@ -99,13 +100,19 @@ export function generateCoachingTimeline(
     // Exercise transition announcement
     events.push({
       type: 'speech',
-      payload: `${exIdx + 1}번째 운동, ${ex.name}. ${sets.length}세트${isTimeBased ? '' : `, ${sets[0].reps}회`} 진행합니다.`,
-      durationMs: estimateSpeechDurationMs(`${exIdx + 1}번째 운동, ${ex.name}. ${sets.length}세트, ${sets[0].reps}회 진행합니다.`),
+      payload: tr(
+        `${exIdx + 1}번째 운동, ${ex.name}. ${sets.length}세트${isTimeBased ? '' : `, ${sets[0].reps}회`} 진행합니다.`,
+        `Exercise ${exIdx + 1}: ${ex.name}. ${sets.length} sets${isTimeBased ? '' : ` of ${fmtReps(sets[0].reps)}`}.`,
+      ),
+      durationMs: estimateSpeechDurationMs(tr(
+        `${exIdx + 1}번째 운동, ${ex.name}. ${sets.length}세트, ${sets[0].reps}회 진행합니다.`,
+        `Exercise ${exIdx + 1}: ${ex.name}. ${sets.length} sets of ${fmtReps(sets[0].reps)}.`,
+      )),
       meta: {
         exerciseIndex: exIdx,
         exerciseName: ex.name,
         phase: 'transition',
-        label: `${ex.name} 소개`,
+        label: tr(`${ex.name} 소개`, `${ex.name} intro`),
       },
     });
 
@@ -119,7 +126,7 @@ export function generateCoachingTimeline(
           exerciseIndex: exIdx,
           exerciseName: ex.name,
           phase: 'transition',
-          label: '코칭 팁',
+          label: tr('코칭 팁', 'Coaching tip'),
         },
       });
     }
@@ -129,9 +136,11 @@ export function generateCoachingTimeline(
     // --- Each set ---
     sets.forEach((sd, setIdx) => {
       // Set announcement with weight info
-      const weightInfo = sd.weight > 0 ? ` ${sd.weight}킬로그램,` : '';
-      const repsInfo = isTimeBased ? ` ${sd.reps}` : ` ${sd.reps}회`;
-      const setAnnounce = `${setIdx + 1}세트,${weightInfo}${repsInfo} 시작합니다.`;
+      const weightInfo = sd.weight > 0 ? tr(` ${sd.weight}킬로그램,`, ` ${sd.weight} kilograms,`) : '';
+      const repsInfo = isTimeBased
+        ? tr(` ${sd.reps}`, ` ${parseInt(sd.reps) || 30} seconds`)
+        : tr(` ${sd.reps}회`, ` ${fmtReps(sd.reps)} reps`);
+      const setAnnounce = tr(`${setIdx + 1}세트,${weightInfo}${repsInfo} 시작합니다.`, `Set ${setIdx + 1},${weightInfo}${repsInfo}. Let's go.`);
       events.push({
         type: 'speech',
         payload: setAnnounce,
@@ -141,7 +150,7 @@ export function generateCoachingTimeline(
           exerciseName: ex.name,
           setIndex: setIdx,
           phase: 'exercise',
-          label: `${setIdx + 1}세트${sd.weight > 0 ? ` ${sd.weight}kg` : ''} 시작`,
+          label: tr(`${setIdx + 1}세트${sd.weight > 0 ? ` ${sd.weight}kg` : ''} 시작`, `Set ${setIdx + 1}${sd.weight > 0 ? ` ${sd.weight}kg` : ''} start`),
         },
       });
 
@@ -176,20 +185,20 @@ export function generateCoachingTimeline(
                   exerciseName: ex.name,
                   setIndex: setIdx,
                   phase: 'exercise',
-                  label: `${t}초`,
+                  label: tr(`${t}초`, `${t}s`),
                 },
               });
             } else {
               events.push({
                 type: 'speech',
-                payload: `${t}초`,
+                payload: tr(`${t}초`, `${t} seconds`),
                 durationMs: 1000,
                 meta: {
                   exerciseIndex: exIdx,
                   exerciseName: ex.name,
                   setIndex: setIdx,
                   phase: 'exercise',
-                  label: `${t}초`,
+                  label: tr(`${t}초`, `${t}s`),
                 },
               });
             }
@@ -215,7 +224,7 @@ export function generateCoachingTimeline(
                 exerciseName: ex.name,
                 setIndex: setIdx,
                 phase: 'exercise',
-                label: `${r}회`,
+                label: tr(`${r}회`, `Rep ${r}`),
               },
             });
           } else {
@@ -228,7 +237,7 @@ export function generateCoachingTimeline(
                 exerciseName: ex.name,
                 setIndex: setIdx,
                 phase: 'exercise',
-                label: `${r}회`,
+                label: tr(`${r}회`, `Rep ${r}`),
               },
             });
           }
@@ -250,7 +259,7 @@ export function generateCoachingTimeline(
                 exerciseName: ex.name,
                 setIndex: setIdx,
                 phase: 'exercise',
-                label: '코칭',
+                label: tr('코칭', 'Coaching'),
               },
             });
           }
@@ -267,7 +276,7 @@ export function generateCoachingTimeline(
           exerciseName: ex.name,
           setIndex: setIdx,
           phase: 'exercise',
-          label: '세트 완료',
+          label: tr('세트 완료', 'Set complete'),
         },
       });
 
@@ -286,21 +295,21 @@ export function generateCoachingTimeline(
             exerciseName: ex.name,
             setIndex: setIdx,
             phase: 'rest',
-            label: '휴식 시작',
+            label: tr('휴식 시작', 'Rest start'),
           },
         });
 
         events.push({
           type: 'speech',
-          payload: `${restSec}초 휴식합니다.`,
+          payload: tr(`${restSec}초 휴식합니다.`, `Rest for ${restSec} seconds.`),
           durationMs: 1500,
-          meta: { phase: 'rest', label: `${restSec}초 휴식` },
+          meta: { phase: 'rest', label: tr(`${restSec}초 휴식`, `${restSec}s rest`) },
         });
 
         // Rest period: announce at 10s intervals, then countdown from 5
         const silentRestMs = Math.max(0, (restSec - 10) * 1000);
         if (silentRestMs > 0) {
-          events.push({ type: 'silence', payload: '', durationMs: silentRestMs, meta: { phase: 'rest', label: '휴식 중...' } });
+          events.push({ type: 'silence', payload: '', durationMs: silentRestMs, meta: { phase: 'rest', label: tr('휴식 중...', 'Resting...') } });
         }
 
         // Last 10 seconds announcement
@@ -309,7 +318,7 @@ export function generateCoachingTimeline(
             type: 'sound',
             payload: 'count_10',
             durationMs: 800,
-            meta: { phase: 'rest', label: '10초 남음' },
+            meta: { phase: 'rest', label: tr('10초 남음', '10s left') },
           });
           events.push({ type: 'silence', payload: '', durationMs: 4200, meta: { phase: 'rest' } });
         }
@@ -320,7 +329,7 @@ export function generateCoachingTimeline(
             type: 'sound',
             payload: `count_${c}`,
             durationMs: SOUND_DURATION_MS[`count_${c}`] || 800,
-            meta: { phase: 'rest', label: `${c}초` },
+            meta: { phase: 'rest', label: tr(`${c}초`, `${c}s`) },
           });
           if (c > 1) {
             events.push({ type: 'silence', payload: '', durationMs: 200, meta: { phase: 'rest' } });
@@ -332,7 +341,7 @@ export function generateCoachingTimeline(
           type: 'sound',
           payload: 'phrase_go',
           durationMs: SOUND_DURATION_MS['phrase_go'],
-          meta: { phase: 'rest', label: '시작!' },
+          meta: { phase: 'rest', label: tr('시작!', 'Go!') },
         });
 
         events.push({ type: 'silence', payload: '', durationMs: 500, meta: { phase: 'rest' } });
@@ -342,11 +351,11 @@ export function generateCoachingTimeline(
           const nextEx = plan.exercises[exIdx + 1].exercise;
           events.push({
             type: 'speech',
-            payload: `다음 운동: ${nextEx.name}`,
-            durationMs: estimateSpeechDurationMs(`다음 운동: ${nextEx.name}`),
+            payload: tr(`다음 운동: ${nextEx.name}`, `Next up: ${nextEx.name}`),
+            durationMs: estimateSpeechDurationMs(tr(`다음 운동: ${nextEx.name}`, `Next up: ${nextEx.name}`)),
             meta: {
               phase: 'transition',
-              label: `다음: ${nextEx.name}`,
+              label: tr(`다음: ${nextEx.name}`, `Next: ${nextEx.name}`),
               exerciseIndex: exIdx + 1,
               exerciseName: nextEx.name,
             },
@@ -361,21 +370,27 @@ export function generateCoachingTimeline(
   events.push({ type: 'silence', payload: '', durationMs: 1000, meta: { phase: 'outro' } });
   events.push({
     type: 'speech',
-    payload: `수고하셨습니다! ${plan.name} 완료! 총 ${plan.exercises.length}개 운동을 마쳤습니다. 쿨다운 스트레칭을 잊지 마세요.`,
+    payload: tr(
+      `수고하셨습니다! ${plan.name} 완료! 총 ${plan.exercises.length}개 운동을 마쳤습니다. 쿨다운 스트레칭을 잊지 마세요.`,
+      `Great work! ${plan.name} complete! You finished ${plan.exercises.length} exercises. Don't forget to cool down and stretch.`,
+    ),
     durationMs: 5000,
-    meta: { phase: 'outro', label: '운동 완료!' },
+    meta: { phase: 'outro', label: tr('운동 완료!', 'Workout complete!') },
   });
   events.push({
     type: 'sound',
     payload: 'phrase_set_complete',
     durationMs: SOUND_DURATION_MS['phrase_set_complete'],
-    meta: { phase: 'outro', label: '완료 사운드' },
+    meta: { phase: 'outro', label: tr('완료 사운드', 'Complete sound') },
   });
 
   // Calculate total duration and patch intro with accurate time
   const totalDurationMs = events.reduce((sum, e) => sum + e.durationMs, 0);
   const totalMinutes = Math.round(totalDurationMs / 60000);
-  const introPayload = `${plan.name}을 시작합니다. 총 ${plan.exercises.length}개 운동, 약 ${totalMinutes}분 소요됩니다. 준비되셨으면 시작하겠습니다.`;
+  const introPayload = tr(
+    `${plan.name}을 시작합니다. 총 ${plan.exercises.length}개 운동, 약 ${totalMinutes}분 소요됩니다. 준비되셨으면 시작하겠습니다.`,
+    `Starting ${plan.name}. ${plan.exercises.length} exercises, about ${totalMinutes} minutes. Get ready, here we go.`,
+  );
   events[introIdx].payload = introPayload;
   events[introIdx].durationMs = estimateSpeechDurationMs(introPayload);
 

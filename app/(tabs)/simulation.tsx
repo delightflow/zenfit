@@ -9,6 +9,7 @@ import { Colors, Spacing, FontSize, BorderRadius } from '../../constants/theme';
 import { useStore, BodyPhoto } from '../../store/useStore';
 import Svg, { Rect, Text as SvgText, Line } from 'react-native-svg';
 import { analyzeBodyPhoto, isBodyAnalysisAvailable } from '../../services/bodyAnalysis';
+import { tr, isEn, fmtKg } from '../../services/i18n';
 
 const AI_AVAILABLE = isBodyAnalysisAvailable();
 const { width: SCREEN_W } = Dimensions.get('window');
@@ -33,14 +34,21 @@ function calculateSimulation(
   const consistency = Math.min(1.0, (streak * 0.05 + totalWorkouts * 0.02));
   const ef = 0.5 + consistency * 0.5;
   const results: SimResult[] = [];
-  const descs = [
+  const descs = tr([
     '현재 상태입니다.', '체지방이 줄기 시작하고 근력이 향상됩니다.',
     '옷이 편해지기 시작합니다. 체력이 눈에 띄게 좋아집니다.',
     '주변에서 변화를 알아챕니다. 근육이 더 선명해집니다.',
     '체형 변화가 확실하게 보입니다. 자신감이 급상승합니다.',
     '거의 목표에 도달합니다. 운동이 생활의 일부가 됩니다.',
     '목표 달성! 새로운 라이프스타일이 완성되었습니다.',
-  ];
+  ], [
+    'Where you are now.', 'Body fat starts dropping and strength improves.',
+    'Your clothes start fitting better. Your fitness noticeably improves.',
+    'People around you notice the change. Muscles get more defined.',
+    'Your body change is clearly visible. Confidence soars.',
+    'Almost at your goal. Working out is part of your life now.',
+    'Goal reached! Your new lifestyle is complete.',
+  ]);
   for (let m = 0; m <= 6; m++) {
     let w = weight, bf = bodyFat, mm = muscleMass;
     if (goal === 'lose') { w -= m * 0.8 * ef; bf -= m * 0.7 * ef; mm += m * 0.15 * ef; }
@@ -72,7 +80,7 @@ function MiniChart({ data, color, label, unit }: { data: number[], color: string
                 <Line x1={x} y1={y} x2={pad + (ni / (data.length - 1)) * (chartW - pad * 2)} y2={10 + ((max - data[ni]) / range) * (chartH - 10)} stroke={color} strokeWidth={2} />
               )}
               <Rect x={x - 3} y={y - 3} width={6} height={6} rx={3} fill={i === 0 ? Colors.textMuted : color} />
-              <SvgText x={x} y={chartH + 18} fill={Colors.textMuted} fontSize={9} textAnchor="middle">{i === 0 ? '현재' : `${i}개월`}</SvgText>
+              <SvgText x={x} y={chartH + 18} fill={Colors.textMuted} fontSize={9} textAnchor="middle">{i === 0 ? tr('현재', 'Now') : tr(`${i}개월`, `${i} mo`)}</SvgText>
             </View>
           );
         })}
@@ -104,10 +112,10 @@ export default function SimulationScreen() {
   if (!profile) {
     return (
       <SafeAreaView style={styles.container}>
-        <Text style={styles.title}>AI 체형 시뮬레이션</Text>
+        <Text style={styles.title}>{tr('AI 체형 시뮬레이션', 'AI Body Simulation')}</Text>
         <View style={styles.placeholder}>
           <Text style={styles.placeholderEmoji}>✨</Text>
-          <Text style={styles.placeholderText}>온보딩을 먼저 완료해주세요</Text>
+          <Text style={styles.placeholderText}>{tr('온보딩을 먼저 완료해주세요', 'Please finish onboarding first')}</Text>
         </View>
       </SafeAreaView>
     );
@@ -123,7 +131,7 @@ export default function SimulationScreen() {
       if (useCamera && !isWeb) {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
         if (!perm.granted) {
-          Alert.alert('권한 필요', '카메라 접근 권한이 필요합니다.');
+          Alert.alert(tr('권한 필요', 'Permission Needed'), tr('카메라 접근 권한이 필요합니다.', 'Camera access is required.'));
           return;
         }
       }
@@ -195,21 +203,21 @@ export default function SimulationScreen() {
         updateBodyPhoto(id, { aiAnalysis: analysis });
         setAnalyzing(null);
       } else if (!AI_AVAILABLE) {
-        updateBodyPhoto(id, { aiAnalysis: '(AI 분석 서버 미연결 - 사진은 저장됨)' });
+        updateBodyPhoto(id, { aiAnalysis: tr('(AI 분석 서버 미연결 - 사진은 저장됨)', '(AI analysis server not connected - photo saved)') });
       } else if (!base64Data) {
-        updateBodyPhoto(id, { aiAnalysis: '(이미지 변환 실패 - 사진은 저장됨)' });
+        updateBodyPhoto(id, { aiAnalysis: tr('(이미지 변환 실패 - 사진은 저장됨)', '(Image conversion failed - photo saved)') });
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : '사진을 불러올 수 없습니다.';
+      const msg = e instanceof Error ? e.message : tr('사진을 불러올 수 없습니다.', 'Couldn\'t load the photo.');
       setUploadError(msg);
-      if (Platform.OS !== 'web') Alert.alert('오류', msg);
+      if (Platform.OS !== 'web') Alert.alert(tr('오류', 'Error'), msg);
     }
   };
 
   const handleDeletePhoto = (photo: BodyPhoto) => {
-    Alert.alert('사진 삭제', '이 사진을 삭제하시겠습니까?', [
-      { text: '취소', style: 'cancel' },
-      { text: '삭제', style: 'destructive', onPress: () => {
+    Alert.alert(tr('사진 삭제', 'Delete Photo'), tr('이 사진을 삭제하시겠습니까?', 'Delete this photo?'), [
+      { text: tr('취소', 'Cancel'), style: 'cancel' },
+      { text: tr('삭제', 'Delete'), style: 'destructive', onPress: () => {
         removeBodyPhoto(photo.id);
         if (selectedPhoto?.id === photo.id) setSelectedPhoto(null);
       }},
@@ -228,13 +236,15 @@ export default function SimulationScreen() {
     }, 800);
   };
 
-  const goalLabel = profile.goal === 'lose' ? '체중 감량' : profile.goal === 'gain' ? '근육 증가' : '체력 향상';
+  const goalLabel = profile.goal === 'lose' ? tr('체중 감량', 'Weight Loss') : profile.goal === 'gain' ? tr('근육 증가', 'Muscle Gain') : tr('체력 향상', 'Fitness');
+  // 영어는 체중·근육량을 lb 로 보여준다 (데이터는 kg)
+  const toUnit = (kg: number) => (isEn ? Math.round(kg * 2.20462 * 10) / 10 : kg);
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>AI 체형 시뮬레이션</Text>
-        <Text style={styles.subtitle}>사진으로 변화를 기록하고, AI가 분석합니다</Text>
+        <Text style={styles.title}>{tr('AI 체형 시뮬레이션', 'AI Body Simulation')}</Text>
+        <Text style={styles.subtitle}>{tr('사진으로 변화를 기록하고, AI가 분석합니다', 'Track your progress with photos and let AI analyze it')}</Text>
 
         {/* Tab Switcher */}
         <View style={styles.tabRow}>
@@ -243,7 +253,7 @@ export default function SimulationScreen() {
             onPress={() => setTab('photo')}
           >
             <Text style={[styles.tabText, tab === 'photo' && styles.tabTextActive]}>
-              📸 체형 사진
+              📸 {tr('체형 사진', 'Body Photos')}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -251,7 +261,7 @@ export default function SimulationScreen() {
             onPress={() => setTab('chart')}
           >
             <Text style={[styles.tabText, tab === 'chart' && styles.tabTextActive]}>
-              📊 수치 예측
+              📊 {tr('수치 예측', 'Forecast')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -264,12 +274,12 @@ export default function SimulationScreen() {
               {Platform.OS !== 'web' && (
                 <TouchableOpacity style={styles.uploadBtn} onPress={() => pickImage(true)}>
                   <Text style={styles.uploadIcon}>📷</Text>
-                  <Text style={styles.uploadLabel}>촬영</Text>
+                  <Text style={styles.uploadLabel}>{tr('촬영', 'Camera')}</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity style={styles.uploadBtn} onPress={() => pickImage(false)}>
                 <Text style={styles.uploadIcon}>🖼️</Text>
-                <Text style={styles.uploadLabel}>{Platform.OS === 'web' ? '사진 선택' : '앨범'}</Text>
+                <Text style={styles.uploadLabel}>{Platform.OS === 'web' ? tr('사진 선택', 'Choose Photo') : tr('앨범', 'Album')}</Text>
               </TouchableOpacity>
             </View>
             {uploadError && (
@@ -278,7 +288,7 @@ export default function SimulationScreen() {
             {analyzing && (
               <View style={styles.globalAnalyzing}>
                 <ActivityIndicator color={Colors.primary} />
-                <Text style={styles.globalAnalyzingText}>AI가 체형을 분석하고 있습니다...</Text>
+                <Text style={styles.globalAnalyzingText}>{tr('AI가 체형을 분석하고 있습니다...', 'AI is analyzing your body...')}</Text>
               </View>
             )}
 
@@ -293,16 +303,16 @@ export default function SimulationScreen() {
                 </View>
                 <Image source={{ uri: selectedPhoto.uri }} style={styles.detailImage} />
                 {selectedPhoto.weight && (
-                  <Text style={styles.detailWeight}>{selectedPhoto.weight}kg</Text>
+                  <Text style={styles.detailWeight}>{fmtKg(selectedPhoto.weight)}</Text>
                 )}
                 {analyzing === selectedPhoto.id ? (
                   <View style={styles.analysisLoading}>
                     <ActivityIndicator color={Colors.primary} />
-                    <Text style={styles.analysisLoadingText}>AI 분석 중...</Text>
+                    <Text style={styles.analysisLoadingText}>{tr('AI 분석 중...', 'Analyzing...')}</Text>
                   </View>
                 ) : selectedPhoto.aiAnalysis ? (
                   <View style={styles.analysisCard}>
-                    <Text style={styles.analysisTitle}>🤖 AI 체형 분석</Text>
+                    <Text style={styles.analysisTitle}>{tr('🤖 AI 체형 분석', '🤖 AI Body Analysis')}</Text>
                     <Text style={styles.analysisText}>{selectedPhoto.aiAnalysis}</Text>
                   </View>
                 ) : null}
@@ -313,7 +323,7 @@ export default function SimulationScreen() {
             {bodyPhotos.length > 0 ? (
               <>
                 <Text style={styles.sectionTitle}>
-                  체형 기록 ({bodyPhotos.length}장)
+                  {tr(`체형 기록 (${bodyPhotos.length}장)`, `Body Log (${bodyPhotos.length} photos)`)}
                 </Text>
                 <View style={styles.photoGrid}>
                   {[...bodyPhotos].reverse().map((photo) => (
@@ -330,7 +340,7 @@ export default function SimulationScreen() {
                       <View style={styles.photoThumbOverlay}>
                         <Text style={styles.photoThumbDate}>{photo.date.slice(5)}</Text>
                         {photo.weight && (
-                          <Text style={styles.photoThumbWeight}>{photo.weight}kg</Text>
+                          <Text style={styles.photoThumbWeight}>{fmtKg(photo.weight)}</Text>
                         )}
                       </View>
                       {analyzing === photo.id && (
@@ -355,19 +365,20 @@ export default function SimulationScreen() {
                       <View style={styles.compareItem}>
                         <Image source={{ uri: bodyPhotos[0].uri }} style={styles.compareImage} />
                         <Text style={styles.compareLabel}>{bodyPhotos[0].date.slice(5)}</Text>
-                        {bodyPhotos[0].weight && <Text style={styles.compareWeight}>{bodyPhotos[0].weight}kg</Text>}
+                        {bodyPhotos[0].weight && <Text style={styles.compareWeight}>{fmtKg(bodyPhotos[0].weight)}</Text>}
                       </View>
                       <Text style={styles.compareArrow}>→</Text>
                       <View style={styles.compareItem}>
                         <Image source={{ uri: bodyPhotos[bodyPhotos.length - 1].uri }} style={styles.compareImage} />
                         <Text style={styles.compareLabel}>{bodyPhotos[bodyPhotos.length - 1].date.slice(5)}</Text>
-                        {bodyPhotos[bodyPhotos.length - 1].weight && <Text style={styles.compareWeight}>{bodyPhotos[bodyPhotos.length - 1].weight}kg</Text>}
+                        {bodyPhotos[bodyPhotos.length - 1].weight && <Text style={styles.compareWeight}>{fmtKg(bodyPhotos[bodyPhotos.length - 1].weight!)}</Text>}
                       </View>
                     </View>
                     {bodyPhotos[0].weight && bodyPhotos[bodyPhotos.length - 1].weight && (
                       <Text style={styles.compareDiff}>
                         {(() => {
                           const diff = bodyPhotos[bodyPhotos.length - 1].weight! - bodyPhotos[0].weight!;
+                          if (isEn) return diff > 0 ? `+${fmtKg(diff)}` : fmtKg(diff);
                           return diff > 0 ? `+${diff.toFixed(1)}kg` : `${diff.toFixed(1)}kg`;
                         })()}
                       </Text>
@@ -378,23 +389,24 @@ export default function SimulationScreen() {
             ) : (
               <View style={styles.emptyPhotos}>
                 <Text style={styles.emptyEmoji}>📸</Text>
-                <Text style={styles.emptyTitle}>체형 사진을 찍어보세요</Text>
+                <Text style={styles.emptyTitle}>{tr('체형 사진을 찍어보세요', 'Take a body photo')}</Text>
                 <Text style={styles.emptyDesc}>
-                  사진을 업로드하면 AI가 체형을 분석하고{'\n'}
-                  운동 효과를 예측합니다
+                  {tr(
+                    '사진을 업로드하면 AI가 체형을 분석하고\n운동 효과를 예측합니다',
+                    'Upload a photo and AI will analyze your body\nand predict your workout results',
+                  )}
                 </Text>
               </View>
             )}
 
             {/* Tips */}
             <View style={styles.tipsCard}>
-              <Text style={styles.tipsTitle}>📌 체형 사진 촬영 팁</Text>
+              <Text style={styles.tipsTitle}>{tr('📌 체형 사진 촬영 팁', '📌 Body Photo Tips')}</Text>
               <Text style={styles.tipsText}>
-                • 같은 장소, 같은 조명에서 촬영{'\n'}
-                • 밝은 단색 배경 추천{'\n'}
-                • 정면/측면 모두 촬영하면 더 정확{'\n'}
-                • 매주 같은 요일, 같은 시간에 촬영{'\n'}
-                • 꾹 눌러서 삭제
+                {tr(
+                  '• 같은 장소, 같은 조명에서 촬영\n• 밝은 단색 배경 추천\n• 정면/측면 모두 촬영하면 더 정확\n• 매주 같은 요일, 같은 시간에 촬영\n• 꾹 눌러서 삭제',
+                  '• Same place, same lighting\n• A bright, plain background works best\n• Front and side shots are more accurate\n• Same day and time each week\n• Long-press to delete',
+                )}
               </Text>
             </View>
           </>
@@ -405,37 +417,37 @@ export default function SimulationScreen() {
           <>
             {/* Current status card */}
             <View style={styles.statusCard}>
-              <Text style={styles.statusTitle}>현재 상태</Text>
+              <Text style={styles.statusTitle}>{tr('현재 상태', 'Current Status')}</Text>
               <View style={styles.statusRow}>
                 <View style={styles.statusItem}>
-                  <Text style={styles.statusValue}>{profile.weight}</Text>
-                  <Text style={styles.statusUnit}>kg</Text>
+                  <Text style={styles.statusValue}>{toUnit(profile.weight)}</Text>
+                  <Text style={styles.statusUnit}>{tr('kg', 'lb')}</Text>
                 </View>
                 <Text style={styles.statusArrow}>→</Text>
                 <View style={styles.statusItem}>
-                  <Text style={[styles.statusValue, { color: Colors.primary }]}>{profile.targetWeight}</Text>
-                  <Text style={styles.statusUnit}>kg 목표</Text>
+                  <Text style={[styles.statusValue, { color: Colors.primary }]}>{toUnit(profile.targetWeight)}</Text>
+                  <Text style={styles.statusUnit}>{tr('kg 목표', 'lb goal')}</Text>
                 </View>
               </View>
               <View style={styles.statusInfo}>
-                <Text style={styles.statusInfoText}>🎯 {goalLabel} | 🔥 {streak}일 연속</Text>
-                <Text style={styles.statusInfoText}>📅 총 {workoutLogs.length}회 운동 완료</Text>
+                <Text style={styles.statusInfoText}>🎯 {goalLabel} | 🔥 {tr(`${streak}일 연속`, `${streak}-day streak`)}</Text>
+                <Text style={styles.statusInfoText}>📅 {tr(`총 ${workoutLogs.length}회 운동 완료`, `${workoutLogs.length} workouts completed`)}</Text>
               </View>
             </View>
 
             {!simResults && (
               <TouchableOpacity style={styles.simButton} onPress={handleSimulate} disabled={loading}>
                 {loading ? <ActivityIndicator color={Colors.background} /> : (
-                  <Text style={styles.simButtonText}>🔮 6개월 후 시뮬레이션 시작</Text>
+                  <Text style={styles.simButtonText}>{tr('🔮 6개월 후 시뮬레이션 시작', '🔮 Simulate 6 months ahead')}</Text>
                 )}
               </TouchableOpacity>
             )}
 
             {simResults && (
               <>
-                <MiniChart data={simResults.map((r) => r.weight)} color={Colors.primary} label="체중 변화" unit="kg" />
-                <MiniChart data={simResults.map((r) => r.bodyFat)} color={Colors.accent} label="체지방률 변화" unit="%" />
-                <MiniChart data={simResults.map((r) => r.muscle)} color="#4DA6FF" label="근육량 변화" unit="kg" />
+                <MiniChart data={simResults.map((r) => toUnit(r.weight))} color={Colors.primary} label={tr('체중 변화', 'Weight')} unit={tr('kg', 'lb')} />
+                <MiniChart data={simResults.map((r) => r.bodyFat)} color={Colors.accent} label={tr('체지방률 변화', 'Body Fat')} unit="%" />
+                <MiniChart data={simResults.map((r) => toUnit(r.muscle))} color="#4DA6FF" label={tr('근육량 변화', 'Muscle Mass')} unit={tr('kg', 'lb')} />
 
                 <View style={styles.timeline}>
                   {simResults.map((r, i) => (
@@ -445,12 +457,12 @@ export default function SimulationScreen() {
                         {i < simResults.length - 1 && <View style={styles.timelineConnector} />}
                       </View>
                       <View style={styles.timelineContent}>
-                        <Text style={styles.timelineMonth}>{i === 0 ? '현재' : `${i}개월 후`}</Text>
+                        <Text style={styles.timelineMonth}>{i === 0 ? tr('현재', 'Now') : tr(`${i}개월 후`, `In ${i} mo`)}</Text>
                         <Text style={styles.timelineDesc}>{r.description}</Text>
                         <View style={styles.timelineStats}>
-                          <Text style={styles.timelineStat}>{r.weight}kg</Text>
-                          <Text style={styles.timelineStat}>체지방 {r.bodyFat}%</Text>
-                          <Text style={styles.timelineStat}>근육 {r.muscle}kg</Text>
+                          <Text style={styles.timelineStat}>{fmtKg(r.weight)}</Text>
+                          <Text style={styles.timelineStat}>{tr(`체지방 ${r.bodyFat}%`, `Body fat ${r.bodyFat}%`)}</Text>
+                          <Text style={styles.timelineStat}>{tr(`근육 ${r.muscle}kg`, `Muscle ${fmtKg(r.muscle)}`)}</Text>
                         </View>
                       </View>
                     </View>
@@ -461,13 +473,13 @@ export default function SimulationScreen() {
                   <Text style={styles.motivationEmoji}>💪</Text>
                   <Text style={styles.motivationText}>
                     {streak > 0
-                      ? `지금까지 ${streak}일 연속으로 해냈어요!\n이 속도라면 목표 달성이 더 빨라질 수 있습니다.`
-                      : '오늘부터 시작하세요!\n꾸준함이 최고의 무기입니다.'}
+                      ? tr(`지금까지 ${streak}일 연속으로 해냈어요!\n이 속도라면 목표 달성이 더 빨라질 수 있습니다.`, `You've kept it up ${streak} days in a row!\nAt this pace, you could reach your goal even sooner.`)
+                      : tr('오늘부터 시작하세요!\n꾸준함이 최고의 무기입니다.', 'Start today!\nConsistency is your best weapon.')}
                   </Text>
                 </View>
 
                 <TouchableOpacity style={styles.resetBtn} onPress={() => setSimResults(null)}>
-                  <Text style={styles.resetBtnText}>다시 시뮬레이션</Text>
+                  <Text style={styles.resetBtnText}>{tr('다시 시뮬레이션', 'Simulate Again')}</Text>
                 </TouchableOpacity>
               </>
             )}

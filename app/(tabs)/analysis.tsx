@@ -4,6 +4,7 @@ import { Colors, Spacing, FontSize, BorderRadius } from '../../constants/theme';
 import { useStore } from '../../store/useStore';
 import BodyChart from '../../components/BodyChart';
 import WorkoutCalendar from '../../components/WorkoutCalendar';
+import { tr, fmtKg } from '../../services/i18n';
 import { useState } from 'react';
 
 type Tab = 'calendar' | 'body';
@@ -18,16 +19,16 @@ export default function AnalysisScreen() {
   if (!profile) {
     return (
       <SafeAreaView style={styles.container}>
-        <Text style={styles.title}>분석</Text>
+        <Text style={styles.title}>{tr('분석', 'Progress')}</Text>
         <View style={styles.placeholder}>
           <Text style={styles.emoji}>📊</Text>
-          <Text style={styles.placeholderText}>온보딩을 먼저 완료해주세요</Text>
+          <Text style={styles.placeholderText}>{tr('온보딩을 먼저 완료해주세요', 'Please finish onboarding first')}</Text>
         </View>
       </SafeAreaView>
     );
   }
 
-  const goalLabel = profile.goal === 'lose' ? '체중 감량' : profile.goal === 'gain' ? '근육 증가' : '체력 향상';
+  const goalLabel = profile.goal === 'lose' ? tr('체중 감량', 'Weight Loss') : profile.goal === 'gain' ? tr('근육 증가', 'Muscle Gain') : tr('체력 향상', 'Fitness');
   const totalWorkouts = workoutLogs.length;
   const totalCalories = workoutLogs.reduce((sum, log) => sum + log.calories, 0);
   const totalMinutes = workoutLogs.reduce((sum, log) => sum + log.duration, 0);
@@ -48,30 +49,30 @@ export default function AnalysisScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>운동 분석</Text>
+        <Text style={styles.title}>{tr('운동 분석', 'Workout Progress')}</Text>
 
         {/* Summary stats */}
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
             <Text style={styles.statValue}>{totalWorkouts}</Text>
-            <Text style={styles.statLabel}>총 운동</Text>
+            <Text style={styles.statLabel}>{tr('총 운동', 'Workouts')}</Text>
           </View>
           <View style={styles.statCard}>
             <Text style={styles.statValue}>{streak}</Text>
-            <Text style={styles.statLabel}>현재 스트릭</Text>
+            <Text style={styles.statLabel}>{tr('현재 스트릭', 'Streak')}</Text>
           </View>
           <View style={styles.statCard}>
             <Text style={[styles.statValue, { color: Colors.accent }]}>{totalCalories}</Text>
-            <Text style={styles.statLabel}>kcal 소모</Text>
+            <Text style={styles.statLabel}>{tr('kcal 소모', 'kcal burned')}</Text>
           </View>
         </View>
 
         {/* Weekly summary bar */}
         <View style={styles.weekSummary}>
-          <Text style={styles.weekSummaryTitle}>이번 주 요약</Text>
+          <Text style={styles.weekSummaryTitle}>{tr('이번 주 요약', 'This Week')}</Text>
           <View style={styles.weekBarRow}>
             {last7.map((dateStr, i) => {
-              const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+              const dayNames = tr(['일', '월', '화', '수', '목', '금', '토'], ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
               const d = new Date(dateStr);
               const dayName = dayNames[d.getDay()];
               const hasLog = workoutLogs.some((l) => l.date === dateStr);
@@ -93,9 +94,9 @@ export default function AnalysisScreen() {
             })}
           </View>
           <View style={styles.weekStatsRow}>
-            <Text style={styles.weekStatText}>{weekDays}/7일 운동</Text>
+            <Text style={styles.weekStatText}>{tr(`${weekDays}/7일 운동`, `${weekDays}/7 days`)}</Text>
             <Text style={styles.weekStatText}>{weekCalories} kcal</Text>
-            <Text style={styles.weekStatText}>평균 {avgDuration}분</Text>
+            <Text style={styles.weekStatText}>{tr(`평균 ${avgDuration}분`, `Avg ${avgDuration} min`)}</Text>
           </View>
         </View>
 
@@ -106,7 +107,7 @@ export default function AnalysisScreen() {
             onPress={() => setTab('calendar')}
           >
             <Text style={[styles.tabBtnText, tab === 'calendar' && styles.tabBtnTextActive]}>
-              📅 캘린더
+              📅 {tr('캘린더', 'Calendar')}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -114,7 +115,7 @@ export default function AnalysisScreen() {
             onPress={() => setTab('body')}
           >
             <Text style={[styles.tabBtnText, tab === 'body' && styles.tabBtnTextActive]}>
-              📈 체성분 예측
+              📈 {tr('체성분 예측', 'Body Forecast')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -127,9 +128,9 @@ export default function AnalysisScreen() {
             <View style={styles.goalCard}>
               <Text style={styles.goalIcon}>🎯</Text>
               <View style={{ flex: 1 }}>
-                <Text style={styles.goalTitle}>{goalLabel} 플랜</Text>
+                <Text style={styles.goalTitle}>{tr(`${goalLabel} 플랜`, `${goalLabel} Plan`)}</Text>
                 <Text style={styles.goalDetail}>
-                  {profile.weight}kg → {profile.targetWeight}kg ({profile.weight > profile.targetWeight ? '-' : '+'}{Math.abs(profile.weight - profile.targetWeight)}kg)
+                  {fmtKg(profile.weight)} → {fmtKg(profile.targetWeight)} ({profile.weight > profile.targetWeight ? '-' : '+'}{fmtKg(Math.abs(profile.weight - profile.targetWeight))})
                 </Text>
               </View>
             </View>
@@ -137,12 +138,12 @@ export default function AnalysisScreen() {
             {/* Recent workouts */}
             {workoutLogs.length > 0 && (
               <View style={styles.recentCard}>
-                <Text style={styles.recentTitle}>최근 운동 기록</Text>
+                <Text style={styles.recentTitle}>{tr('최근 운동 기록', 'Recent Workouts')}</Text>
                 {workoutLogs.slice(-5).reverse().map((log, i) => (
                   <View key={i} style={styles.recentRow}>
                     <Text style={styles.recentDate}>{log.date}</Text>
                     <Text style={styles.recentDetail}>
-                      {log.exercises}개 | {log.duration}분 | {log.calories}kcal
+                      {tr(`${log.exercises}개 | ${log.duration}분 | ${log.calories}kcal`, `${log.exercises} exercises | ${log.duration} min | ${log.calories} kcal`)}
                     </Text>
                   </View>
                 ))}
@@ -151,7 +152,7 @@ export default function AnalysisScreen() {
           </>
         ) : (
           <>
-            <Text style={styles.bodySubtitle}>6개월 변화 예측 (주식처럼 보기)</Text>
+            <Text style={styles.bodySubtitle}>{tr('6개월 변화 예측 (주식처럼 보기)', '6-month forecast (stock-chart style)')}</Text>
             <BodyChart
               currentWeight={profile.weight}
               targetWeight={profile.targetWeight}
@@ -167,8 +168,10 @@ export default function AnalysisScreen() {
         <View style={styles.noteCard}>
           <Text style={styles.noteIcon}>💡</Text>
           <Text style={styles.noteText}>
-            꾸준한 운동 기준 예측치입니다.{'\n'}
-            실제 결과는 식단, 수면, 유전적 요인에 따라 달라질 수 있습니다.
+            {tr(
+              '꾸준한 운동 기준 예측치입니다.\n실제 결과는 식단, 수면, 유전적 요인에 따라 달라질 수 있습니다.',
+              'Estimates assume consistent workouts.\nActual results vary with diet, sleep, and genetics.',
+            )}
           </Text>
         </View>
 

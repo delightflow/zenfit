@@ -3,6 +3,7 @@ import { Text, View, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/theme';
 import { useStore } from '../../store/useStore';
+import { tr } from '../../services/i18n';
 
 function TabIcon({ name, focused }: { name: string; focused: boolean }) {
   const icons: Record<string, string> = {
@@ -58,28 +59,28 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: '운동',
+          title: tr('운동', 'Workout'),
           tabBarIcon: ({ focused }) => <TabIcon name="index" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="analysis"
         options={{
-          title: '분석',
+          title: tr('분석', 'Progress'),
           tabBarIcon: ({ focused }) => <TabIcon name="analysis" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="simulation"
         options={{
-          title: 'AI 시뮬',
+          title: tr('AI 시뮬', 'AI Sim'),
           tabBarIcon: ({ focused }) => <TabIcon name="simulation" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: '프로필',
+          title: tr('프로필', 'Profile'),
           tabBarIcon: ({ focused }) => <TabIcon name="profile" focused={focused} />,
         }}
       />

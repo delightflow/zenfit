@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Colors, Spacing, FontSize } from '../../constants/theme';
 import { quizStyles } from '../../components/quizStyles';
 import { track } from '../../services/funnelAnalytics';
+import { tr } from '../../services/i18n';
 
 // 토스페이먼츠 failUrl: ?code=...&message=...&orderId=...
 export default function PaymentFail() {
@@ -19,11 +20,11 @@ export default function PaymentFail() {
     <SafeAreaView style={quizStyles.container}>
       <View style={[quizStyles.frame, styles.wrap]}>
         <Text style={styles.emoji}>{canceled ? '🙂' : '⚠️'}</Text>
-        <Text style={styles.title}>{canceled ? '결제를 취소했어요' : '결제에 실패했어요'}</Text>
+        <Text style={styles.title}>{canceled ? tr('결제를 취소했어요', 'Payment canceled') : tr('결제에 실패했어요', 'Payment failed')}</Text>
         {!canceled && message ? <Text style={styles.body}>{String(message).slice(0, 200)}</Text> : null}
-        <Text style={styles.body}>결제되지 않았으니 안심하세요.</Text>
+        <Text style={styles.body}>{tr('결제되지 않았으니 안심하세요.', "Don't worry, you weren't charged.")}</Text>
         <TouchableOpacity style={[quizStyles.primaryBtn, styles.btn]} onPress={() => router.replace('/quiz?step=paywall')}>
-          <Text style={quizStyles.primaryBtnText}>플랜 다시 보기</Text>
+          <Text style={quizStyles.primaryBtnText}>{tr('플랜 다시 보기', 'Back to plans')}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

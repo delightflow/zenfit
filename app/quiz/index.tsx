@@ -10,18 +10,19 @@ import { useStore } from '../../store/useStore';
 import {
   QUIZ_STEPS, QuizStep, PLAN_OFFERS, DEFAULT_PLAN, PlanId, getOffer, formatWon, perDay,
   profileFromAnswers, experienceFromAnswers, bmi, bmiLabel, projectWeights,
-  BUSINESS_INFO, REFUND_POLICY, landingVariant,
+  BUSINESS_INFO, REFUND_POLICY, landingVariant, answerCm, answerKg,
 } from '../../data/funnel';
+import { isEn, tr, fmtKg } from '../../services/i18n';
 import { getAttribution } from '../../services/funnelAnalytics';
 import { generateSplitPlan, SPLIT_DEFS } from '../../data/exercises';
 import { track } from '../../services/funnelAnalytics';
-import { paymentMode, isTestKey, newOrderId, requestPlanPayment } from '../../services/payments';
+import { paymentMode, isTestKey, newOrderId, requestPlanPayment, requestPolarCheckout } from '../../services/payments';
 import { activatePlan } from '../../services/planActivation';
 import { quizStyles } from '../../components/quizStyles';
 
 type Phase = 'intro' | 'quiz' | 'loading' | 'result' | 'paywall';
 
-const EXP_LABEL = { beginner: '입문', intermediate: '중급', advanced: '고급' } as const;
+const EXP_LABEL = { beginner: tr('입문', 'Beginner'), intermediate: tr('중급', 'Intermediate'), advanced: tr('고급', 'Advanced') } as const;
 
 export default function QuizScreen() {
   const params = useLocalSearchParams<{ step?: string }>();
@@ -99,22 +100,27 @@ function Intro({ onStart }: { onStart: () => void }) {
   const lv = landingVariant(urlV ?? getAttribution().v);
   return (
     <ScrollView contentContainerStyle={styles.introWrap}>
-      <Text style={styles.brand}>심핏</Text>
+      <Text style={styles.brand}>{tr('심핏', 'SIMFIT')}</Text>
       <Text style={styles.heroEmoji}>{lv.emoji}</Text>
       <Text style={styles.heroTitle}>{lv.title}</Text>
       <Text style={styles.heroSub}>{lv.sub}</Text>
       <View style={styles.bullets}>
-        {[
+        {tr([
           '✅ 등·어깨·코어·하체 부위별 맨몸 루틴',
           '✅ 내 체력에 맞춘 A/B/C 분할',
           '✅ 세트·휴식을 알려주는 음성 코칭',
           '✅ 1회 결제 · 자동 갱신 없음',
-        ].map((b) => <Text key={b} style={styles.bullet}>{b}</Text>)}
+        ], [
+          '✅ Bodyweight routines for back, shoulders, core and legs',
+          '✅ A/B/C split matched to your fitness level',
+          '✅ Voice coaching for every set and rest',
+          '✅ Pay once · No auto-renewal',
+        ]).map((b) => <Text key={b} style={styles.bullet}>{b}</Text>)}
       </View>
       <TouchableOpacity style={styles.primaryBtn} onPress={onStart}>
-        <Text style={styles.primaryBtnText}>퀴즈 시작하기</Text>
+        <Text style={styles.primaryBtnText}>{tr('퀴즈 시작하기', 'Start the quiz')}</Text>
       </TouchableOpacity>
-      <Text style={styles.finePrint}>약 1분 · 질문 {QUIZ_STEPS.filter((s) => s.kind !== 'info').length}개</Text>
+      <Text style={styles.finePrint}>{tr(`약 1분 · 질문 ${QUIZ_STEPS.filter((s) => s.kind !== 'info').length}개`, `About 1 min · ${QUIZ_STEPS.filter((s) => s.kind !== 'info').length} questions`)}</Text>
     </ScrollView>
   );
 }
@@ -151,11 +157,11 @@ function QuizQuestion({
     numValue = Number(text);
     if (text === '') numError = '';
     else if (!Number.isFinite(numValue) || numValue < step.min || numValue > step.max) {
-      numError = `${step.min}–${step.max}${step.unit} 사이로 입력해주세요`;
+      numError = tr(`${step.min}–${step.max}${step.unit} 사이로 입력해주세요`, `Enter a number between ${step.min} and ${step.max} ${step.unit}`);
     } else if (step.id === 'targetWeight') {
-      const h = Number(answers.height) || 0;
-      const b = bmi(h, numValue);
-      if (h && b < 17) numError = '건강을 위해 조금 더 높은 목표를 정해주세요 (BMI 17 이상)';
+      const h = answerCm(answers.height);
+      const b = bmi(h, answerKg(numValue));
+      if (h && b < 17) numError = tr('건강을 위해 조금 더 높은 목표를 정해주세요 (BMI 17 이상)', 'For your health, pick a slightly higher goal (BMI 17 or above)');
     }
   }
 
@@ -238,7 +244,7 @@ function QuizQuestion({
         {step.kind === 'number' && numError ? <Text style={styles.errorText}>{numError}</Text> : null}
         {step.kind === 'number' && step.id === 'targetWeight' && numError === null && (
           <Text style={styles.qSub}>
-            목표 BMI {bmi(Number(answers.height) || 0, numValue)} · {bmiLabel(bmi(Number(answers.height) || 0, numValue))}
+            {tr('목표 BMI', 'Goal BMI')} {bmi(answerCm(answers.height), answerKg(numValue))} · {bmiLabel(bmi(answerCm(answers.height), answerKg(numValue)))}
           </Text>
         )}
 
@@ -259,7 +265,7 @@ function QuizQuestion({
         <View style={styles.footer}>
           {step.kind === 'info' && (
             <TouchableOpacity style={styles.primaryBtn} onPress={() => onAnswer(true)}>
-              <Text style={styles.primaryBtnText}>계속</Text>
+              <Text style={styles.primaryBtnText}>{tr('계속', 'Continue')}</Text>
             </TouchableOpacity>
           )}
           {step.kind === 'multi' && (
@@ -268,7 +274,7 @@ function QuizQuestion({
               disabled={multi.length < (step.min ?? 1)}
               onPress={() => onAnswer(multi)}
             >
-              <Text style={styles.primaryBtnText}>다음</Text>
+              <Text style={styles.primaryBtnText}>{tr('다음', 'Next')}</Text>
             </TouchableOpacity>
           )}
           {step.kind === 'number' && (
@@ -277,7 +283,7 @@ function QuizQuestion({
               disabled={numError !== null}
               onPress={() => onAnswer(numValue)}
             >
-              <Text style={styles.primaryBtnText}>다음</Text>
+              <Text style={styles.primaryBtnText}>{tr('다음', 'Next')}</Text>
             </TouchableOpacity>
           )}
           {step.kind === 'text' && (
@@ -286,7 +292,7 @@ function QuizQuestion({
               disabled={!step.optional && !text.trim()}
               onPress={() => onAnswer(text.trim())}
             >
-              <Text style={styles.primaryBtnText}>{text.trim() ? '다음' : '건너뛰기'}</Text>
+              <Text style={styles.primaryBtnText}>{text.trim() ? tr('다음', 'Next') : tr('건너뛰기', 'Skip')}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -297,12 +303,17 @@ function QuizQuestion({
 
 // ───────────────────────── Loading ─────────────────────────
 
-const LOADING_STEPS = [
+const LOADING_STEPS = tr([
   '답변 분석 중',
   '체력 수준에 맞게 난이도 조정 중',
   '맨몸 동작으로 A/B/C 분할 구성 중',
   '8주 진행 계획 만드는 중',
-];
+], [
+  'Analyzing your answers',
+  'Matching difficulty to your fitness level',
+  'Building your bodyweight A/B/C split',
+  'Planning your 8 weeks',
+]);
 
 function Loading({ onDone }: { onDone: () => void }) {
   const [pct, setPct] = useState(0);
@@ -343,37 +354,37 @@ function Result({ answers, onContinue }: { answers: Record<string, any>; onConti
     const plan = generateSplitPlan(profile.goal, profile.experience, split, { bodyweightOnly: true });
     return { split, def: SPLIT_DEFS[profile.goal][split], names: plan.exercises.map((e) => e.exercise.name) };
   }), [profile]);
-  const name = profile.name || '회원';
+  const name = profile.name || tr('회원', '');
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.resultWrap}>
-        <Text style={styles.resultKicker}>플랜 준비 완료</Text>
-        <Text style={styles.resultTitle}>{name}님을 위한{'\n'}8주 맨몸 홈트 플랜</Text>
+        <Text style={styles.resultKicker}>{tr('플랜 준비 완료', 'Your plan is ready')}</Text>
+        <Text style={styles.resultTitle}>{tr(`${name}님을 위한\n8주 맨몸 홈트 플랜`, name ? `${name}'s 8-week\nbodyweight home plan` : 'Your 8-week\nbodyweight home plan')}</Text>
 
         <View style={styles.statGrid}>
-          <Stat label="현재 BMI" value={`${b}`} sub={bmiLabel(b)} />
+          <Stat label={tr('현재 BMI', 'Current BMI')} value={`${b}`} sub={bmiLabel(b)} />
           <Stat
-            label="목표"
-            value={profile.targetWeight === profile.weight ? `${profile.weight}kg` : `${profile.weight}→${profile.targetWeight}kg`}
-            sub={profile.targetWeight === profile.weight ? '체중 유지 · 체력 향상' : undefined}
+            label={tr('목표', 'Goal')}
+            value={profile.targetWeight === profile.weight ? fmtKg(profile.weight) : tr(`${profile.weight}→${profile.targetWeight}kg`, `${fmtKg(profile.weight).replace(' lb', '')}→${fmtKg(profile.targetWeight)}`)}
+            sub={profile.targetWeight === profile.weight ? tr('체중 유지 · 체력 향상', 'Maintain weight · Build fitness') : undefined}
           />
-          <Stat label="운동 빈도" value={`주 ${profile.workoutDays.length}회`} sub={`하루 ~${answers.duration ?? 20}분`} />
-          <Stat label="난이도" value={EXP_LABEL[profile.experience]} sub="기구 없음" />
+          <Stat label={tr('운동 빈도', 'Frequency')} value={tr(`주 ${profile.workoutDays.length}회`, `${profile.workoutDays.length}x a week`)} sub={tr(`하루 ~${answers.duration ?? 20}분`, `~${answers.duration ?? 20} min a day`)} />
+          <Stat label={tr('난이도', 'Level')} value={EXP_LABEL[profile.experience]} sub={tr('기구 없음', 'No equipment')} />
         </View>
 
         {profile.targetWeight !== profile.weight && (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>8주 체중 예상</Text>
+            <Text style={styles.cardTitle}>{tr('8주 체중 예상', 'Your 8-week weight projection')}</Text>
             <WeightChart weights={weights} />
             <Text style={styles.finePrint}>
-              주당 체중의 0.5% 이내로 보수적으로 계산한 예상치예요. 식단·수면 등에 따라 개인차가 있어요.
+              {tr('주당 체중의 0.5% 이내로 보수적으로 계산한 예상치예요. 식단·수면 등에 따라 개인차가 있어요.', 'A conservative estimate of up to 0.5% of body weight per week. Results vary with diet, sleep and more.')}
             </Text>
           </View>
         )}
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>1주차 미리보기 · 맨몸 운동만</Text>
+          <Text style={styles.cardTitle}>{tr('1주차 미리보기 · 맨몸 운동만', 'Week 1 preview · Bodyweight only')}</Text>
           {preview.map((p) => (
             <View key={p.split} style={styles.previewRow}>
               <Text style={styles.previewLabel}>{p.def.emoji} {p.def.label}</Text>
@@ -384,7 +395,7 @@ function Result({ answers, onContinue }: { answers: Record<string, any>; onConti
       </ScrollView>
       <View style={styles.footer}>
         <TouchableOpacity style={styles.primaryBtn} onPress={onContinue}>
-          <Text style={styles.primaryBtnText}>내 플랜 시작하기</Text>
+          <Text style={styles.primaryBtnText}>{tr('내 플랜 시작하기', 'Start my plan')}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -415,13 +426,13 @@ function WeightChart({ weights }: { weights: number[] }) {
       <Circle cx={x(0)} cy={y(weights[0])} r={4} fill={Colors.textSecondary} />
       <Circle cx={x(last)} cy={y(weights[last])} r={5} fill={Colors.primary} />
       <SvgText x={x(0)} y={y(weights[0]) - 8} fill={Colors.textSecondary} fontSize={11} fontFamily="system-ui, sans-serif" textAnchor="start">
-        {`${weights[0]}kg`}
+        {fmtKg(weights[0])}
       </SvgText>
       <SvgText x={x(last)} y={y(weights[last]) - 8} fill={Colors.primary} fontSize={12} fontWeight="bold" fontFamily="system-ui, sans-serif" textAnchor="end">
-        {`8주 ${weights[last]}kg`}
+        {tr(`8주 ${weights[last]}kg`, `Wk 8: ${fmtKg(weights[last])}`)}
       </SvgText>
-      <SvgText x={P} y={H - 1} fill={Colors.textMuted} fontSize={9}>지금</SvgText>
-      <SvgText x={W - P} y={H - 1} fill={Colors.textMuted} fontSize={9} textAnchor="end">8주</SvgText>
+      <SvgText x={P} y={H - 1} fill={Colors.textMuted} fontSize={9}>{tr('지금', 'Now')}</SvgText>
+      <SvgText x={W - P} y={H - 1} fill={Colors.textMuted} fontSize={9} textAnchor="end">{tr('8주', 'Week 8')}</SvgText>
     </Svg>
   );
 }
@@ -449,12 +460,13 @@ function Paywall({
     const orderId = newOrderId(selected);
     try {
       setBusy(true);
-      await requestPlanPayment(offer, orderId);
+      if (mode === 'polar') await requestPolarCheckout(selected);
+      else await requestPlanPayment(offer, orderId);
       // 리다이렉트 방식이면 여기까지 오지 않는다
     } catch (e: any) {
       const code = e?.code ?? '';
       track('payment_abort', { plan: selected, code: String(code).slice(0, 40) });
-      setError(code === 'USER_CANCEL' ? '결제를 취소했어요.' : e?.message || '결제창을 열지 못했어요.');
+      setError(code === 'USER_CANCEL' ? tr('결제를 취소했어요.', 'Payment canceled.') : e?.message || tr('결제창을 열지 못했어요.', "Couldn't open checkout."));
     } finally {
       setBusy(false);
     }
@@ -470,15 +482,20 @@ function Paywall({
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.resultWrap}>
-        <Text style={styles.resultTitle}>{name ? `${name}님의 ` : ''}8주 맨몸 코스,{'\n'}오늘 시작하세요</Text>
+        <Text style={styles.resultTitle}>{tr(`${name ? `${name}님의 ` : ''}8주 맨몸 코스,\n오늘 시작하세요`, `Start your 8-week\nbodyweight course today${name ? `, ${name}` : ''}`)}</Text>
 
         <View style={styles.card}>
-          {[
+          {tr([
             '내 체력에 맞춘 A/B/C 맨몸 분할 루틴',
             '등·어깨까지 기구 없이 — 문틀·의자·수건이면 충분',
             '세트·휴식·횟수를 알려주는 음성 코칭',
             '운동 기록 · 연속 달성 스트릭',
-          ].map((t) => <Text key={t} style={styles.bullet}>✅ {t}</Text>)}
+          ], [
+            'A/B/C bodyweight split matched to your fitness level',
+            'Back and shoulders with no equipment. A doorframe, chair and towel are enough',
+            'Voice coaching for sets, rest and reps',
+            'Workout log · Daily streaks',
+          ]).map((t) => <Text key={t} style={styles.bullet}>✅ {t}</Text>)}
         </View>
 
         {PLAN_OFFERS.map((o) => {
@@ -497,35 +514,41 @@ function Paywall({
                   <Text style={[styles.planTitle, active && { color: Colors.primary }]}>{o.title}</Text>
                   {o.badge ? <Text style={styles.badge}>{o.badge}</Text> : null}
                 </View>
-                <Text style={styles.planSub}>1회 결제 · 자동 갱신 없음</Text>
+                <Text style={styles.planSub}>{tr('1회 결제 · 자동 갱신 없음', 'Pay once · No auto-renewal')}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={styles.planPrice}>{formatWon(o.price)}</Text>
-                <Text style={styles.planPerDay}>하루 {formatWon(perDay(o))}</Text>
+                <Text style={styles.planPerDay}>{tr(`하루 ${formatWon(perDay(o))}`, `${formatWon(perDay(o))} a day`)}</Text>
               </View>
             </TouchableOpacity>
           );
         })}
 
         <Text style={styles.noRenew}>
-          🔒 결제 후 {offer.weeks}주 동안 이용할 수 있어요. 기간이 끝나도 자동으로 결제되지 않아요.
+          {tr(`🔒 결제 후 ${offer.weeks}주 동안 이용할 수 있어요. 기간이 끝나도 자동으로 결제되지 않아요.`, `🔒 You get ${offer.weeks} weeks of access. You won't be charged again when it ends.`)}
         </Text>
         {mode === 'toss' && isTestKey() && (
-          <Text style={styles.testNotice}>테스트 결제 모드 — 실제로 청구되지 않습니다</Text>
+          <Text style={styles.testNotice}>{tr('테스트 결제 모드 — 실제로 청구되지 않습니다', 'Test payment mode. You will not be charged')}</Text>
         )}
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
         <TouchableOpacity onPress={() => setShowPolicy(!showPolicy)}>
-          <Text style={styles.policyToggle}>환불 규정 · 사업자 정보 {showPolicy ? '▲' : '▼'}</Text>
+          <Text style={styles.policyToggle}>{tr('환불 규정 · 사업자 정보', 'Refund policy')} {showPolicy ? '▲' : '▼'}</Text>
         </TouchableOpacity>
         {showPolicy && (
           <View style={styles.policyBox}>
             {REFUND_POLICY.map((p) => <Text key={p} style={styles.policyText}>· {p}</Text>)}
-            <Text style={[styles.policyText, { marginTop: Spacing.sm }]}>
-              상호 {BUSINESS_INFO.company} · 대표 {BUSINESS_INFO.ceo}{'\n'}
-              사업자등록번호 {BUSINESS_INFO.bizNo} · 통신판매업 {BUSINESS_INFO.mailOrderNo}{'\n'}
-              {BUSINESS_INFO.address} · {BUSINESS_INFO.contact}
-            </Text>
+            {isEn ? (
+              <Text style={[styles.policyText, { marginTop: Spacing.sm }]}>
+                Payments are processed by Polar (polar.sh), our merchant of record.
+              </Text>
+            ) : (
+              <Text style={[styles.policyText, { marginTop: Spacing.sm }]}>
+                상호 {BUSINESS_INFO.company} · 대표 {BUSINESS_INFO.ceo}{'\n'}
+                사업자등록번호 {BUSINESS_INFO.bizNo} · 통신판매업 {BUSINESS_INFO.mailOrderNo}{'\n'}
+                {BUSINESS_INFO.address} · {BUSINESS_INFO.contact}
+              </Text>
+            )}
           </View>
         )}
       </ScrollView>
@@ -534,25 +557,24 @@ function Paywall({
         <TouchableOpacity style={[styles.primaryBtn, busy && styles.btnDisabled]} disabled={busy} onPress={startCheckout}>
           {busy
             ? <ActivityIndicator color={Colors.background} />
-            : <Text style={styles.primaryBtnText}>{offer.title} 시작하기 · {formatWon(offer.price)}</Text>}
+            : <Text style={styles.primaryBtnText}>{tr(`${offer.title} 시작하기 · ${formatWon(offer.price)}`, `Start ${offer.title} · ${formatWon(offer.price)}`)}</Text>}
         </TouchableOpacity>
-        <Text style={styles.finePrint}>결제 시 환불 규정에 동의한 것으로 봅니다</Text>
+        <Text style={styles.finePrint}>{tr('결제 시 환불 규정에 동의한 것으로 봅니다', 'By paying, you agree to the refund policy')}</Text>
       </View>
 
       <Modal visible={fakeDoor} transparent animationType="fade" onRequestClose={() => setFakeDoor(false)}>
         <View style={styles.modalBg}>
           <View style={styles.modalCard}>
             <Text style={styles.infoEmoji}>🙌</Text>
-            <Text style={styles.qTitle}>관심 가져주셔서 고마워요!</Text>
+            <Text style={styles.qTitle}>{tr('관심 가져주셔서 고마워요!', 'Thanks for your interest!')}</Text>
             <Text style={styles.infoBody}>
-              결제는 아직 준비 중이에요. 준비되는 동안 {offer.weeks}주 플랜을 무료로 먼저 써보세요.
-              {'\n'}결제 정보는 받지 않았고, 청구되지 않아요.
+              {tr(`결제는 아직 준비 중이에요. 준비되는 동안 ${offer.weeks}주 플랜을 무료로 먼저 써보세요.\n결제 정보는 받지 않았고, 청구되지 않아요.`, `Payments aren't open yet. Until they are, try the ${offer.weeks}-week plan for free.\nWe didn't take any payment details and you won't be charged.`)}
             </Text>
             <TouchableOpacity style={[styles.primaryBtn, { alignSelf: 'stretch' }]} onPress={startFree}>
-              <Text style={styles.primaryBtnText}>무료로 플랜 시작하기</Text>
+              <Text style={styles.primaryBtnText}>{tr('무료로 플랜 시작하기', 'Start my plan for free')}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => setFakeDoor(false)}>
-              <Text style={styles.policyToggle}>닫기</Text>
+              <Text style={styles.policyToggle}>{tr('닫기', 'Close')}</Text>
             </TouchableOpacity>
           </View>
         </View>

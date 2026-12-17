@@ -1,18 +1,23 @@
 import { Platform } from 'react-native';
-import { TOSS_CLIENT_KEY, PAYMENT_CONFIRM_URL } from './config';
+import { TOSS_CLIENT_KEY, PAYMENT_CONFIRM_URL, POLAR_CHECKOUT_URL } from './config';
+import { isEn, tr } from './i18n';
 import type { PlanId, PlanOffer } from '../data/funnel';
 
-// 단건 결제(자동 갱신 없음) — 토스페이먼츠 결제창 v2.
+// 단건 결제(자동 갱신 없음) — 한국어: 토스페이먼츠 결제창 v2, 영어: Polar 결제창(달러).
 // 클라이언트 키만 앱에 들어가고, 결제 승인(시크릿 키 사용)은 서버(payments-confirm)에서 한다.
 //
 // 모드
-//  - 'toss'      : 클라이언트 키 + 승인 서버 URL이 모두 설정됨 → 실제(또는 test_ck) 결제
+//  - 'toss'      : 한국어 + 클라이언트 키 + 승인 서버 URL이 모두 설정됨 → 실제(또는 test_ck) 결제
+//  - 'polar'     : 영어 + polar-checkout 서버 URL 설정됨 → Polar 결제창으로 이동
 //  - 'fake_door' : 설정 없음 → 결제 의향만 측정하고 결제는 하지 않음
 
-export type PaymentMode = 'toss' | 'fake_door';
+export type PaymentMode = 'toss' | 'polar' | 'fake_door';
 
-export const paymentMode = (): PaymentMode =>
-  TOSS_CLIENT_KEY && PAYMENT_CONFIRM_URL && Platform.OS === 'web' ? 'toss' : 'fake_door';
+export const paymentMode = (): PaymentMode => {
+  if (Platform.OS !== 'web') return 'fake_door';
+  if (isEn) return POLAR_CHECKOUT_URL ? 'polar' : 'fake_door';
+  return TOSS_CLIENT_KEY && PAYMENT_CONFIRM_URL ? 'toss' : 'fake_door';
+};
 
 export const isTestKey = () => TOSS_CLIENT_KEY.startsWith('test_');
 
@@ -48,7 +53,7 @@ function loadTossSdk(): Promise<any> {
     s.onload = () => resolve((window as any).TossPayments);
     s.onerror = () => {
       sdkPromise = null;
-      reject(new Error('결제 모듈을 불러오지 못했어요. 네트워크를 확인해주세요.'));
+      reject(new Error(tr('결제 모듈을 불러오지 못했어요. 네트워크를 확인해주세요.', "Couldn't load payments. Check your connection.")));
     };
     document.head.appendChild(s);
   });
@@ -88,9 +93,40 @@ export async function confirmPlanPayment(paymentKey: string, orderId: string, am
       body: JSON.stringify({ paymentKey, orderId, amount }),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) return { ok: false, message: json?.message || `결제 승인 실패 (${res.status})` };
+    if (!res.ok) return { ok: false, message: json?.message || tr(`결제 승인 실패 (${res.status})`, `Payment confirmation failed (${res.status})`) };
     return { ok: true, plan: json.plan, approvedAt: json.approvedAt };
   } catch (e: any) {
-    return { ok: false, message: e?.message || '네트워크 오류' };
+    return { ok: false, message: e?.message || tr('네트워크 오류', 'Network error') };
+  }
+}
+
+// ───────────────────────── Polar (영어판, 달러) ─────────────────────────
+// 서버(polar-checkout)가 Polar 결제창을 만들고(토큰은 서버에만), 결제 후 /quiz/success?checkout_id=… 로 돌아온다.
+
+async function polarCall(body: Record<string, unknown>): Promise<any> {
+  const res = await fetch(POLAR_CHECKOUT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json?.message || `Checkout error (${res.status})`);
+  return json;
+}
+
+/** Polar 결제창으로 이동 */
+export async function requestPolarCheckout(plan: PlanId): Promise<void> {
+  const { url } = await polarCall({ action: 'create', plan, successUrl: `${window.location.origin + basePath()}/quiz/success?checkout_id={CHECKOUT_ID}` });
+  if (!url) throw new Error("Couldn't open checkout.");
+  window.location.href = url;
+}
+
+/** 결제 후 돌아왔을 때 서버에서 결제 완료 여부 확인 */
+export async function confirmPolarCheckout(checkoutId: string): Promise<ConfirmResult & { orderId?: string }> {
+  try {
+    const r = await polarCall({ action: 'confirm', checkoutId });
+    return { ok: true, plan: r.plan, approvedAt: r.approvedAt, orderId: r.orderId };
+  } catch (e: any) {
+    return { ok: false, message: e?.message || 'Network error' };
   }
 }

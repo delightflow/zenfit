@@ -2,31 +2,40 @@
 // 단건 결제(자동 갱신 없음). 금액은 서버(supabase/functions/payments-confirm)와 반드시 같아야 한다.
 
 import type { UserProfile } from '../store/useStore';
+import { isEn, tr } from '../services/i18n';
 
 export type PlanId = 'plan_4w' | 'plan_8w';
 
 export interface PlanOffer {
   id: PlanId;
   weeks: number;
-  price: number; // KRW, VAT 포함
+  price: number; // 한국어: KRW(VAT 포함), 영어: USD
+  currency: 'KRW' | 'USD';
   title: string;
   orderName: string; // 결제창에 보이는 상품명
   badge?: string;
 }
 
-export const PLAN_OFFERS: PlanOffer[] = [
-  { id: 'plan_8w', weeks: 8, price: 19900, title: '8주 플랜', orderName: '심핏 8주 맨몸 홈트 플랜', badge: '추천' },
-  { id: 'plan_4w', weeks: 4, price: 12900, title: '4주 플랜', orderName: '심핏 4주 맨몸 홈트 플랜' },
-];
+// 영어판 가격은 Polar 상품(supabase/functions/polar-checkout)과 같아야 한다
+export const PLAN_OFFERS: PlanOffer[] = isEn
+  ? [
+      { id: 'plan_8w', weeks: 8, price: 14.99, currency: 'USD', title: '8-Week Plan', orderName: 'Simfit 8-Week Bodyweight Home Workout Plan', badge: 'Best value' },
+      { id: 'plan_4w', weeks: 4, price: 9.99, currency: 'USD', title: '4-Week Plan', orderName: 'Simfit 4-Week Bodyweight Home Workout Plan' },
+    ]
+  : [
+      { id: 'plan_8w', weeks: 8, price: 19900, currency: 'KRW', title: '8주 플랜', orderName: '심핏 8주 맨몸 홈트 플랜', badge: '추천' },
+      { id: 'plan_4w', weeks: 4, price: 12900, currency: 'KRW', title: '4주 플랜', orderName: '심핏 4주 맨몸 홈트 플랜' },
+    ];
 
 export const DEFAULT_PLAN: PlanId = 'plan_8w';
 
 export const getOffer = (id: PlanId) => PLAN_OFFERS.find((p) => p.id === id)!;
 
-export const formatWon = (n: number) => `${n.toLocaleString('ko-KR')}원`;
+/** 금액 표시: 한국어 19,900원 / 영어 $14.99 */
+export const formatWon = (n: number) => (isEn ? `$${n.toFixed(2)}` : `${n.toLocaleString('ko-KR')}원`);
 
-/** 하루 가격 (원 단위 반올림) */
-export const perDay = (o: PlanOffer) => Math.round(o.price / (o.weeks * 7));
+/** 하루 가격 (원 단위 반올림, 달러는 센트 단위 반올림) */
+export const perDay = (o: PlanOffer) => (isEn ? Math.round((o.price / (o.weeks * 7)) * 100) / 100 : Math.round(o.price / (o.weeks * 7)));
 
 // ───────────────────────── 광고 ↔ 랜딩 메시지 일치 ─────────────────────────
 // 광고 URL의 ?v= 값에 따라 퀴즈 첫 화면 헤드라인을 광고와 같은 메시지로 맞춘다.
@@ -34,12 +43,12 @@ export const perDay = (o: PlanOffer) => Math.round(o.price / (o.weeks * 7));
 export interface LandingVariant { emoji: string; title: string; sub: string }
 
 export const LANDING_VARIANTS: Record<string, LandingVariant> = {
-  default: { emoji: '🏠💪', title: '8주 맨몸 홈트 플랜', sub: '기구 없이, 집에서, 하루 20분.\n1분 퀴즈로 내 몸에 맞는 플랜을 받아보세요.' },
-  pushup: { emoji: '💪', title: '푸시업 0개여도\n시작할 수 있어요', sub: '지금 몇 개 하는지 알려주세요.\n그 수준에서 시작하는 8주 맨몸 코스를 짜드려요.' },
-  monday: { emoji: '📅', title: '월요일부터,\n헬스장 말고 거실에서', sub: '기구 0개, 하루 20분.\n1분 퀴즈로 이번 주 월요일 루틴을 받아보세요.' },
-  norenew: { emoji: '🔒', title: '자동결제 없는\n8주 홈트 플랜', sub: '한 번 결제하고 8주 동안. 해지할 필요가 없어요.\n1분 퀴즈로 내 플랜부터 확인하세요.' },
-  back: { emoji: '🔙', title: '기구 없이\n등·어깨 운동', sub: '문틀·의자·수건이면 충분해요.\n등·어깨를 포함한 8주 맨몸 코스를 받아보세요.' },
-  routine: { emoji: '⏱️', title: '거실 20분,\n따라 하면 끝', sub: '동작마다 3D 시연을 보며 따라 하는 8주 맨몸 코스.\n1분 퀴즈로 내 수준의 루틴을 받아보세요.' },
+  default: { emoji: '🏠💪', title: tr('8주 맨몸 홈트 플랜', '8-Week Bodyweight Home Workout Plan'), sub: tr('기구 없이, 집에서, 하루 20분.\n1분 퀴즈로 내 몸에 맞는 플랜을 받아보세요.', 'No equipment. At home. 20 minutes a day.\nTake the 1-minute quiz to get a plan built for your body.') },
+  pushup: { emoji: '💪', title: tr('푸시업 0개여도\n시작할 수 있어요', 'Can\'t do a single push-up?\nYou can still start'), sub: tr('지금 몇 개 하는지 알려주세요.\n그 수준에서 시작하는 8주 맨몸 코스를 짜드려요.', 'Tell us how many you can do now.\nWe\'ll build an 8-week bodyweight course that starts right there.') },
+  monday: { emoji: '📅', title: tr('월요일부터,\n헬스장 말고 거실에서', 'Starting Monday,\nskip the gym. Use your living room'), sub: tr('기구 0개, 하루 20분.\n1분 퀴즈로 이번 주 월요일 루틴을 받아보세요.', 'Zero equipment, 20 minutes a day.\nTake the 1-minute quiz to get this Monday\'s routine.') },
+  norenew: { emoji: '🔒', title: tr('자동결제 없는\n8주 홈트 플랜', '8-week home workout plan.\nNo auto-renewal'), sub: tr('한 번 결제하고 8주 동안. 해지할 필요가 없어요.\n1분 퀴즈로 내 플랜부터 확인하세요.', 'Pay once, train for 8 weeks. Nothing to cancel.\nTake the 1-minute quiz to see your plan first.') },
+  back: { emoji: '🔙', title: tr('기구 없이\n등·어깨 운동', 'Back & shoulder workouts\nwith no equipment'), sub: tr('문틀·의자·수건이면 충분해요.\n등·어깨를 포함한 8주 맨몸 코스를 받아보세요.', 'A doorframe, a chair and a towel are all you need.\nGet an 8-week bodyweight course that covers your back and shoulders.') },
+  routine: { emoji: '⏱️', title: tr('거실 20분,\n따라 하면 끝', '20 minutes in your living room.\nJust follow along'), sub: tr('동작마다 3D 시연을 보며 따라 하는 8주 맨몸 코스.\n1분 퀴즈로 내 수준의 루틴을 받아보세요.', 'An 8-week bodyweight course with a 3D demo for every move.\nTake the 1-minute quiz to get a routine at your level.') },
 };
 
 export const landingVariant = (v?: string | null): LandingVariant =>
@@ -63,101 +72,102 @@ export type QuizStep =
 
 export const QUIZ_STEPS: QuizStep[] = [
   {
-    kind: 'single', id: 'gender', title: '성별을 알려주세요',
-    subtitle: '운동 강도와 칼로리 계산에 사용돼요',
+    kind: 'single', id: 'gender', title: tr('성별을 알려주세요', 'What\'s your gender?'),
+    subtitle: tr('운동 강도와 칼로리 계산에 사용돼요', 'We use this for workout intensity and calorie estimates'),
     options: [
-      { value: 'female', label: '여성', emoji: '🙋‍♀️' },
-      { value: 'male', label: '남성', emoji: '🙋‍♂️' },
+      { value: 'female', label: tr('여성', 'Female'), emoji: '🙋‍♀️' },
+      { value: 'male', label: tr('남성', 'Male'), emoji: '🙋‍♂️' },
     ],
   },
   {
-    kind: 'single', id: 'ageRange', title: '나이대를 골라주세요',
+    kind: 'single', id: 'ageRange', title: tr('나이대를 골라주세요', 'What\'s your age range?'),
     options: [
-      { value: '18-29', label: '18–29세' },
-      { value: '30-39', label: '30–39세' },
-      { value: '40-49', label: '40–49세' },
-      { value: '50+', label: '50세 이상' },
+      { value: '18-29', label: tr('18–29세', '18–29') },
+      { value: '30-39', label: tr('30–39세', '30–39') },
+      { value: '40-49', label: tr('40–49세', '40–49') },
+      { value: '50+', label: tr('50세 이상', '50+') },
     ],
   },
   {
-    kind: 'single', id: 'goal', title: '8주 동안 가장 이루고 싶은 건?',
+    kind: 'single', id: 'goal', title: tr('8주 동안 가장 이루고 싶은 건?', 'What do you want most from the next 8 weeks?'),
     options: [
-      { value: 'lose', label: '체중 감량', emoji: '🔥', desc: '군살을 빼고 가벼운 몸' },
-      { value: 'gain', label: '탄탄한 근육', emoji: '💪', desc: '맨몸으로 라인 만들기' },
-      { value: 'maintain', label: '체력·건강', emoji: '💚', desc: '덜 지치고 덜 아픈 몸' },
+      { value: 'lose', label: tr('체중 감량', 'Lose weight'), emoji: '🔥', desc: tr('군살을 빼고 가벼운 몸', 'Burn fat and feel lighter') },
+      { value: 'gain', label: tr('탄탄한 근육', 'Build lean muscle'), emoji: '💪', desc: tr('맨몸으로 라인 만들기', 'Get toned with bodyweight moves') },
+      { value: 'maintain', label: tr('체력·건강', 'Fitness & health'), emoji: '💚', desc: tr('덜 지치고 덜 아픈 몸', 'More energy, fewer aches') },
     ],
   },
   {
-    kind: 'single', id: 'bodyType', title: '지금 내 체형에 가장 가까운 건?',
+    kind: 'single', id: 'bodyType', title: tr('지금 내 체형에 가장 가까운 건?', 'Which is closest to your body type now?'),
     options: [
-      { value: 'slim', label: '마른 편', emoji: '🧍' },
-      { value: 'average', label: '보통', emoji: '🙂' },
-      { value: 'chubby', label: '살짝 통통', emoji: '🫠' },
-      { value: 'heavy', label: '체중 관리가 필요', emoji: '⚖️' },
+      { value: 'slim', label: tr('마른 편', 'Slim'), emoji: '🧍' },
+      { value: 'average', label: tr('보통', 'Average'), emoji: '🙂' },
+      { value: 'chubby', label: tr('살짝 통통', 'A little extra'), emoji: '🫠' },
+      { value: 'heavy', label: tr('체중 관리가 필요', 'Need to manage my weight'), emoji: '⚖️' },
     ],
   },
   {
-    kind: 'multi', id: 'focus', title: '집중하고 싶은 부위를 골라주세요',
-    subtitle: '여러 개 선택할 수 있어요', min: 1,
+    kind: 'multi', id: 'focus', title: tr('집중하고 싶은 부위를 골라주세요', 'Which areas do you want to focus on?'),
+    subtitle: tr('여러 개 선택할 수 있어요', 'Pick as many as you like'), min: 1,
     options: [
-      { value: 'back_shoulder', label: '등·어깨 라인', emoji: '🔙' },
-      { value: 'belly', label: '뱃살·코어', emoji: '🎯' },
-      { value: 'arms', label: '팔뚝', emoji: '💪' },
-      { value: 'legs', label: '하체·엉덩이', emoji: '🦵' },
-      { value: 'chest', label: '가슴', emoji: '🫁' },
+      { value: 'back_shoulder', label: tr('등·어깨 라인', 'Back & shoulders'), emoji: '🔙' },
+      { value: 'belly', label: tr('뱃살·코어', 'Belly & core'), emoji: '🎯' },
+      { value: 'arms', label: tr('팔뚝', 'Arms'), emoji: '💪' },
+      { value: 'legs', label: tr('하체·엉덩이', 'Legs & glutes'), emoji: '🦵' },
+      { value: 'chest', label: tr('가슴', 'Chest'), emoji: '🫁' },
     ],
   },
   {
     kind: 'info', id: 'info_back', emoji: '🔙',
-    title: '등·어깨도 맨몸으로 충분히 단련돼요',
-    body: '기구가 없어도 엎드려 Y-T-W 레이즈, 문틀 로우, 파이크 푸시업처럼 체중과 집에 있는 문틀·의자만으로 등과 어깨를 자극할 수 있어요. 심핏 플랜은 부위별로 맨몸 동작을 골라 넣어요.',
+    title: tr('등·어깨도 맨몸으로 충분히 단련돼요', 'You can train your back and shoulders with just your body'),
+    body: tr('기구가 없어도 엎드려 Y-T-W 레이즈, 문틀 로우, 파이크 푸시업처럼 체중과 집에 있는 문틀·의자만으로 등과 어깨를 자극할 수 있어요. 심핏 플랜은 부위별로 맨몸 동작을 골라 넣어요.', 'No equipment needed. Moves like prone Y-T-W raises, doorframe rows and pike push-ups work your back and shoulders using your body weight and a doorframe or chair at home. Your Simfit plan picks bodyweight moves for each area.'),
   },
   {
-    kind: 'single', id: 'experience', title: '운동 경험은 어느 정도인가요?',
+    kind: 'single', id: 'experience', title: tr('운동 경험은 어느 정도인가요?', 'How much workout experience do you have?'),
     options: [
-      { value: 'none', label: '거의 처음이에요', emoji: '🌱' },
-      { value: 'some', label: '가끔 해요', emoji: '🌿' },
-      { value: 'regular', label: '꾸준히 하고 있어요', emoji: '🌳' },
+      { value: 'none', label: tr('거의 처음이에요', 'I\'m just getting started'), emoji: '🌱' },
+      { value: 'some', label: tr('가끔 해요', 'I work out now and then'), emoji: '🌿' },
+      { value: 'regular', label: tr('꾸준히 하고 있어요', 'I train regularly'), emoji: '🌳' },
     ],
   },
   {
-    kind: 'single', id: 'pushups', title: '푸시업을 한 번에 몇 개 할 수 있나요?',
-    subtitle: '무릎 대고 하는 것도 괜찮아요',
+    kind: 'single', id: 'pushups', title: tr('푸시업을 한 번에 몇 개 할 수 있나요?', 'How many push-ups can you do in a row?'),
+    subtitle: tr('무릎 대고 하는 것도 괜찮아요', 'Knee push-ups count too'),
     options: [
-      { value: '0', label: '아직 못 해요' },
-      { value: '1-5', label: '1–5개' },
-      { value: '6-15', label: '6–15개' },
-      { value: '16+', label: '16개 이상' },
+      { value: '0', label: tr('아직 못 해요', 'None yet') },
+      { value: '1-5', label: tr('1–5개', '1–5') },
+      { value: '6-15', label: tr('6–15개', '6–15') },
+      { value: '16+', label: tr('16개 이상', '16+') },
     ],
   },
   {
-    kind: 'single', id: 'duration', title: '하루에 운동할 수 있는 시간은?',
+    kind: 'single', id: 'duration', title: tr('하루에 운동할 수 있는 시간은?', 'How much time can you work out each day?'),
     options: [
-      { value: '15', label: '15분 이하', emoji: '⏱️' },
-      { value: '20', label: '20분 정도', emoji: '⏱️' },
-      { value: '30', label: '30분 정도', emoji: '⏱️' },
-      { value: '45', label: '45분 이상', emoji: '⏱️' },
+      { value: '15', label: tr('15분 이하', '15 min or less'), emoji: '⏱️' },
+      { value: '20', label: tr('20분 정도', 'About 20 min'), emoji: '⏱️' },
+      { value: '30', label: tr('30분 정도', 'About 30 min'), emoji: '⏱️' },
+      { value: '45', label: tr('45분 이상', '45 min or more'), emoji: '⏱️' },
     ],
   },
   {
-    kind: 'single', id: 'frequency', title: '일주일에 며칠 운동할까요?',
-    subtitle: '처음이라면 주 3회를 추천해요',
+    kind: 'single', id: 'frequency', title: tr('일주일에 며칠 운동할까요?', 'How many days a week?'),
+    subtitle: tr('처음이라면 주 3회를 추천해요', 'If you\'re new, we recommend 3 days a week'),
     options: [
-      { value: '2', label: '주 2회' },
-      { value: '3', label: '주 3회', desc: '추천' },
-      { value: '4', label: '주 4회' },
-      { value: '5', label: '주 5회' },
+      { value: '2', label: tr('주 2회', '2 days') },
+      { value: '3', label: tr('주 3회', '3 days'), desc: tr('추천', 'Recommended') },
+      { value: '4', label: tr('주 4회', '4 days') },
+      { value: '5', label: tr('주 5회', '5 days') },
     ],
   },
   {
     kind: 'info', id: 'info_habit', emoji: '📅',
-    title: '8주는 습관이 되는 시간이에요',
-    body: '처음 몇 주는 동작을 익히고, 이후 반복 횟수와 난이도를 조금씩 올려요. 매 운동마다 음성 코칭이 세트와 휴식을 안내해서 혼자서도 이어갈 수 있어요.',
+    title: tr('8주는 습관이 되는 시간이에요', '8 weeks is long enough to build a habit'),
+    body: tr('처음 몇 주는 동작을 익히고, 이후 반복 횟수와 난이도를 조금씩 올려요. 매 운동마다 음성 코칭이 세트와 휴식을 안내해서 혼자서도 이어갈 수 있어요.', 'In the first weeks you learn the moves, then reps and difficulty go up little by little. Voice coaching guides every set and rest, so you can keep going on your own.'),
   },
-  { kind: 'number', id: 'height', title: '키를 알려주세요', unit: 'cm', min: 120, max: 220, placeholder: '165' },
-  { kind: 'number', id: 'weight', title: '현재 몸무게는?', unit: 'kg', min: 30, max: 200, placeholder: '60' },
-  { kind: 'number', id: 'targetWeight', title: '목표 몸무게는?', subtitle: '건강한 범위 안에서 정해보세요', unit: 'kg', min: 30, max: 200, placeholder: '55' },
-  { kind: 'text', id: 'name', title: '뭐라고 불러드릴까요?', subtitle: '플랜에 표시돼요 (선택)', placeholder: '닉네임', optional: true },
+  // 영어는 인치·파운드로 입력받고 profileFromAnswers 에서 cm·kg 로 바꾼다
+  { kind: 'number', id: 'height', title: tr('키를 알려주세요', 'How tall are you?'), subtitle: tr(undefined, 'In inches. 5 ft 6 in = 66 in'), unit: tr('cm', 'in'), min: tr(120, 48), max: tr(220, 87), placeholder: tr('165', '66') },
+  { kind: 'number', id: 'weight', title: tr('현재 몸무게는?', 'What\'s your current weight?'), unit: tr('kg', 'lb'), min: tr(30, 66), max: tr(200, 440), placeholder: tr('60', '150') },
+  { kind: 'number', id: 'targetWeight', title: tr('목표 몸무게는?', 'What\'s your goal weight?'), subtitle: tr('건강한 범위 안에서 정해보세요', 'Pick something in a healthy range'), unit: tr('kg', 'lb'), min: tr(30, 66), max: tr(200, 440), placeholder: tr('55', '140') },
+  { kind: 'text', id: 'name', title: tr('뭐라고 불러드릴까요?', 'What should we call you?'), subtitle: tr('플랜에 표시돼요 (선택)', 'Shown on your plan (optional)'), placeholder: tr('닉네임', 'Nickname'), optional: true },
 ];
 
 // ───────────────────────── 답변 → 프로필 ─────────────────────────
@@ -179,15 +189,19 @@ export function experienceFromAnswers(a: Record<string, any>): UserProfile['expe
   return 'beginner';
 }
 
+/** 퀴즈에 입력한 키·몸무게를 cm·kg 로 (영어는 in·lb 로 입력받음). 소수 첫째 자리 반올림 */
+export const answerCm = (v: any): number => (Number(v) ? Math.round(Number(v) * (isEn ? 2.54 : 1) * 10) / 10 : 0);
+export const answerKg = (v: any): number => (Number(v) ? Math.round(Number(v) * (isEn ? 0.45359237 : 1) * 10) / 10 : 0);
+
 export function profileFromAnswers(a: Record<string, any>, weeks: number): UserProfile {
-  const weight = Number(a.weight) || 60;
+  const weight = answerKg(a.weight) || 60;
   return {
     name: (a.name || '').trim(),
     gender: a.gender === 'male' ? 'male' : 'female',
     age: AGE_MID[a.ageRange] ?? 30,
-    height: Number(a.height) || 165,
+    height: answerCm(a.height) || 165,
     weight,
-    targetWeight: Number(a.targetWeight) || weight,
+    targetWeight: answerKg(a.targetWeight) || weight,
     goal: a.goal === 'lose' || a.goal === 'gain' ? a.goal : 'maintain',
     experience: experienceFromAnswers(a),
     workoutDays: FREQ_TO_DAYS[a.frequency] ?? [1, 3, 5],
@@ -204,10 +218,10 @@ export function bmi(heightCm: number, weightKg: number): number {
 }
 
 export function bmiLabel(v: number): string {
-  if (v < 18.5) return '저체중';
-  if (v < 23) return '정상';
-  if (v < 25) return '과체중';
-  return '비만';
+  if (v < 18.5) return tr('저체중', 'Underweight');
+  if (v < 23) return tr('정상', 'Normal');
+  if (v < 25) return tr('과체중', 'Overweight');
+  return tr('비만', 'Obese');
 }
 
 /**
@@ -240,8 +254,8 @@ export const BUSINESS_INFO = {
 
 // ⚠️ 초안 — 운영 정책 확정 후 수정할 것
 export const REFUND_POLICY = [
-  '이 상품은 1회 결제 상품이며 자동으로 갱신·재결제되지 않습니다.',
-  '결제일로부터 7일 이내이고 플랜 운동을 한 번도 시작하지 않았다면 전액 환불해 드립니다.',
-  '운동을 시작한 뒤에는 남은 이용 기간에 비례해 환불해 드립니다.',
-  '환불은 고객센터로 요청해 주세요. 결제 수단으로 영업일 기준 3–7일 내 취소됩니다.',
+  tr('이 상품은 1회 결제 상품이며 자동으로 갱신·재결제되지 않습니다.', 'This is a one-time purchase. It never renews or charges you again.'),
+  tr('결제일로부터 7일 이내이고 플랜 운동을 한 번도 시작하지 않았다면 전액 환불해 드립니다.', 'Full refund within 7 days of purchase if you haven\'t started any plan workout.'),
+  tr('운동을 시작한 뒤에는 남은 이용 기간에 비례해 환불해 드립니다.', 'After you\'ve started, we refund in proportion to the time left on your plan.'),
+  tr('환불은 고객센터로 요청해 주세요. 결제 수단으로 영업일 기준 3–7일 내 취소됩니다.', 'Request a refund through customer support. It goes back to your payment method within 3–7 business days.'),
 ];
