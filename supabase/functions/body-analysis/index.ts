@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
 3. 6개월 후 예상 변화
 4. 맞춤 운동 조언 1가지
 
-친근하고 동기부여가 되는 톤으로 작성해주세요. 한국어로 답변하세요.`;
+친근하고 동기부여가 되는 톤으로 작성해주세요. ${body?.lang === 'en' ? 'Answer in English (within 400 characters). Use lb for weight.' : '한국어로 답변하세요.'}`;
 
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
