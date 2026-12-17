@@ -1,0 +1,50 @@
+{
+  "_comment": "영어 광고 내레이션 대본. [시작초, 읽을 문장, 장면 끝초]. 장면 시각은 vo.json(한국어)·ad.html 과 같다. 숫자는 TTS가 바로 읽도록 영어 단어로.",
+  "pushup": [
+    [0.2, "How many push-ups can you do?", 3.0],
+    [3.2, "Zero? Start on a chair.", 5.6],
+    [5.8, "Every week, reps and difficulty go up a little.", 9.2],
+    [9.4, "By week five, diamond push-ups.", 12.6],
+    [12.8, "Take the one-minute quiz for your plan.", 15.0]
+  ],
+  "monday": [
+    [0.2, "Monday? Skip the gym.", 2.8],
+    [3.0, "No equipment. Just twenty minutes a day.", 6.2],
+    [6.4, "An eight-week course that gets harder each week.", 9.6],
+    [9.8, "After eight weeks, compare yourself to week one.", 12.6],
+    [12.8, "Start this Monday.", 15.0]
+  ],
+  "norenew": [
+    [0.2, "Forgot to cancel your fitness app again?", 3.2],
+    [3.4, "Simfit charges you just once.", 6.2],
+    [6.4, "Eight weeks for twenty-seven cents a day. No auto-renewal.", 10.2],
+    [10.4, "No cancel button to hunt for.", 12.6],
+    [12.8, "Start with the one-minute quiz.", 15.0]
+  ],
+  "back": [
+    [0.2, "Back workouts with no equipment?", 2.8],
+    [3.0, "Squeeze your back,", 4.6],
+    [4.6, "pull from a doorframe,", 6.2],
+    [6.2, "draw big circles,", 7.8],
+    [7.8, "and press up.", 9.4],
+    [9.6, "A custom course for your back and shoulders.", 12.6],
+    [12.8, "Take the one-minute quiz for your plan.", 15.0]
+  ],
+  "routine": [
+    [0.2, "Today's twenty-minute routine.", 2.3],
+    [2.5, "Squats.", 4.1],
+    [4.2, "Push-ups.", 5.8],
+    [5.9, "Glute bridges.", 7.5],
+    [7.6, "Supermans.", 9.2],
+    [9.3, "Plank.", 10.9],
+    [11.0, "The dead bug.", 12.6],
+    [12.8, "Your eight-week plan in one minute.", 15.0]
+  ],
+  "demo": [
+    [0.2, "Pick your goal and focus areas,", 2.3],
+    [2.5, "check your current fitness,", 6.8],
+    [7.0, "and get an eight-week plan made for you.", 10.8],
+    [11.0, "Pay just once.", 13.0],
+    [13.1, "Start with the one-minute quiz.", 15.0]
+  ]
+}

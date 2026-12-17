@@ -50,4 +50,5 @@ tools/exercise-demos/out/
 
 # 광고 내레이션 생성물·배경음악 (공개 저장소에 음원 단독 배포 금지, marketing/ads/src/audio/README.md)
 marketing/ads/src/audio/vo/
+marketing/ads/src/audio/vo_en/
 marketing/ads/src/audio/bgm.mp3

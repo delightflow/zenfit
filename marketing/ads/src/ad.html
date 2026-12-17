@@ -6,7 +6,8 @@
 <!--
   심핏 8주 맨몸 홈트 플랜 — 광고 소재 템플릿
   사용: ad.html?c=<컨셉>&m=<video|static>&w=1080&h=1920
-    c: pushup | monday | norenew | back | demo
+    c: pushup | monday | norenew | back | routine | demo
+    lang: ko (기본) | en — 영어 문구, screens/en/ 앱 화면
     m: video (기본, 타임라인 애니메이션) | static (피드용 한 장)
   렌더: node render.js  (프레임별 스크린샷 → ffmpeg)
   모든 애니메이션은 CSS animation 이고, window.seek(초) 로 결정적으로 이동한다.
@@ -128,6 +129,9 @@ body { font-family: P, sans-serif; color: #fff; word-break: keep-all; }
 const q = new URLSearchParams(location.search);
 const C = q.get('c') || 'pushup';
 const MODE = q.get('m') || 'video';
+const EN = q.get('lang') === 'en';
+const T = (ko, en) => (EN ? en : ko);
+if (EN) document.documentElement.lang = 'en';
 const W = +(q.get('w') || 1080), H = +(q.get('h') || 1920);
 const stage = document.getElementById('stage');
 stage.style.setProperty('--W', W + 'px');
@@ -136,7 +140,7 @@ if (MODE === 'static') stage.classList.add('static');
 
 // a(시작초, 퇴장초) → style 문자열
 const a = (d, o) => `style="--d:${d}s;${o != null ? `--o:${o}s` : ''}"`;
-const shot = (n) => `screens/${n}.png`;
+const shot = (n) => `screens/${EN ? 'en/' : ''}${n}.png`;
 const phone = (img, cls = '') => `<div class="phone ${cls}"><img src="${shot(img)}"></div>`;
 
 const DURATION = 15;
@@ -147,13 +151,13 @@ const REAL = q.get('real') === '1' ? ['pushup', 'squat', 'glute_bridge', 'superm
 const clip = (id, name, sub, d, o, cls = 'a pop') =>
   `<div class="clipbox ${cls}" ${a(d, o)}><video class="clip" src="${REAL.includes(id) ? 'real/' : DEMO}${id}.mp4" data-start="${d}" muted playsinline preload="auto"></video><span class="clipname">${name}${sub ? `<small>${sub}</small>` : ''}</span></div>`;
 
-const endcard = (d, line = '8주 맨몸 홈트 플랜') => `
+const endcard = (d, line = T('8주 맨몸 홈트 플랜', '8-week bodyweight home plan')) => `
   <div class="scene endcard">
-    <div class="a pop logo" ${a(d)}>심핏</div>
+    <div class="a pop logo" ${a(d)}>${T('심핏', 'SIMFIT')}</div>
     <div class="a h2" ${a(d + .15)}>${line}</div>
-    <div class="a p" ${a(d + .3)}>기구 없이 · 집에서 · 하루 20분</div>
-    <div class="cta" ${a(d + .55)}>1분 퀴즈로 내 플랜 받기 →</div>
-    <div class="a fine" ${a(d + .7)}>1회 결제 · 자동 갱신 없음</div>
+    <div class="a p" ${a(d + .3)}>${T('기구 없이 · 집에서 · 하루 20분', 'No equipment · At home · 20 min a day')}</div>
+    <div class="cta" ${a(d + .55)}>${T('1분 퀴즈로 내 플랜 받기 →', 'Take the 1-min quiz →')}</div>
+    <div class="a fine" ${a(d + .7)}>${T('1회 결제 · 자동 갱신 없음', 'Pay once · No auto-renewal')}</div>
   </div>`;
 
 const CONCEPTS = {
@@ -162,37 +166,37 @@ const CONCEPTS = {
     video: `
       <div class="scene">
         <div class="a pop emoji" ${a(0, 3.0)}>💪</div>
-        <div class="a h1" ${a(.15, 3.0)}>푸시업,<br>몇 개 하세요?</div>
+        <div class="a h1" ${a(.15, 3.0)}>${T('푸시업,<br>몇 개 하세요?', 'How many<br>push-ups<br>can you do?')}</div>
         <div class="chips">
-          <div class="chip hl" style="--d:1.0s;--t:2.3s;--o:3.0s">0개</div>
-          <div class="chip a" ${a(1.15, 3.0)}>1–5개</div>
-          <div class="chip a" ${a(1.3, 3.0)}>6–15개</div>
-          <div class="chip a" ${a(1.45, 3.0)}>16개+</div>
+          <div class="chip hl" style="--d:1.0s;--t:2.3s;--o:3.0s">${T('0개', '0')}</div>
+          <div class="chip a" ${a(1.15, 3.0)}>${T('1–5개', '1–5')}</div>
+          <div class="chip a" ${a(1.3, 3.0)}>${T('6–15개', '6–15')}</div>
+          <div class="chip a" ${a(1.45, 3.0)}>${T('16개+', '16+')}</div>
         </div>
       </div>
       <div class="scene">
-        <div class="a h2" ${a(3.2, 5.6)}><span class="mint">0개</span>여도 괜찮아요</div>
-        ${clip('incline_pushup', '1주차', '의자 짚고 인클라인 푸시업', 3.4, 5.6)}
-        <div class="a p" ${a(3.8, 5.6)}>지금 수준에서 시작해서<br>주마다 한 단계씩 올라가요</div>
+        <div class="a h2" ${a(3.2, 5.6)}>${T('<span class="mint">0개</span>여도 괜찮아요', '<span class="mint">Zero?</span> That\'s fine')}</div>
+        ${clip('incline_pushup', T('1주차', 'Week 1'), T('의자 짚고 인클라인 푸시업', 'Incline push-up on a chair'), 3.4, 5.6)}
+        <div class="a p" ${a(3.8, 5.6)}>${T('지금 수준에서 시작해서<br>주마다 한 단계씩 올라가요', 'Start where you are.<br>Level up one step each week')}</div>
       </div>
       <div class="scene">
-        <div class="a kicker" ${a(5.8, 9.2)}>심핏 8주 맨몸 코스 · 상체 예시</div>
+        <div class="a kicker" ${a(5.8, 9.2)}>${T('심핏 8주 맨몸 코스 · 상체 예시', 'SIMFIT 8-WEEK COURSE · UPPER BODY')}</div>
         <div class="ladder">
-          ${[['1주', '인클라인<br>푸시업', 30], ['3주', '와이드<br>푸시업', 50], ['5주', '다이아몬드<br>푸시업', 72], ['7주', '디클라인<br>푸시업', 100]]
+          ${T([['1주', '인클라인<br>푸시업', 30], ['3주', '와이드<br>푸시업', 50], ['5주', '다이아몬드<br>푸시업', 72], ['7주', '디클라인<br>푸시업', 100]], [['Wk 1', 'Incline<br>push-up', 30], ['Wk 3', 'Wide<br>push-up', 50], ['Wk 5', 'Diamond<br>push-up', 72], ['Wk 7', 'Decline<br>push-up', 100]])
             .map(([w, n, h], i) => `<div class="step"><div class="a wk" ${a(6.0 + i * .45, 9.2)}>${w}</div><div class="bar grow" style="height:${h}%;--d:${6.0 + i * .45}s;--o:9.2s"></div><div class="a nm" ${a(6.1 + i * .45, 9.2)}>${n}</div></div>`).join('')}
         </div>
-        <div class="a p" ${a(7.9, 9.2)}>반복·세트·동작 난이도를<br>주차마다 조금씩</div>
+        <div class="a p" ${a(7.9, 9.2)}>${T('반복·세트·동작 난이도를<br>주차마다 조금씩', 'Reps, sets and difficulty<br>go up a little each week')}</div>
       </div>
       <div class="scene">
-        <div class="a h2" ${a(9.4, 12.6)}>5주차엔 여기까지</div>
-        ${clip('diamond_pushup', '5주차', '다이아몬드 푸시업', 9.5, 12.6)}
-        <div class="a p" ${a(9.9, 12.6)}>기구 없이, 내 체중만으로</div>
+        <div class="a h2" ${a(9.4, 12.6)}>${T('5주차엔 여기까지', 'By week 5')}</div>
+        ${clip('diamond_pushup', T('5주차', 'Week 5'), T('다이아몬드 푸시업', 'Diamond push-up'), 9.5, 12.6)}
+        <div class="a p" ${a(9.9, 12.6)}>${T('기구 없이, 내 체중만으로', 'No equipment. Just your body weight')}</div>
       </div>
       ${endcard(12.8)}`,
     poster: `
-      <div class="kicker">심핏 8주 맨몸 코스</div>
-      <div class="h2">푸시업 <span class="mint">0개</span>여도<br>시작할 수 있어요</div>
-      <div class="row"><span class="pill">내 수준에서 시작</span><span class="pill">주차마다 한 단계씩</span></div>
+      <div class="kicker">${T('심핏 8주 맨몸 코스', 'SIMFIT 8-WEEK BODYWEIGHT COURSE')}</div>
+      <div class="h2">${T('푸시업 <span class="mint">0개</span>여도<br>시작할 수 있어요', 'Can\'t do <span class="mint">a single</span><br>push-up? Start here')}</div>
+      <div class="row"><span class="pill">${T('내 수준에서 시작', 'Start at your level')}</span><span class="pill">${T('주차마다 한 단계씩', 'One step up each week')}</span></div>
       <div class="grow1">${phone('04-pushup')}</div>`,
   },
 
@@ -201,36 +205,36 @@ const CONCEPTS = {
     video: `
       <div class="scene">
         <div class="a pop emoji" ${a(0, 2.8)}>🛋️</div>
-        <div class="a h1" ${a(.15, 2.8)}>월요일부터</div>
-        <div class="a h1" ${a(.6, 2.8)}><span class="strike" style="--s:1.3s">헬스장</span></div>
-        <div class="a pop h1 mint" ${a(1.7, 2.8)}>거실에서</div>
+        <div class="a h1" ${a(.15, 2.8)}>${T('월요일부터', 'Starting Monday')}</div>
+        <div class="a h1" ${a(.6, 2.8)}><span class="strike" style="--s:1.3s">${T('헬스장', 'the gym')}</span></div>
+        <div class="a pop h1 mint" ${a(1.7, 2.8)}>${T('거실에서', 'your living room')}</div>
       </div>
       <div class="scene">
-        <div class="a h2" ${a(3.0, 6.2)}>필요한 건 이것뿐</div>
+        <div class="a h2" ${a(3.0, 6.2)}>${T('필요한 건 이것뿐', 'All you need')}</div>
         <div class="tiles">
-          <div class="tile a pop" ${a(3.4, 6.2)}><b>0개</b><span>기구</span></div>
-          <div class="tile a pop" ${a(3.7, 6.2)}><b>20분</b><span>하루</span></div>
-          <div class="tile a pop" ${a(4.0, 6.2)}><b>주 3회</b><span>추천</span></div>
+          <div class="tile a pop" ${a(3.4, 6.2)}><b>0</b><span>${T('기구', 'equipment')}</span></div>
+          <div class="tile a pop" ${a(3.7, 6.2)}><b>${T('20분', '20 min')}</b><span>${T('하루', 'a day')}</span></div>
+          <div class="tile a pop" ${a(4.0, 6.2)}><b>${T('주 3회', '3x')}</b><span>${T('추천', 'a week')}</span></div>
         </div>
-        <div class="a p" ${a(4.6, 6.2)}>매트 한 장, 의자, 문틀이면 충분해요</div>
+        <div class="a p" ${a(4.6, 6.2)}>${T('매트 한 장, 의자, 문틀이면 충분해요', 'A mat, a chair and a doorframe. That\'s it')}</div>
       </div>
       <div class="scene">
-        <div class="a cap" ${a(6.4, 9.6)}>주차마다 조금씩 어려워져요</div>
+        <div class="a cap" ${a(6.4, 9.6)}>${T('주차마다 조금씩 어려워져요', 'A little harder every week')}</div>
         <div class="a pop" ${a(6.5, 9.6)}>${phone('09-workout')}</div>
       </div>
       <div class="scene">
-        <div class="a h2" ${a(9.8, 12.6)}>8주 맨몸 코스</div>
+        <div class="a h2" ${a(9.8, 12.6)}>${T('8주 맨몸 코스', '8-week bodyweight course')}</div>
         <div class="weekbar a" ${a(9.9, 12.6)}>
           <div class="track"><i class="fillbar" style="--d:10s"></i></div>
-          <div class="lbls"><span>1주 적응</span><span>3주 기본기</span><span>5주 강화</span><span>7주 피크</span><span>8주 재측정</span></div>
+          <div class="lbls">${T('<span>1주 적응</span><span>3주 기본기</span><span>5주 강화</span><span>7주 피크</span><span>8주 재측정</span>', '<span>Wk1 Adapt</span><span>Wk3 Basics</span><span>Wk5 Build</span><span>Wk7 Peak</span><span>Wk8 Retest</span>')}</div>
         </div>
-        <div class="a h3" ${a(10.2, 12.6)}>8주 뒤, 1주차와 비교해 보세요</div>
+        <div class="a h3" ${a(10.2, 12.6)}>${T('8주 뒤, 1주차와 비교해 보세요', 'In 8 weeks, compare yourself to week 1')}</div>
       </div>
-      ${endcard(12.8, '이번 주 월요일, 거실에서')}`,
+      ${endcard(12.8, T('이번 주 월요일, 거실에서', 'This Monday, in your living room'))}`,
     poster: `
-      <div class="kicker">심핏 8주 맨몸 홈트 플랜</div>
-      <div class="h2">월요일부터,<br><span class="mut" style="text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:10px">헬스장</span> <span class="mint">거실</span>에서</div>
-      <div class="row"><span class="pill">기구 0개</span><span class="pill">하루 20분</span><span class="pill">자동 갱신 없음</span></div>
+      <div class="kicker">${T('심핏 8주 맨몸 홈트 플랜', 'SIMFIT 8-WEEK HOME WORKOUT PLAN')}</div>
+      <div class="h2">${T('월요일부터,<br><span class="mut" style="text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:10px">헬스장</span> <span class="mint">거실</span>에서', 'Starting Monday:<br><span class="mut" style="text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:10px">gym</span> <span class="mint">living room</span>')}</div>
+      <div class="row"><span class="pill">${T('기구 0개', 'No equipment')}</span><span class="pill">${T('하루 20분', '20 min a day')}</span><span class="pill">${T('자동 갱신 없음', 'No auto-renewal')}</span></div>
       <div class="grow1">${phone('09-workout')}</div>`,
   },
 
@@ -238,29 +242,29 @@ const CONCEPTS = {
   norenew: {
     video: `
       <div class="scene">
-        <div class="notif a left" ${a(0, 3.2)}><div class="ic">💳</div><div><b>정기결제 완료</b><span>구독이 자동으로 갱신되었습니다</span></div></div>
-        <div class="a h2" ${a(.5, 3.2)}>운동 앱 구독,<br>또 잊고<br>결제됐나요?</div>
+        <div class="notif a left" ${a(0, 3.2)}><div class="ic">💳</div><div><b>${T('정기결제 완료', 'Payment received')}</b><span>${T('구독이 자동으로 갱신되었습니다', 'Your subscription has auto-renewed')}</span></div></div>
+        <div class="a h2" ${a(.5, 3.2)}>${T('운동 앱 구독,<br>또 잊고<br>결제됐나요?', 'Forgot to cancel<br>your fitness app<br>again?')}</div>
       </div>
       <div class="scene">
         <div class="a pop emoji" ${a(3.4, 6.2)}>🔒</div>
-        <div class="a h1" ${a(3.55, 6.2)}>심핏은<br><span class="mint">한 번만</span><br>결제해요</div>
-        <div class="a p" ${a(4.2, 6.2)}>기간이 끝나도 자동으로 결제되지 않아요</div>
+        <div class="a h1" ${a(3.55, 6.2)}>${T('심핏은<br><span class="mint">한 번만</span><br>결제해요', 'Simfit:<br>you pay<br><span class="mint">just once</span>')}</div>
+        <div class="a p" ${a(4.2, 6.2)}>${T('기간이 끝나도 자동으로 결제되지 않아요', 'No automatic charges when your plan ends')}</div>
       </div>
       <div class="scene">
-        <div class="price a pop" ${a(6.4, 10.2)}><div class="t">8주 플랜<span class="badge">추천</span></div><div class="s">1회 결제 · 자동 갱신 없음</div><div class="v">19,900원</div></div>
-        <div class="price alt a" ${a(6.8, 10.2)}><div class="t">4주 플랜</div><div class="s">1회 결제 · 자동 갱신 없음</div><div class="v">12,900원</div></div>
-        <div class="a h2" ${a(7.6, 10.2)}>8주 플랜 = 하루 <span class="mint">355원</span></div>
-        <div class="a p" ${a(8.1, 10.2)}>해지 버튼 찾을 일이 없어요</div>
+        <div class="price a pop" ${a(6.4, 10.2)}><div class="t">${T('8주 플랜', '8-week plan')}<span class="badge">${T('추천', 'BEST')}</span></div><div class="s">${T('1회 결제 · 자동 갱신 없음', 'Pay once · No auto-renewal')}</div><div class="v">${T('19,900원', '$14.99')}</div></div>
+        <div class="price alt a" ${a(6.8, 10.2)}><div class="t">${T('4주 플랜', '4-week plan')}</div><div class="s">${T('1회 결제 · 자동 갱신 없음', 'Pay once · No auto-renewal')}</div><div class="v">${T('12,900원', '$9.99')}</div></div>
+        <div class="a h2" ${a(7.6, 10.2)}>${T('8주 플랜 = 하루 <span class="mint">355원</span>', '8 weeks = <span class="mint">27¢</span> a day')}</div>
+        <div class="a p" ${a(8.1, 10.2)}>${T('해지 버튼 찾을 일이 없어요', 'No cancel button to hunt for')}</div>
       </div>
       <div class="scene">
-        <div class="a cap" ${a(10.4, 12.6)}>결제 화면 그대로</div>
+        <div class="a cap" ${a(10.4, 12.6)}>${T('결제 화면 그대로', 'The real checkout screen')}</div>
         <div class="a pop" ${a(10.5, 12.6)}>${phone('07-paywall')}</div>
       </div>
-      ${endcard(12.8, '자동결제 없는 8주 홈트')}`,
+      ${endcard(12.8, T('자동결제 없는 8주 홈트', '8-week home workouts, no auto-renewal'))}`,
     poster: `
-      <div class="kicker">심핏 8주 맨몸 홈트 플랜</div>
-      <div class="h2">구독 말고,<br><span class="mint">한 번만</span> 결제하세요</div>
-      <div class="row"><span class="pill">8주 19,900원</span><span class="pill">하루 355원</span><span class="pill">자동 갱신 없음</span></div>
+      <div class="kicker">${T('심핏 8주 맨몸 홈트 플랜', 'SIMFIT 8-WEEK HOME WORKOUT PLAN')}</div>
+      <div class="h2">${T('구독 말고,<br><span class="mint">한 번만</span> 결제하세요', 'Skip the subscription.<br>Pay <span class="mint">just once</span>')}</div>
+      <div class="row"><span class="pill">${T('8주 19,900원', '8 weeks $14.99')}</span><span class="pill">${T('하루 355원', '27¢ a day')}</span><span class="pill">${T('자동 갱신 없음', 'No auto-renewal')}</span></div>
       <div class="grow1">${phone('07-paywall')}</div>`,
   },
 
@@ -269,23 +273,23 @@ const CONCEPTS = {
     video: `
       <div class="scene">
         <div class="a pop emoji" ${a(0, 2.8)}>🔙</div>
-        <div class="a h1" ${a(.15, 2.8)}>기구 없이<br><span class="mint">등 운동</span><br>되나요?</div>
+        <div class="a h1" ${a(.15, 2.8)}>${T('기구 없이<br><span class="mint">등 운동</span><br>되나요?', '<span class="mint">Back workouts</span><br>with no<br>equipment?')}</div>
       </div>
-      ${[['prone_ytw', '엎드려 Y-T-W 레이즈', '날개뼈 모으기'], ['doorframe_row', '문틀 로우', '문틀 잡고 당기기'], ['reverse_snow_angel', '리버스 스노우 엔젤', '팔로 큰 원'], ['pike_pushup', '파이크 푸시업', '어깨로 밀기']]
+      ${T([['prone_ytw', '엎드려 Y-T-W 레이즈', '날개뼈 모으기'], ['doorframe_row', '문틀 로우', '문틀 잡고 당기기'], ['reverse_snow_angel', '리버스 스노우 엔젤', '팔로 큰 원'], ['pike_pushup', '파이크 푸시업', '어깨로 밀기']], [['prone_ytw', 'Prone Y-T-W raise', 'Squeeze shoulder blades'], ['doorframe_row', 'Doorframe row', 'Grip and pull'], ['reverse_snow_angel', 'Reverse snow angel', 'Big arm circles'], ['pike_pushup', 'Pike push-up', 'Press with shoulders']])
         .map(([id, n, d], i) => `<div class="scene">
-          <div class="a h2" ${a(3.0 + i * 1.6, 3.0 + (i + 1) * 1.6)}>${i === 0 ? '문틀·바닥이면 돼요' : `${i + 1}/4`}</div>
+          <div class="a h2" ${a(3.0 + i * 1.6, 3.0 + (i + 1) * 1.6)}>${i === 0 ? T('문틀·바닥이면 돼요', 'Just a doorframe and floor') : `${i + 1}/4`}</div>
           ${clip(id, n, d, 3.0 + i * 1.6, 3.0 + (i + 1) * 1.6)}
         </div>`).join('')}
       <div class="scene">
-        <div class="a cap" ${a(9.6, 12.6)}>등·어깨 포함 맞춤 코스</div>
+        <div class="a cap" ${a(9.6, 12.6)}>${T('등·어깨 포함 맞춤 코스', 'Custom course with back & shoulders')}</div>
         <div class="a pop" ${a(9.7, 12.6)}>${phone('03-info-back')}</div>
       </div>
-      ${endcard(12.8, '기구 없이 등·어깨까지')}`,
+      ${endcard(12.8, T('기구 없이 등·어깨까지', 'Back & shoulders, no equipment'))}`,
     poster: `
-      <div class="kicker">심핏 8주 맨몸 코스</div>
-      <div class="h2">기구 없이<br><span class="mint">등·어깨</span> 운동</div>
-      <div class="row"><span class="pill">Y-T-W 레이즈</span><span class="pill">문틀 로우</span><span class="pill">파이크 푸시업</span></div>
-      <div class="cliprow">${[['prone_ytw', 'Y-T-W 레이즈'], ['doorframe_row', '문틀 로우'], ['reverse_snow_angel', '스노우 엔젤'], ['pike_pushup', '파이크 푸시업']].map(([id, n]) => clip(id, n, '', 0, null, '')).join('')}</div>`,
+      <div class="kicker">${T('심핏 8주 맨몸 코스', 'SIMFIT 8-WEEK BODYWEIGHT COURSE')}</div>
+      <div class="h2">${T('기구 없이<br><span class="mint">등·어깨</span> 운동', '<span class="mint">Back & shoulder</span><br>workouts, no equipment')}</div>
+      <div class="row"><span class="pill">${T('Y-T-W 레이즈', 'Y-T-W raise')}</span><span class="pill">${T('문틀 로우', 'Doorframe row')}</span><span class="pill">${T('파이크 푸시업', 'Pike push-up')}</span></div>
+      <div class="cliprow">${T([['prone_ytw', 'Y-T-W 레이즈'], ['doorframe_row', '문틀 로우'], ['reverse_snow_angel', '스노우 엔젤'], ['pike_pushup', '파이크 푸시업']], [['prone_ytw', 'Y-T-W raise'], ['doorframe_row', 'Doorframe row'], ['reverse_snow_angel', 'Snow angel'], ['pike_pushup', 'Pike push-up']]).map(([id, n]) => clip(id, n, '', 0, null, '')).join('')}</div>`,
   },
 
   // ⑥ 오늘 루틴 미리보기 (3D 시연 몽타주) — BetterMe의 "운동 미리보기" 패턴
@@ -293,32 +297,32 @@ const CONCEPTS = {
     video: `
       <div class="scene">
         <div class="a pop emoji" ${a(0, 2.3)}>⏱️</div>
-        <div class="a h1" ${a(0.15, 2.3)}>거실 20분,<br><span class="mint">오늘 루틴</span></div>
-        <div class="a p" ${a(0.6, 2.3)}>기구 없이 따라 하는 6동작</div>
+        <div class="a h1" ${a(0.15, 2.3)}>${T('거실 20분,<br><span class="mint">오늘 루틴</span>', '20 min at home:<br><span class="mint">today\'s routine</span>')}</div>
+        <div class="a p" ${a(0.6, 2.3)}>${T('기구 없이 따라 하는 6동작', '6 moves, no equipment, just follow along')}</div>
       </div>
-      ${[['squat', '스쿼트', '3×12'], ['pushup', '푸시업', '3×10'], ['glute_bridge', '글루트 브릿지', '3×15'], ['superman', '슈퍼맨', '3×12'], ['plank', '플랭크', '30초×3'], ['dead_bug', '데드 버그', '3×10']]
+      ${T([['squat', '스쿼트', '3×12'], ['pushup', '푸시업', '3×10'], ['glute_bridge', '글루트 브릿지', '3×15'], ['superman', '슈퍼맨', '3×12'], ['plank', '플랭크', '30초×3'], ['dead_bug', '데드 버그', '3×10']], [['squat', 'Squat', '3×12'], ['pushup', 'Push-up', '3×10'], ['glute_bridge', 'Glute bridge', '3×15'], ['superman', 'Superman', '3×12'], ['plank', 'Plank', '30s×3'], ['dead_bug', 'Dead bug', '3×10']])
         .map(([id, n, r], i) => `<div class="scene">
           <div class="a kicker" ${a(2.4 + i * 1.7, 2.4 + (i + 1) * 1.7)}>${i + 1} / 6</div>
           ${clip(id, n, r, 2.4 + i * 1.7, 2.4 + (i + 1) * 1.7, 'a fade')}
         </div>`).join('')}
-      ${endcard(12.8, '내 수준에 맞춘 8주 코스')}`,
+      ${endcard(12.8, T('내 수준에 맞춘 8주 코스', '8-week course at your level'))}`,
     poster: `
-      <div class="kicker">심핏 8주 맨몸 코스</div>
-      <div class="h2">거실 20분,<br><span class="mint">따라 하면 끝</span></div>
+      <div class="kicker">${T('심핏 8주 맨몸 코스', 'SIMFIT 8-WEEK BODYWEIGHT COURSE')}</div>
+      <div class="h2">${T('거실 20분,<br><span class="mint">따라 하면 끝</span>', '20 min at home.<br><span class="mint">Just follow along</span>')}</div>
       <div class="cliprow">
-        ${[['squat', '스쿼트'], ['pushup', '푸시업'], ['glute_bridge', '글루트 브릿지'], ['plank', '플랭크']].map(([id, n]) => clip(id, n, '', 0, null, '')).join('')}
+        ${T([['squat', '스쿼트'], ['pushup', '푸시업'], ['glute_bridge', '글루트 브릿지'], ['plank', '플랭크']], [['squat', 'Squat'], ['pushup', 'Push-up'], ['glute_bridge', 'Glute bridge'], ['plank', 'Plank']]).map(([id, n]) => clip(id, n, '', 0, null, '')).join('')}
       </div>
-      <div class="row"><span class="pill">기구 0개</span><span class="pill">3D 동작 시연</span><span class="pill">1회 결제</span></div>`,
+      <div class="row"><span class="pill">${T('기구 0개', 'No equipment')}</span><span class="pill">${T('3D 동작 시연', '3D move demos')}</span><span class="pill">${T('1회 결제', 'Pay once')}</span></div>`,
   },
 
   // ⑤ 실제 앱 화면 데모 (퀴즈 → 결과 → 결제)
   demo: {
     video: `
       <div class="scene" style="justify-content:flex-start;gap:30px">
-        <div class="a h3" ${a(0, 2.3)}>1. 목표와 부위 고르기</div>
-        <div class="a h3" style="position:absolute;top:0;--d:2.4s;--o:6.8s">2. 지금 체력 체크</div>
-        <div class="a h3" style="position:absolute;top:0;--d:7.0s;--o:10.8s">3. 내 8주 플랜 완성</div>
-        <div class="a h3" style="position:absolute;top:0;--d:11.0s;--o:13.0s">4. 1회 결제로 시작</div>
+        <div class="a h3" ${a(0, 2.3)}>${T('1. 목표와 부위 고르기', '1. Pick your goal & focus')}</div>
+        <div class="a h3" style="position:absolute;top:0;--d:2.4s;--o:6.8s">${T('2. 지금 체력 체크', '2. Check your fitness')}</div>
+        <div class="a h3" style="position:absolute;top:0;--d:7.0s;--o:10.8s">${T('3. 내 8주 플랜 완성', '3. Get your 8-week plan')}</div>
+        <div class="a h3" style="position:absolute;top:0;--d:11.0s;--o:13.0s">${T('4. 1회 결제로 시작', '4. Pay once, start')}</div>
         <div style="position:relative;margin-top:80px">
           <div class="phone"><div class="scr">
             ${[['01-intro', 0, 1.2], ['02-focus', 1.1, 2.4], ['04-pushup', 2.3, 5.0], ['05-loading', 4.9, 7.0], ['06-result', 6.9, 11.0], ['07-paywall', 10.9, 13.0]]
@@ -328,9 +332,9 @@ const CONCEPTS = {
       </div>
       ${endcard(13.1)}`,
     poster: `
-      <div class="kicker">1분 퀴즈</div>
-      <div class="h2">내 체력에 맞춘<br><span class="mint">8주 맨몸 코스</span></div>
-      <div class="row"><span class="pill">기구 0개</span><span class="pill">하루 20분</span><span class="pill">1회 결제</span></div>
+      <div class="kicker">${T('1분 퀴즈', '1-MINUTE QUIZ')}</div>
+      <div class="h2">${T('내 체력에 맞춘<br><span class="mint">8주 맨몸 코스</span>', 'An <span class="mint">8-week bodyweight course</span><br>matched to your fitness')}</div>
+      <div class="row"><span class="pill">${T('기구 0개', 'No equipment')}</span><span class="pill">${T('하루 20분', '20 min a day')}</span><span class="pill">${T('1회 결제', 'Pay once')}</span></div>
       <div class="grow1">${phone('06-result')}</div>`,
   },
 };
@@ -339,7 +343,13 @@ const concept = CONCEPTS[C];
 stage.innerHTML = MODE === 'static'
   ? `<div class="poster">${concept.poster}</div>`
   : `<div class="safe">${concept.video}</div>`;
-stage.insertAdjacentHTML('beforeend', `<div class="aidisc"><span>${MODE === 'static' ? 'AI로 생성한 이미지가 포함되어 있습니다' : `AI로 생성한 ${[q.get('vo') === '1' && '음성', '음악', q.get('real') === '1' && '영상', '이미지'].filter(Boolean).join('·')}가 포함되어 있습니다`}</span></div>`);
+const aiParts = EN
+  ? [q.get('vo') === '1' && 'voice', 'music', q.get('real') === '1' && 'video', 'images'].filter(Boolean)
+  : [q.get('vo') === '1' && '음성', '음악', q.get('real') === '1' && '영상', '이미지'].filter(Boolean);
+const aiText = EN
+  ? (MODE === 'static' ? 'Contains AI-generated images' : `Contains AI-generated ${aiParts.length > 1 ? `${aiParts.slice(0, -1).join(', ')} and ${aiParts[aiParts.length - 1]}` : aiParts[0]}`)
+  : (MODE === 'static' ? 'AI로 생성한 이미지가 포함되어 있습니다' : `AI로 생성한 ${aiParts.join('·')}가 포함되어 있습니다`);
+stage.insertAdjacentHTML('beforeend', `<div class="aidisc"><span>${aiText}</span></div>`);
 
 // 결정적 시킹: 모든 CSS 애니메이션을 멈추고 currentTime 을 지정
 window.DURATION = DURATION;
