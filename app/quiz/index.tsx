@@ -100,7 +100,7 @@ function Intro({ onStart }: { onStart: () => void }) {
   const lv = landingVariant(urlV ?? getAttribution().v);
   return (
     <ScrollView contentContainerStyle={styles.introWrap}>
-      <Text style={styles.brand}>{tr('심핏', 'SIMFIT')}</Text>
+      <Text style={styles.brand}>{tr('심핏', 'ULTRABODY')}</Text>
       <Text style={styles.heroEmoji}>{lv.emoji}</Text>
       <Text style={styles.heroTitle}>{lv.title}</Text>
       <Text style={styles.heroSub}>{lv.sub}</Text>

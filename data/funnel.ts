@@ -19,8 +19,8 @@ export interface PlanOffer {
 // 영어판 가격은 Polar 상품(supabase/functions/polar-checkout)과 같아야 한다
 export const PLAN_OFFERS: PlanOffer[] = isEn
   ? [
-      { id: 'plan_8w', weeks: 8, price: 14.99, currency: 'USD', title: '8-Week Plan', orderName: 'Simfit 8-Week Bodyweight Home Workout Plan', badge: 'Best value' },
-      { id: 'plan_4w', weeks: 4, price: 9.99, currency: 'USD', title: '4-Week Plan', orderName: 'Simfit 4-Week Bodyweight Home Workout Plan' },
+      { id: 'plan_8w', weeks: 8, price: 14.99, currency: 'USD', title: '8-Week Plan', orderName: 'UltraBody 8-Week Bodyweight Home Workout Plan', badge: 'Best value' },
+      { id: 'plan_4w', weeks: 4, price: 9.99, currency: 'USD', title: '4-Week Plan', orderName: 'UltraBody 4-Week Bodyweight Home Workout Plan' },
     ]
   : [
       { id: 'plan_8w', weeks: 8, price: 19900, currency: 'KRW', title: '8주 플랜', orderName: '심핏 8주 맨몸 홈트 플랜', badge: '추천' },
@@ -119,7 +119,7 @@ export const QUIZ_STEPS: QuizStep[] = [
   {
     kind: 'info', id: 'info_back', emoji: '🔙',
     title: tr('등·어깨도 맨몸으로 충분히 단련돼요', 'You can train your back and shoulders with just your body'),
-    body: tr('기구가 없어도 엎드려 Y-T-W 레이즈, 문틀 로우, 파이크 푸시업처럼 체중과 집에 있는 문틀·의자만으로 등과 어깨를 자극할 수 있어요. 심핏 플랜은 부위별로 맨몸 동작을 골라 넣어요.', 'No equipment needed. Moves like prone Y-T-W raises, doorframe rows and pike push-ups work your back and shoulders using your body weight and a doorframe or chair at home. Your Simfit plan picks bodyweight moves for each area.'),
+    body: tr('기구가 없어도 엎드려 Y-T-W 레이즈, 문틀 로우, 파이크 푸시업처럼 체중과 집에 있는 문틀·의자만으로 등과 어깨를 자극할 수 있어요. 심핏 플랜은 부위별로 맨몸 동작을 골라 넣어요.', 'No equipment needed. Moves like prone Y-T-W raises, doorframe rows and pike push-ups work your back and shoulders using your body weight and a doorframe or chair at home. Your UltraBody plan picks bodyweight moves for each area.'),
   },
   {
     kind: 'single', id: 'experience', title: tr('운동 경험은 어느 정도인가요?', 'How much workout experience do you have?'),
