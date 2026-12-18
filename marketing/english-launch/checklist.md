@@ -12,9 +12,10 @@
 - [x] 타입 검사(`npx tsc --noEmit`) + 웹 빌드로 ko/en 화면 확인
 
 ## 2. 결제 (Polar)
-- [x] Polar 상품 생성 (patentwith 조직): 8주 `959e65d8-42d4-4f79-a835-b55c5e0c8bf3` $14.99, 4주 `df4c52ca-f10c-44ad-ac6b-ed8321257508` $9.99
+- [x] Polar 전용 조직 UltraBody(`polar.sh/dashboard/ultrabody`) + 상품: 8주 `c310c496-9f1c-4ae4-a873-02246c5f2abe` $14.99, 4주 `df087c63-ece3-45fb-9d18-d53cd979b16d` $9.99 (patentwith 조직의 옛 Simfit 상품 2개는 안 씀)
 - [x] Supabase 함수 `polar-checkout` (결제창 만들기 + 결제 확인)
-- [ ] 사장님 할 일: Polar 액세스 토큰 발급 → `supabase secrets set POLAR_ACCESS_TOKEN=…`, 함수 배포, 저장소 변수 `EXPO_PUBLIC_POLAR_CHECKOUT_URL`
+- [x] Polar 토큰 발급(권한 checkouts:read/write, 만료 2027-12-18) → 저장소 밖 `E:\RS31\secrets\polar-ultrabody.txt`. 시험 결제창 생성 201 확인
+- [ ] Supabase 프로젝트 정하기 → 시크릿 `POLAR_ACCESS_TOKEN`, 함수 `polar-checkout` 배포, `plan_orders` 테이블, 저장소 변수 `EXPO_PUBLIC_POLAR_CHECKOUT_URL`
 
 ## 3. 영어 광고
 - [x] 영어 앱 화면 캡처 → `marketing/ads/src/screens/en/`
@@ -22,8 +23,9 @@
 - [x] 영어 노래 (Flow Music, 가사 포함, 남성 보컬)
 - [x] 영어 내레이션 (Qwen3-TTS, 같은 목소리) + Whisper 검사
 - [x] 영어 광고 6편 렌더·확인·커밋 (노래만 6, 내레이션 6, 루틴 실사 1 → out/*_en.mp4)
+- [x] 영어 이름 UltraBody로 변경: 앱 문구, 화면 캡처, 노래(후렴 41.0초, BGM_START=40.9), 내레이션 norenew/01, 광고 13편 재렌더
 
 ## 4. 남은 일
-- [ ] 사장님: Polar 토큰 발급 + Supabase 배포 (위 2번)
-- [ ] 판매자 이름 patentwith 그대로 둘지 결정
+- [ ] Supabase 배포 (위 2번) — zenfit용 프로젝트가 아직 없음
+- [x] 판매자 이름: 전용 조직 UltraBody로 분리
 - [x] 하단 'AI 시뮬' 탭 제거 (사장님 요청)

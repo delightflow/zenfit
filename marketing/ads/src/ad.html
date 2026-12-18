@@ -153,7 +153,7 @@ const clip = (id, name, sub, d, o, cls = 'a pop') =>
 
 const endcard = (d, line = T('8주 맨몸 홈트 플랜', '8-week bodyweight home plan')) => `
   <div class="scene endcard">
-    <div class="a pop logo" ${a(d)}>${T('심핏', 'SIMFIT')}</div>
+    <div class="a pop logo" ${a(d)}>${T('심핏', 'ULTRABODY')}</div>
     <div class="a h2" ${a(d + .15)}>${line}</div>
     <div class="a p" ${a(d + .3)}>${T('기구 없이 · 집에서 · 하루 20분', 'No equipment · At home · 20 min a day')}</div>
     <div class="cta" ${a(d + .55)}>${T('1분 퀴즈로 내 플랜 받기 →', 'Take the 1-min quiz →')}</div>
@@ -180,7 +180,7 @@ const CONCEPTS = {
         <div class="a p" ${a(3.8, 5.6)}>${T('지금 수준에서 시작해서<br>주마다 한 단계씩 올라가요', 'Start where you are.<br>Level up one step each week')}</div>
       </div>
       <div class="scene">
-        <div class="a kicker" ${a(5.8, 9.2)}>${T('심핏 8주 맨몸 코스 · 상체 예시', 'SIMFIT 8-WEEK COURSE · UPPER BODY')}</div>
+        <div class="a kicker" ${a(5.8, 9.2)}>${T('심핏 8주 맨몸 코스 · 상체 예시', 'ULTRABODY 8-WEEK COURSE · UPPER BODY')}</div>
         <div class="ladder">
           ${T([['1주', '인클라인<br>푸시업', 30], ['3주', '와이드<br>푸시업', 50], ['5주', '다이아몬드<br>푸시업', 72], ['7주', '디클라인<br>푸시업', 100]], [['Wk 1', 'Incline<br>push-up', 30], ['Wk 3', 'Wide<br>push-up', 50], ['Wk 5', 'Diamond<br>push-up', 72], ['Wk 7', 'Decline<br>push-up', 100]])
             .map(([w, n, h], i) => `<div class="step"><div class="a wk" ${a(6.0 + i * .45, 9.2)}>${w}</div><div class="bar grow" style="height:${h}%;--d:${6.0 + i * .45}s;--o:9.2s"></div><div class="a nm" ${a(6.1 + i * .45, 9.2)}>${n}</div></div>`).join('')}
@@ -194,7 +194,7 @@ const CONCEPTS = {
       </div>
       ${endcard(12.8)}`,
     poster: `
-      <div class="kicker">${T('심핏 8주 맨몸 코스', 'SIMFIT 8-WEEK BODYWEIGHT COURSE')}</div>
+      <div class="kicker">${T('심핏 8주 맨몸 코스', 'ULTRABODY 8-WEEK BODYWEIGHT COURSE')}</div>
       <div class="h2">${T('푸시업 <span class="mint">0개</span>여도<br>시작할 수 있어요', 'Can\'t do <span class="mint">a single</span><br>push-up? Start here')}</div>
       <div class="row"><span class="pill">${T('내 수준에서 시작', 'Start at your level')}</span><span class="pill">${T('주차마다 한 단계씩', 'One step up each week')}</span></div>
       <div class="grow1">${phone('04-pushup')}</div>`,
@@ -232,7 +232,7 @@ const CONCEPTS = {
       </div>
       ${endcard(12.8, T('이번 주 월요일, 거실에서', 'This Monday, in your living room'))}`,
     poster: `
-      <div class="kicker">${T('심핏 8주 맨몸 홈트 플랜', 'SIMFIT 8-WEEK HOME WORKOUT PLAN')}</div>
+      <div class="kicker">${T('심핏 8주 맨몸 홈트 플랜', 'ULTRABODY 8-WEEK HOME WORKOUT PLAN')}</div>
       <div class="h2">${T('월요일부터,<br><span class="mut" style="text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:10px">헬스장</span> <span class="mint">거실</span>에서', 'Starting Monday:<br><span class="mut" style="text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:10px">gym</span> <span class="mint">living room</span>')}</div>
       <div class="row"><span class="pill">${T('기구 0개', 'No equipment')}</span><span class="pill">${T('하루 20분', '20 min a day')}</span><span class="pill">${T('자동 갱신 없음', 'No auto-renewal')}</span></div>
       <div class="grow1">${phone('09-workout')}</div>`,
@@ -247,7 +247,7 @@ const CONCEPTS = {
       </div>
       <div class="scene">
         <div class="a pop emoji" ${a(3.4, 6.2)}>🔒</div>
-        <div class="a h1" ${a(3.55, 6.2)}>${T('심핏은<br><span class="mint">한 번만</span><br>결제해요', 'Simfit:<br>you pay<br><span class="mint">just once</span>')}</div>
+        <div class="a h1" ${a(3.55, 6.2)}>${T('심핏은<br><span class="mint">한 번만</span><br>결제해요', 'UltraBody:<br>you pay<br><span class="mint">just once</span>')}</div>
         <div class="a p" ${a(4.2, 6.2)}>${T('기간이 끝나도 자동으로 결제되지 않아요', 'No automatic charges when your plan ends')}</div>
       </div>
       <div class="scene">
@@ -262,7 +262,7 @@ const CONCEPTS = {
       </div>
       ${endcard(12.8, T('자동결제 없는 8주 홈트', '8-week home workouts, no auto-renewal'))}`,
     poster: `
-      <div class="kicker">${T('심핏 8주 맨몸 홈트 플랜', 'SIMFIT 8-WEEK HOME WORKOUT PLAN')}</div>
+      <div class="kicker">${T('심핏 8주 맨몸 홈트 플랜', 'ULTRABODY 8-WEEK HOME WORKOUT PLAN')}</div>
       <div class="h2">${T('구독 말고,<br><span class="mint">한 번만</span> 결제하세요', 'Skip the subscription.<br>Pay <span class="mint">just once</span>')}</div>
       <div class="row"><span class="pill">${T('8주 19,900원', '8 weeks $14.99')}</span><span class="pill">${T('하루 355원', '27¢ a day')}</span><span class="pill">${T('자동 갱신 없음', 'No auto-renewal')}</span></div>
       <div class="grow1">${phone('07-paywall')}</div>`,
@@ -286,7 +286,7 @@ const CONCEPTS = {
       </div>
       ${endcard(12.8, T('기구 없이 등·어깨까지', 'Back & shoulders, no equipment'))}`,
     poster: `
-      <div class="kicker">${T('심핏 8주 맨몸 코스', 'SIMFIT 8-WEEK BODYWEIGHT COURSE')}</div>
+      <div class="kicker">${T('심핏 8주 맨몸 코스', 'ULTRABODY 8-WEEK BODYWEIGHT COURSE')}</div>
       <div class="h2">${T('기구 없이<br><span class="mint">등·어깨</span> 운동', '<span class="mint">Back & shoulder</span><br>workouts, no equipment')}</div>
       <div class="row"><span class="pill">${T('Y-T-W 레이즈', 'Y-T-W raise')}</span><span class="pill">${T('문틀 로우', 'Doorframe row')}</span><span class="pill">${T('파이크 푸시업', 'Pike push-up')}</span></div>
       <div class="cliprow">${T([['prone_ytw', 'Y-T-W 레이즈'], ['doorframe_row', '문틀 로우'], ['reverse_snow_angel', '스노우 엔젤'], ['pike_pushup', '파이크 푸시업']], [['prone_ytw', 'Y-T-W raise'], ['doorframe_row', 'Doorframe row'], ['reverse_snow_angel', 'Snow angel'], ['pike_pushup', 'Pike push-up']]).map(([id, n]) => clip(id, n, '', 0, null, '')).join('')}</div>`,
@@ -307,7 +307,7 @@ const CONCEPTS = {
         </div>`).join('')}
       ${endcard(12.8, T('내 수준에 맞춘 8주 코스', '8-week course at your level'))}`,
     poster: `
-      <div class="kicker">${T('심핏 8주 맨몸 코스', 'SIMFIT 8-WEEK BODYWEIGHT COURSE')}</div>
+      <div class="kicker">${T('심핏 8주 맨몸 코스', 'ULTRABODY 8-WEEK BODYWEIGHT COURSE')}</div>
       <div class="h2">${T('거실 20분,<br><span class="mint">따라 하면 끝</span>', '20 min at home.<br><span class="mint">Just follow along</span>')}</div>
       <div class="cliprow">
         ${T([['squat', '스쿼트'], ['pushup', '푸시업'], ['glute_bridge', '글루트 브릿지'], ['plank', '플랭크']], [['squat', 'Squat'], ['pushup', 'Push-up'], ['glute_bridge', 'Glute bridge'], ['plank', 'Plank']]).map(([id, n]) => clip(id, n, '', 0, null, '')).join('')}
