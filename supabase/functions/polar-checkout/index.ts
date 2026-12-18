@@ -13,10 +13,10 @@ import { insertRow } from '../_shared/db.ts';
 const POLAR_ACCESS_TOKEN = Deno.env.get('POLAR_ACCESS_TOKEN') ?? '';
 const POLAR_API = Deno.env.get('POLAR_API') ?? 'https://api.polar.sh';
 
-// Polar 상품 (patentwith 조직). data/funnel.ts 영어 PLAN_OFFERS 가격과 같아야 한다
+// Polar 상품 (ultrabody 조직). data/funnel.ts 영어 PLAN_OFFERS 가격과 같아야 한다
 const PRODUCTS: Record<string, { productId: string; weeks: number; cents: number }> = {
-  plan_8w: { productId: Deno.env.get('POLAR_PRODUCT_8W') ?? '959e65d8-42d4-4f79-a835-b55c5e0c8bf3', weeks: 8, cents: 1499 },
-  plan_4w: { productId: Deno.env.get('POLAR_PRODUCT_4W') ?? 'df4c52ca-f10c-44ad-ac6b-ed8321257508', weeks: 4, cents: 999 },
+  plan_8w: { productId: Deno.env.get('POLAR_PRODUCT_8W') ?? 'c310c496-9f1c-4ae4-a873-02246c5f2abe', weeks: 8, cents: 1499 },
+  plan_4w: { productId: Deno.env.get('POLAR_PRODUCT_4W') ?? 'df087c63-ece3-45fb-9d18-d53cd979b16d', weeks: 4, cents: 999 },
 };
 
 async function polar(path: string, init?: RequestInit) {
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     }
     const r = await polar('/v1/checkouts/', {
       method: 'POST',
-      body: JSON.stringify({ products: [product.productId], success_url: successUrl, metadata: { app: 'simfit', plan } }),
+      body: JSON.stringify({ products: [product.productId], success_url: successUrl, metadata: { app: 'ultrabody', plan } }),
     });
     if (!r.ok || !r.data?.url) {
       console.error('polar create failed', r.status, r.data?.detail ?? r.data?.error);
