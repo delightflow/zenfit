@@ -16,7 +16,7 @@ export interface PlanOffer {
   badge?: string;
 }
 
-// 영어판 가격은 Polar 상품(supabase/functions/polar-checkout)과 같아야 한다
+// 영어판 가격은 Polar 상품(UltraBody 조직, services/config.ts 의 POLAR_LINKS)과 같아야 한다
 export const PLAN_OFFERS: PlanOffer[] = isEn
   ? [
       { id: 'plan_8w', weeks: 8, price: 14.99, currency: 'USD', title: '8-Week Plan', orderName: 'UltraBody 8-Week Bodyweight Home Workout Plan', badge: 'Best value' },

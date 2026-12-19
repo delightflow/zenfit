@@ -460,7 +460,7 @@ function Paywall({
     const orderId = newOrderId(selected);
     try {
       setBusy(true);
-      if (mode === 'polar') await requestPolarCheckout(selected);
+      if (mode === 'polar') requestPolarCheckout(selected);
       else await requestPlanPayment(offer, orderId);
       // 리다이렉트 방식이면 여기까지 오지 않는다
     } catch (e: any) {

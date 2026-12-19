@@ -17,3 +17,7 @@
 - Polar는 patentwith 조직과 분리한 전용 조직 UltraBody(개인, USD, 1회 구매)에서 받는다. 토큰은 결제창 권한(checkouts:read/write)만, 저장소 밖 `E:\RS31\secrets\`에만 둔다. Supabase 시크릿으로 옮길 것.
 - UltraBody 노래: Flow Music "Level Up" 새 버전(1:29) → `E:\RS31\bgm\flow-ultrabody-en.mp3`, 후렴 41.0초 → BGM_START=40.9. 옛 것은 flow-level-up-en-simfit.mp3.
 - zenfit용 Supabase 프로젝트가 없음(계정에는 다른 사업 프로젝트 4개뿐). 어디에 배포할지는 사장님 결정.
+- 2026-12-19 결제는 서버·DB 없이 Polar 고정 결제 링크로 한다(사장님 결정). 서버가 필요했던 이유는 비밀 토큰을 숨기기 위해서였는데, 고정 링크는 토큰이 필요 없다. 대신 결제 완료를 앱이 확인하지 못해 주소만 알면 완료 화면이 열린다 — 로그인이 없는 시험 단계라 감수. 실제 결제 내역은 Polar 대시보드 기준.
+- 광고 컨셉 추적: 결제 링크에 utm_* 를 붙이고, utm_campaign 이 없으면 광고 링크의 ?v=<컨셉> 값을 넣는다.
+- 발급해 둔 Polar 토큰(E:\RS31\secrets)은 지금 방식에서는 쓰지 않는다. 서버 확인을 붙일 때 사용.
+- Polar UltraBody 조직은 아직 test mode. 정산 계좌 연결과 지원 이메일, 심사 제출이 남음(본인 인증은 완료 표시).

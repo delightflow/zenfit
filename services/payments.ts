@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
-import { TOSS_CLIENT_KEY, PAYMENT_CONFIRM_URL, POLAR_CHECKOUT_URL } from './config';
+import { TOSS_CLIENT_KEY, PAYMENT_CONFIRM_URL, POLAR_LINKS } from './config';
+import { getAttribution } from './funnelAnalytics';
 import { isEn, tr } from './i18n';
 import type { PlanId, PlanOffer } from '../data/funnel';
 
@@ -8,14 +9,14 @@ import type { PlanId, PlanOffer } from '../data/funnel';
 //
 // 모드
 //  - 'toss'      : 한국어 + 클라이언트 키 + 승인 서버 URL이 모두 설정됨 → 실제(또는 test_ck) 결제
-//  - 'polar'     : 영어 + polar-checkout 서버 URL 설정됨 → Polar 결제창으로 이동
-//  - 'fake_door' : 설정 없음 → 결제 의향만 측정하고 결제는 하지 않음
+//  - 'polar'     : 영어 → Polar 고정 결제 링크로 이동 (서버 없음)
+//  - 'fake_door' : 한국어 설정 없음 또는 앱(웹이 아님) → 결제 의향만 측정하고 결제는 하지 않음
 
 export type PaymentMode = 'toss' | 'polar' | 'fake_door';
 
 export const paymentMode = (): PaymentMode => {
   if (Platform.OS !== 'web') return 'fake_door';
-  if (isEn) return POLAR_CHECKOUT_URL ? 'polar' : 'fake_door';
+  if (isEn) return 'polar';
   return TOSS_CLIENT_KEY && PAYMENT_CONFIRM_URL ? 'toss' : 'fake_door';
 };
 
@@ -101,32 +102,16 @@ export async function confirmPlanPayment(paymentKey: string, orderId: string, am
 }
 
 // ───────────────────────── Polar (영어판, 달러) ─────────────────────────
-// 서버(polar-checkout)가 Polar 결제창을 만들고(토큰은 서버에만), 결제 후 /quiz/success?checkout_id=… 로 돌아온다.
+// 서버 없이 Polar 고정 결제 링크로 보낸다. 결제 후 /quiz/success?checkout_id=…&plan=… 로 돌아온다.
+// 서버 확인이 없어 주소만으로 완료 화면이 열릴 수 있다(결제 시험 단계라 감수). 실제 결제 내역은 Polar 대시보드 기준.
 
-async function polarCall(body: Record<string, unknown>): Promise<any> {
-  const res = await fetch(POLAR_CHECKOUT_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json?.message || `Checkout error (${res.status})`);
-  return json;
-}
-
-/** Polar 결제창으로 이동 */
-export async function requestPolarCheckout(plan: PlanId): Promise<void> {
-  const { url } = await polarCall({ action: 'create', plan, successUrl: `${window.location.origin + basePath()}/quiz/success?checkout_id={CHECKOUT_ID}` });
-  if (!url) throw new Error("Couldn't open checkout.");
-  window.location.href = url;
-}
-
-/** 결제 후 돌아왔을 때 서버에서 결제 완료 여부 확인 */
-export async function confirmPolarCheckout(checkoutId: string): Promise<ConfirmResult & { orderId?: string }> {
-  try {
-    const r = await polarCall({ action: 'confirm', checkoutId });
-    return { ok: true, plan: r.plan, approvedAt: r.approvedAt, orderId: r.orderId };
-  } catch (e: any) {
-    return { ok: false, message: e?.message || 'Network error' };
-  }
+/** Polar 결제창으로 이동. 광고 유입 정보(utm_*)를 붙여 Polar 쪽 주문에서도 어느 광고인지 보이게 한다 */
+export function requestPolarCheckout(plan: PlanId): void {
+  const attr = getAttribution();
+  const q = new URLSearchParams();
+  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => { if (attr[k]) q.set(k, attr[k]); });
+  // 광고 링크는 ?v=<컨셉> 만 붙이므로 캠페인 값이 없으면 컨셉을 넣는다
+  if (!q.has('utm_campaign') && attr.v) q.set('utm_campaign', attr.v);
+  const qs = q.toString();
+  window.location.href = POLAR_LINKS[plan] + (qs ? `?${qs}` : '');
 }

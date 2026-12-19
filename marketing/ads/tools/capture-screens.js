@@ -69,9 +69,16 @@ const NAME = t('지수', 'Jess');
   await click(t('내 플랜 시작하기', 'Start my plan'));
   await shot('07-paywall');
 
-  // 운동 화면: 결제 의향 측정(무료 시작) → 홈 → 운동
-  await p.getByText(t('8주 플랜 시작하기', 'Start 8-Week Plan'), { exact: false }).first().click();
-  await click(t('무료로 플랜 시작하기', 'Start my plan for free'));
+  // 운동 화면: 플랜 시작(한국어는 결제 의향 측정의 무료 시작) → 홈 → 운동
+  if (EN) {
+    // 영어판 결제 버튼은 Polar 결제창으로 나가므로, 결제 후 돌아오는 주소로 플랜을 열고 홈으로 간다
+    await p.goto(`${BASE}/quiz/success?checkout_id=capture&plan=plan_8w`, { waitUntil: 'networkidle', timeout: 180000 });
+    await p.waitForTimeout(1500);
+    await p.goto(`${BASE}/`, { waitUntil: 'networkidle', timeout: 180000 });
+  } else {
+    await p.getByText(t('8주 플랜 시작하기', 'Start 8-Week Plan'), { exact: false }).first().click();
+    await click(t('무료로 플랜 시작하기', 'Start my plan for free'));
+  }
   await p.waitForTimeout(2500);
   await shot('08-home');
   await p.goto(`${BASE}/workout`, { waitUntil: 'networkidle', timeout: 180000 });

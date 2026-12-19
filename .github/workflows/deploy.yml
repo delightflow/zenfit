@@ -30,7 +30,6 @@ jobs:
         # ⚠️ EXPO_PUBLIC_* 값은 공개 번들에 그대로 들어간다. 비밀 키를 여기에 넣지 말 것.
         #    (Gemini 키·토스 시크릿 키는 Supabase Edge Function 시크릿으로만 관리)
         env:
-          EXPO_PUBLIC_POLAR_CHECKOUT_URL: ${{ vars.EXPO_PUBLIC_POLAR_CHECKOUT_URL }}
           EXPO_PUBLIC_TOSS_CLIENT_KEY: ${{ vars.EXPO_PUBLIC_TOSS_CLIENT_KEY }}
           EXPO_PUBLIC_PAYMENT_CONFIRM_URL: ${{ vars.EXPO_PUBLIC_PAYMENT_CONFIRM_URL }}
           EXPO_PUBLIC_FUNNEL_EVENTS_URL: ${{ vars.EXPO_PUBLIC_FUNNEL_EVENTS_URL }}

@@ -13,9 +13,10 @@
 
 ## 2. 결제 (Polar)
 - [x] Polar 전용 조직 UltraBody(`polar.sh/dashboard/ultrabody`) + 상품: 8주 `c310c496-9f1c-4ae4-a873-02246c5f2abe` $14.99, 4주 `df087c63-ece3-45fb-9d18-d53cd979b16d` $9.99 (patentwith 조직의 옛 Simfit 상품 2개는 안 씀)
-- [x] Supabase 함수 `polar-checkout` (결제창 만들기 + 결제 확인)
+- [x] 서버 없이 Polar 고정 결제 링크로 결제 (2026-12-19 사장님 결정): 링크 ultrabody-8w / ultrabody-4w → `services/config.ts` 의 `POLAR_LINKS`. 웹에서 두 플랜 모두 Polar 결제창 이동과 복귀 화면 확인
+- [ ] Supabase 함수 `polar-checkout` 은 저장소에 남겨 둠(미사용). 결제 완료를 서버에서 확인하고 싶어지면 그때 배포
 - [x] Polar 토큰 발급(권한 checkouts:read/write, 만료 2027-12-18) → 저장소 밖 `E:\RS31\secrets\polar-ultrabody.txt`. 시험 결제창 생성 201 확인
-- [ ] Supabase 프로젝트 정하기 → 시크릿 `POLAR_ACCESS_TOKEN`, 함수 `polar-checkout` 배포, `plan_orders` 테이블, 저장소 변수 `EXPO_PUBLIC_POLAR_CHECKOUT_URL`
+- [ ] 사장님 할 일 (Polar Finance → Account): 정산 계좌 연결, 고객 지원 이메일 입력, Submit for review. 승인 전에는 결제창이 test mode 라 실제 결제 불가
 
 ## 3. 영어 광고
 - [x] 영어 앱 화면 캡처 → `marketing/ads/src/screens/en/`
@@ -26,6 +27,6 @@
 - [x] 영어 이름 UltraBody로 변경: 앱 문구, 화면 캡처, 노래(후렴 41.0초, BGM_START=40.9), 내레이션 norenew/01, 광고 13편 재렌더
 
 ## 4. 남은 일
-- [ ] Supabase 배포 (위 2번) — zenfit용 프로젝트가 아직 없음
+- [ ] Polar 계정 심사 통과 (위 2번) → 그 뒤 PR 병합해 배포
 - [x] 판매자 이름: 전용 조직 UltraBody로 분리
 - [x] 하단 'AI 시뮬' 탭 제거 (사장님 요청)

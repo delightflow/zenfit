@@ -6,15 +6,15 @@ import { Colors, Spacing, FontSize } from '../../constants/theme';
 import { quizStyles } from '../../components/quizStyles';
 import { useStore } from '../../store/useStore';
 import { getOffer, formatWon } from '../../data/funnel';
-import { confirmPlanPayment, confirmPolarCheckout, planFromOrderId } from '../../services/payments';
+import { confirmPlanPayment, planFromOrderId } from '../../services/payments';
 import { tr } from '../../services/i18n';
 import { activatePlan, formatDate } from '../../services/planActivation';
 import { track } from '../../services/funnelAnalytics';
 
 // 토스페이먼츠 successUrl: ?paymentKey=...&orderId=...&amount=...
-// Polar(영어판) success_url: ?checkout_id=...
+// Polar(영어판) 결제 링크 Success URL: ?checkout_id=...&plan=plan_8w|plan_4w
 export default function PaymentSuccess() {
-  const { paymentKey, orderId, amount, checkout_id: checkoutId } = useLocalSearchParams<{ paymentKey?: string; orderId?: string; amount?: string; checkout_id?: string }>();
+  const { paymentKey, orderId, amount, checkout_id: checkoutId, plan: polarPlan } = useLocalSearchParams<{ paymentKey?: string; orderId?: string; amount?: string; checkout_id?: string; plan?: string }>();
   const purchase = useStore((s) => s.purchase);
   const [state, setState] = useState<'confirming' | 'done' | 'error'>(
     purchase && (purchase.orderId === orderId || (!!checkoutId && purchase.paymentKey === checkoutId)) ? 'done' : 'confirming'
@@ -26,18 +26,16 @@ export default function PaymentSuccess() {
     if (state !== 'confirming' || started.current) return;
     started.current = true;
     if (checkoutId) {
-      // Polar: 결제창 id로 서버에서 결제 완료(succeeded)를 확인한다
-      confirmPolarCheckout(checkoutId).then((r) => {
-        if (r.ok && r.plan) {
-          activatePlan({ planId: r.plan, status: 'paid', orderId: r.orderId || `polar-${checkoutId}`, paymentKey: checkoutId, paidAt: r.approvedAt });
-          track('payment_success', { plan: r.plan, provider: 'polar' });
-          setState('done');
-        } else {
-          track('payment_confirm_fail', { provider: 'polar' });
-          setMessage(r.message || 'Payment could not be confirmed.');
-          setState('error');
-        }
-      });
+      // Polar: 서버 확인 없이 돌아온 주소의 플랜으로 연다 (결제 내역은 Polar 대시보드 기준)
+      if (polarPlan === 'plan_8w' || polarPlan === 'plan_4w') {
+        activatePlan({ planId: polarPlan, status: 'paid', orderId: `polar-${checkoutId}`, paymentKey: checkoutId, paidAt: new Date().toISOString() });
+        track('payment_success', { plan: polarPlan, provider: 'polar' });
+        setState('done');
+      } else {
+        track('payment_confirm_fail', { provider: 'polar' });
+        setMessage('Invalid payment details.');
+        setState('error');
+      }
       return;
     }
     const planId = orderId ? planFromOrderId(orderId) : null;
