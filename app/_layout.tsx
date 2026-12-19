@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, usePathname, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator, Platform } from 'react-native';
 import { Colors } from '../constants/theme';
 import { useStore } from '../store/useStore';
+import { hasActivePlan } from '../services/planActivation';
 
 let mobileAds: any = null;
 try {
@@ -19,6 +20,13 @@ export default function RootLayout() {
     mobileAds?.().initialize().catch(() => {});
     loadFromStorage().then(() => setReady(true));
   }, []);
+
+  // 웹은 유료 플랜 퍼널이라, 운동·온보딩 화면을 주소로 바로 열어도 구매가 없으면 퀴즈로 보낸다
+  const pathname = usePathname();
+  const purchase = useStore((s) => s.purchase);
+  useEffect(() => {
+    if (ready && Platform.OS === 'web' && /^\/(workout|onboarding)/.test(pathname) && !hasActivePlan(purchase)) router.replace('/quiz');
+  }, [ready, pathname, purchase]);
 
   if (!ready) {
     return (

@@ -33,6 +33,7 @@ jobs:
           EXPO_PUBLIC_TOSS_CLIENT_KEY: ${{ vars.EXPO_PUBLIC_TOSS_CLIENT_KEY }}
           EXPO_PUBLIC_PAYMENT_CONFIRM_URL: ${{ vars.EXPO_PUBLIC_PAYMENT_CONFIRM_URL }}
           EXPO_PUBLIC_FUNNEL_EVENTS_URL: ${{ vars.EXPO_PUBLIC_FUNNEL_EVENTS_URL }}
+          EXPO_PUBLIC_META_PIXEL_ID: ${{ vars.EXPO_PUBLIC_META_PIXEL_ID }}
         run: npx expo export --platform web
 
       - name: Fail if a Google API key leaked into the bundle
@@ -47,8 +48,8 @@ jobs:
       - name: Add .nojekyll
         run: touch dist/.nojekyll
 
-      - name: Copy privacy policy
-        run: cp privacy-policy.html dist/privacy-policy.html
+      - name: Copy legal pages (약관·환불, 개인정보처리방침)
+        run: cp privacy-policy.html terms.html dist/
 
       - uses: actions/upload-pages-artifact@v3
         with:

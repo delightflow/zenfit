@@ -15,5 +15,14 @@ export const POLAR_LINKS = {
   plan_4w: 'https://buy.polar.sh/polar_cl_j5iikeHyXMv1kJ5t9prwG0EJtBOM74Lvdri2l2cKMEJ',
 };
 
+/** 한국어 원화 결제(토스)가 설정돼 있는지. 없으면 한국어도 Polar(달러)로 결제한다 */
+export const TOSS_READY = !!TOSS_CLIENT_KEY && !!PAYMENT_CONFIRM_URL;
+
+/** 고객 문의·환불 요청 이메일 (약관·결제 화면에 표시) */
+export const SUPPORT_EMAIL = 'contact@patentwith.com';
+
+/** Meta(페이스북·인스타그램) 광고 픽셀 ID — 공개 값. 비어 있으면 픽셀을 불러오지 않는다 */
+export const META_PIXEL_ID = process.env.EXPO_PUBLIC_META_PIXEL_ID || '';
+
 /** 퍼널 이벤트 수집 URL (선택) */
 export const FUNNEL_EVENTS_URL = process.env.EXPO_PUBLIC_FUNNEL_EVENTS_URL || '';
