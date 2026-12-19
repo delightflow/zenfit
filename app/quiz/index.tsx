@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Modal, ActivityIndicator,
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Modal, ActivityIndicator, Image,
+  type ImageSourcePropType, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -10,8 +11,9 @@ import { useStore } from '../../store/useStore';
 import {
   QUIZ_STEPS, QuizStep, PLAN_OFFERS, DEFAULT_PLAN, PlanId, getOffer, formatWon, perDay,
   profileFromAnswers, experienceFromAnswers, bmi, bmiLabel, projectWeights,
-  BUSINESS_INFO, REFUND_POLICY, landingVariant, answerCm, answerKg,
+  BUSINESS_INFO, REFUND_POLICY, landingVariant, answerCm, answerKg, quizSection,
 } from '../../data/funnel';
+import { QUIZ_HERO, optionImage, infoImage } from '../../data/quizImages';
 import { isEn, tr, fmtKg } from '../../services/i18n';
 import { getAttribution } from '../../services/funnelAnalytics';
 import { generateSplitPlan, SPLIT_DEFS } from '../../data/exercises';
@@ -100,8 +102,8 @@ function Intro({ onStart }: { onStart: () => void }) {
   const lv = landingVariant(urlV ?? getAttribution().v);
   return (
     <ScrollView contentContainerStyle={styles.introWrap}>
-      <Text style={styles.brand}>{tr('심핏', 'ULTRABODY')}</Text>
-      <Text style={styles.heroEmoji}>{lv.emoji}</Text>
+      <Text style={styles.brand}>{tr('울트라바디', 'ULTRABODY')}</Text>
+      <Photo source={QUIZ_HERO} ratio={4 / 3} style={styles.heroImg} />
       <Text style={styles.heroTitle}>{lv.title}</Text>
       <Text style={styles.heroSub}>{lv.sub}</Text>
       <View style={styles.bullets}>
@@ -125,6 +127,15 @@ function Intro({ onStart }: { onStart: () => void }) {
   );
 }
 
+/** 가로 폭에 맞춰 비율을 지키는 사진. 웹에서 Image 의 aspectRatio 가 지켜지지 않아 padding 으로 높이를 잡는다 */
+function Photo({ source, ratio, style }: { source: ImageSourcePropType; ratio: number; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ width: '100%', paddingTop: `${100 / ratio}%`, overflow: 'hidden', backgroundColor: Colors.surface }, style]}>
+      <Image source={source} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" />
+    </View>
+  );
+}
+
 // ───────────────────────── Question ─────────────────────────
 
 function QuizQuestion({
@@ -141,6 +152,11 @@ function QuizQuestion({
     step.kind === 'number' || step.kind === 'text' ? String(answers[step.id] ?? '') : ''
   );
   const [picked, setPicked] = useState<string | null>(null);
+  // 사진이 있는 선택지는 사진 카드(한 줄에 2개)로, 없는 선택지는 기존 줄 모양으로 보여 준다
+  const gender = answers.gender as string | undefined;
+  const photoCards = step.kind === 'single' && step.options.every((o) => !!optionImage(step.id, o.value, gender));
+  const info = step.kind === 'info' ? { ...step, ...(step.by && step.variants?.[String(answers[step.by])]) } : null;
+  const infoImg = step.kind === 'info' ? infoImage(step.id, answers) : undefined;
   const advancing = useRef(false);
 
   const pickSingle = (v: string) => {
@@ -171,8 +187,11 @@ function QuizQuestion({
         <TouchableOpacity onPress={onBack} hitSlop={12}>
           <Text style={styles.backText}>←</Text>
         </TouchableOpacity>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={styles.sectionLabel}>{quizSection(step.id)}</Text>
+          <View style={[styles.progressTrack, { flex: 0 }]}>
+            <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+          </View>
         </View>
         <Text style={styles.progressText}>{idx + 1}/{QUIZ_STEPS.length}</Text>
       </View>
@@ -180,9 +199,10 @@ function QuizQuestion({
       <ScrollView contentContainerStyle={styles.qBody} keyboardShouldPersistTaps="handled">
         {step.kind === 'info' ? (
           <View style={styles.infoCard}>
-            <Text style={styles.infoEmoji}>{step.emoji}</Text>
-            <Text style={styles.qTitle}>{step.title}</Text>
-            <Text style={styles.infoBody}>{step.body}</Text>
+            {infoImg ? null : <Text style={styles.infoEmoji}>{info!.emoji}</Text>}
+            <Text style={styles.qTitle}>{info!.title}</Text>
+            <Text style={styles.infoBody}>{info!.body}</Text>
+            {infoImg ? <Photo source={infoImg} ratio={4 / 3} style={styles.infoImg} /> : null}
           </View>
         ) : (
           <>
@@ -191,7 +211,26 @@ function QuizQuestion({
           </>
         )}
 
-        {step.kind === 'single' && step.options.map((o) => {
+        {step.kind === 'single' && photoCards && (
+          <View style={styles.photoGrid}>
+            {step.options.map((o) => {
+              const active = picked === o.value || (!picked && answers[step.id] === o.value);
+              return (
+                <TouchableOpacity
+                  key={o.value}
+                  style={[styles.photoCard, active && styles.optionActive]}
+                  onPress={() => pickSingle(o.value)}
+                  accessibilityRole="button"
+                >
+                  <Photo source={optionImage(step.id, o.value, gender)!} ratio={3 / 4} />
+                  <Text style={[styles.photoCardLabel, active && { color: Colors.primary }]}>{o.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+
+        {step.kind === 'single' && !photoCards && step.options.map((o) => {
           const active = picked === o.value || (!picked && answers[step.id] === o.value);
           return (
             <TouchableOpacity
@@ -211,17 +250,19 @@ function QuizQuestion({
 
         {step.kind === 'multi' && step.options.map((o) => {
           const active = multi.includes(o.value);
+          const img = optionImage(step.id, o.value, gender);
           return (
             <TouchableOpacity
               key={o.value}
-              style={[styles.option, active && styles.optionActive]}
+              style={[styles.option, !!img && styles.optionWithImg, active && styles.optionActive]}
               onPress={() => setMulti(active ? multi.filter((x) => x !== o.value) : [...multi, o.value])}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: active }}
             >
-              {o.emoji ? <Text style={styles.optionEmoji}>{o.emoji}</Text> : null}
-              <Text style={[styles.optionLabel, { flex: 1 }, active && { color: Colors.primary }]}>{o.label}</Text>
               <Text style={styles.check}>{active ? '☑️' : '⬜'}</Text>
+              {o.emoji && !img ? <Text style={styles.optionEmoji}>{o.emoji}</Text> : null}
+              <Text style={[styles.optionLabel, { flex: 1 }, active && { color: Colors.primary }]}>{o.label}</Text>
+              {img ? <Image source={img} style={styles.optionImg} resizeMode="cover" /> : null}
             </TouchableOpacity>
           );
         })}
@@ -589,7 +630,6 @@ const styles = StyleSheet.create({
   ...quizStyles,
   introWrap: { padding: Spacing.lg, paddingTop: Spacing.xl, flexGrow: 1, justifyContent: 'center' },
   brand: { color: Colors.primary, fontSize: FontSize.md, fontWeight: '800', textAlign: 'center', letterSpacing: 2 },
-  heroEmoji: { fontSize: 56, textAlign: 'center', marginTop: Spacing.lg },
   heroTitle: { color: Colors.text, fontSize: 34, fontWeight: '900', textAlign: 'center', marginTop: Spacing.md },
   heroSub: { color: Colors.textSecondary, fontSize: FontSize.md, textAlign: 'center', marginTop: Spacing.sm, lineHeight: 24 },
   bullets: { marginVertical: Spacing.xl, gap: Spacing.sm },
@@ -613,6 +653,17 @@ const styles = StyleSheet.create({
   optionLabel: { color: Colors.text, fontSize: FontSize.md, fontWeight: '700' },
   optionDesc: { color: Colors.textMuted, fontSize: FontSize.xs, marginTop: 2 },
   check: { fontSize: 18 },
+  sectionLabel: { color: Colors.textSecondary, fontSize: FontSize.xs, fontWeight: '700', textAlign: 'center' },
+  heroImg: { marginTop: Spacing.md, borderRadius: BorderRadius.lg },
+  photoGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing.sm },
+  photoCard: {
+    width: '48.5%', backgroundColor: Colors.card, borderRadius: BorderRadius.lg, overflow: 'hidden',
+    borderWidth: 2, borderColor: Colors.cardBorder,
+  },
+  photoCardLabel: { color: Colors.text, fontSize: FontSize.md, fontWeight: '700', padding: Spacing.sm, textAlign: 'center' },
+  optionWithImg: { paddingVertical: 0, paddingRight: 0, overflow: 'hidden', minHeight: 72 },
+  optionImg: { width: 96, height: 72, backgroundColor: Colors.surface },
+  infoImg: { borderRadius: BorderRadius.lg },
   numberRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm, marginTop: Spacing.xl },
   numberInput: {
     color: Colors.text, fontSize: 44, fontWeight: '800', textAlign: 'center', minWidth: 140,

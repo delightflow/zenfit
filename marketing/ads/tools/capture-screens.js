@@ -37,6 +37,7 @@ const NAME = t('지수', 'Jess');
   await p.waitForTimeout(500);
   await click(t('체력·건강', 'Fitness & health'));
   await p.waitForTimeout(500);
+  await click(t('계속', 'Continue')); // 목표 응원 화면
   await click(t('보통', 'Average'));
   await p.waitForTimeout(500);
   await click(t('등·어깨 라인', 'Back & shoulders'));
@@ -50,6 +51,7 @@ const NAME = t('지수', 'Jess');
   await shot('04-pushup');
   await click(t('아직 못 해요', 'None yet'));
   await p.waitForTimeout(500);
+  await click(t('계속', 'Continue')); // 푸시업 응원 화면
   await click(t('20분 정도', 'About 20 min'));
   await p.waitForTimeout(500);
   await click(t('주 3회', '3 days'));

@@ -1,4 +1,4 @@
-// 심핏 8주 맨몸 홈트 플랜 — 웹 퀴즈 퍼널 정의
+// 울트라바디(UltraBody) 8주 맨몸 홈트 플랜 — 웹 퀴즈 퍼널 정의
 // 단건 결제(자동 갱신 없음). 금액은 서버(supabase/functions/payments-confirm)와 반드시 같아야 한다.
 
 import type { UserProfile } from '../store/useStore';
@@ -23,8 +23,8 @@ export const PLAN_OFFERS: PlanOffer[] = isEn
       { id: 'plan_4w', weeks: 4, price: 9.99, currency: 'USD', title: '4-Week Plan', orderName: 'UltraBody 4-Week Bodyweight Home Workout Plan' },
     ]
   : [
-      { id: 'plan_8w', weeks: 8, price: 19900, currency: 'KRW', title: '8주 플랜', orderName: '심핏 8주 맨몸 홈트 플랜', badge: '추천' },
-      { id: 'plan_4w', weeks: 4, price: 12900, currency: 'KRW', title: '4주 플랜', orderName: '심핏 4주 맨몸 홈트 플랜' },
+      { id: 'plan_8w', weeks: 8, price: 19900, currency: 'KRW', title: '8주 플랜', orderName: '울트라바디 8주 맨몸 홈트 플랜', badge: '추천' },
+      { id: 'plan_4w', weeks: 4, price: 12900, currency: 'KRW', title: '4주 플랜', orderName: '울트라바디 4주 맨몸 홈트 플랜' },
     ];
 
 export const DEFAULT_PLAN: PlanId = 'plan_8w';
@@ -68,7 +68,8 @@ export type QuizStep =
   | { kind: 'multi'; id: string; title: string; subtitle?: string; options: QuizOption[]; min?: number }
   | { kind: 'number'; id: string; title: string; subtitle?: string; unit: string; min: number; max: number; placeholder: string }
   | { kind: 'text'; id: string; title: string; subtitle?: string; placeholder: string; optional?: boolean }
-  | { kind: 'info'; id: string; emoji: string; title: string; body: string };
+  // by: 앞에서 고른 답(answers[by])에 따라 variants 의 제목·본문을 보여 준다 (답변에 대한 응원 화면)
+  | { kind: 'info'; id: string; emoji: string; title: string; body: string; by?: string; variants?: Record<string, { title: string; body: string }> };
 
 export const QUIZ_STEPS: QuizStep[] = [
   {
@@ -97,6 +98,16 @@ export const QUIZ_STEPS: QuizStep[] = [
     ],
   },
   {
+    kind: 'info', id: 'info_goal', emoji: '🎯', by: 'goal',
+    title: tr('목표에 맞춰 플랜을 짜드릴게요', 'We\'ll build your plan around that goal'),
+    body: tr('답변을 바탕으로 동작과 난이도를 정해요.', 'Your answers decide which moves you get and how hard they are.'),
+    variants: {
+      lose: { title: tr('집에서도 충분히 뺄 수 있어요', 'You can slim down right at home'), body: tr('기구 없이도 전신을 쓰는 동작을 이어 하면 심박수가 올라가요. 플랜은 근력 동작과 유산소 동작을 내 수준에 맞게 섞어요.', 'Full-body moves done back to back raise your heart rate with no equipment. Your plan mixes strength and cardio moves at your level.') },
+      gain: { title: tr('맨몸으로도 근육은 만들어져요', 'You can build muscle with just your body'), body: tr('매주 조금씩 어려운 동작으로 바꿔서 근육에 새로운 자극을 줘요. 덤벨이 없어도 돼요.', 'Each week the moves get a little harder, so your muscles keep being challenged. No dumbbells needed.') },
+      maintain: { title: tr('덜 지치고 덜 뻐근한 몸으로', 'More energy, fewer aches'), body: tr('하루 20분을 꾸준히 하면 체력이 붙고, 자세를 받쳐 주는 근육이 단단해져요.', 'A steady 20 minutes a day builds stamina and strengthens the muscles that support your posture.') },
+    },
+  },
+  {
     kind: 'single', id: 'bodyType', title: tr('지금 내 체형에 가장 가까운 건?', 'Which is closest to your body type now?'),
     options: [
       { value: 'slim', label: tr('마른 편', 'Slim'), emoji: '🧍' },
@@ -119,7 +130,7 @@ export const QUIZ_STEPS: QuizStep[] = [
   {
     kind: 'info', id: 'info_back', emoji: '🔙',
     title: tr('등·어깨도 맨몸으로 충분히 단련돼요', 'You can train your back and shoulders with just your body'),
-    body: tr('기구가 없어도 엎드려 Y-T-W 레이즈, 문틀 로우, 파이크 푸시업처럼 체중과 집에 있는 문틀·의자만으로 등과 어깨를 자극할 수 있어요. 심핏 플랜은 부위별로 맨몸 동작을 골라 넣어요.', 'No equipment needed. Moves like prone Y-T-W raises, doorframe rows and pike push-ups work your back and shoulders using your body weight and a doorframe or chair at home. Your UltraBody plan picks bodyweight moves for each area.'),
+    body: tr('기구가 없어도 엎드려 Y-T-W 레이즈, 문틀 로우, 파이크 푸시업처럼 체중과 집에 있는 문틀·의자만으로 등과 어깨를 자극할 수 있어요. 울트라바디 플랜은 부위별로 맨몸 동작을 골라 넣어요.', 'No equipment needed. Moves like prone Y-T-W raises, doorframe rows and pike push-ups work your back and shoulders using your body weight and a doorframe or chair at home. Your UltraBody plan picks bodyweight moves for each area.'),
   },
   {
     kind: 'single', id: 'experience', title: tr('운동 경험은 어느 정도인가요?', 'How much workout experience do you have?'),
@@ -138,6 +149,17 @@ export const QUIZ_STEPS: QuizStep[] = [
       { value: '6-15', label: tr('6–15개', '6–15') },
       { value: '16+', label: tr('16개 이상', '16+') },
     ],
+  },
+  {
+    kind: 'info', id: 'info_pushups', emoji: '💪', by: 'pushups',
+    title: tr('지금 수준에서 시작해요', 'We start right where you are'),
+    body: tr('푸시업 개수에 맞춰 첫 주 동작을 골라요.', 'Your first week is picked to match your push-up count.'),
+    variants: {
+      '0': { title: tr('0개여도 괜찮아요', 'Zero is a fine place to start'), body: tr('의자에 손을 짚는 푸시업과 무릎 푸시업부터 시작해서, 한 단계씩 바닥 푸시업으로 올라가요.', 'You start with hands-on-a-chair and knee push-ups, then work up to floor push-ups one step at a time.') },
+      '1-5': { title: tr('좋은 출발이에요', 'That\'s a solid start'), body: tr('쉬운 변형으로 횟수를 채우면서 자세를 잡고, 주마다 바닥 푸시업 횟수를 늘려가요.', 'Easier variations fill in your reps while you lock in form, and floor push-ups go up week by week.') },
+      '6-15': { title: tr('기본기가 있네요', 'You\'ve got the basics down'), body: tr('일반 푸시업을 기본으로 하고, 뒤로 갈수록 더 어려운 변형을 넣어요.', 'Standard push-ups are your base, with harder variations added as the weeks go on.') },
+      '16+': { title: tr('이미 탄탄해요', 'You\'re already strong'), body: tr('다이아몬드 푸시업, 파이크 푸시업처럼 난이도 높은 동작으로 시작해요.', 'You start with tougher moves like diamond and pike push-ups.') },
+    },
   },
   {
     kind: 'single', id: 'duration', title: tr('하루에 운동할 수 있는 시간은?', 'How much time can you work out each day?'),
@@ -169,6 +191,13 @@ export const QUIZ_STEPS: QuizStep[] = [
   { kind: 'number', id: 'targetWeight', title: tr('목표 몸무게는?', 'What\'s your goal weight?'), subtitle: tr('건강한 범위 안에서 정해보세요', 'Pick something in a healthy range'), unit: tr('kg', 'lb'), min: tr(30, 66), max: tr(200, 440), placeholder: tr('55', '140') },
   { kind: 'text', id: 'name', title: tr('뭐라고 불러드릴까요?', 'What should we call you?'), subtitle: tr('플랜에 표시돼요 (선택)', 'Shown on your plan (optional)'), placeholder: tr('닉네임', 'Nickname'), optional: true },
 ];
+
+/** 퀴즈 위쪽에 보이는 구간 이름 (내 프로필 → 운동 습관 → 내 몸) */
+export function quizSection(id: string): string {
+  if (['experience', 'pushups', 'info_pushups', 'duration', 'frequency', 'info_habit'].includes(id)) return tr('운동 습관', 'Activity');
+  if (['height', 'weight', 'targetWeight', 'name'].includes(id)) return tr('내 몸', 'My Body');
+  return tr('내 프로필', 'My Profile');
+}
 
 // ───────────────────────── 답변 → 프로필 ─────────────────────────
 
