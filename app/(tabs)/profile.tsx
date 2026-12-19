@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, FontSize, BorderRadius } from '../../constants/theme';
 import { useStore, UserProfile } from '../../store/useStore';
+import { tr, isEn, fmtKg, fmtCm } from '../../services/i18n';
 
 let Updates: any = null;
 try { Updates = require('expo-updates'); } catch (e) {}
@@ -17,43 +18,52 @@ export default function ProfileScreen() {
   const [editProfile, setEditProfile] = useState<UserProfile | null>(null);
   const [updateMsg, setUpdateMsg] = useState('');
   const [updateLoading, setUpdateLoading] = useState(false);
+  const [unitText, setUnitText] = useState({ height: '', weight: '', targetWeight: '' });
 
   const handleCheckUpdate = async () => {
-    if (!Updates) { setUpdateMsg('업데이트 모듈 없음'); return; }
+    if (!Updates) { setUpdateMsg(tr('업데이트 모듈 없음', 'Update module not available')); return; }
     if (Updates.isEnabled === false) {
-      setUpdateMsg('이 빌드는 OTA 업데이트를 지원하지 않습니다.\n앱을 재시작하면 자동 업데이트가 적용됩니다.');
+      setUpdateMsg(tr('이 빌드는 OTA 업데이트를 지원하지 않습니다.\n앱을 재시작하면 자동 업데이트가 적용됩니다.', 'This build doesn\'t support OTA updates.\nUpdates apply automatically when you restart the app.'));
       setTimeout(() => { setUpdateMsg(''); setUpdateLoading(false); }, 5000);
       return;
     }
     try {
       setUpdateLoading(true);
-      setUpdateMsg('확인 중...');
+      setUpdateMsg(tr('확인 중...', 'Checking...'));
       const check = await Updates.checkForUpdateAsync();
       if (check.isAvailable) {
-        setUpdateMsg('다운로드 중...');
+        setUpdateMsg(tr('다운로드 중...', 'Downloading...'));
         await Updates.fetchUpdateAsync();
-        setUpdateMsg('적용 중...');
+        setUpdateMsg(tr('적용 중...', 'Applying...'));
         await Updates.reloadAsync();
       } else {
-        setUpdateMsg('최신 버전입니다.\n(앱 재시작 시 자동 적용됩니다)');
+        setUpdateMsg(tr('최신 버전입니다.\n(앱 재시작 시 자동 적용됩니다)', 'You\'re up to date.\n(Updates apply when the app restarts)'));
         setTimeout(() => { setUpdateMsg(''); setUpdateLoading(false); }, 3000);
       }
     } catch (e: any) {
-      const errMsg = e?.message || '오류';
+      const errMsg = e?.message || tr('오류', 'Error');
       setUpdateMsg(errMsg.slice(0, 120));
       setTimeout(() => { setUpdateMsg(''); setUpdateLoading(false); }, 6000);
     }
   };
 
-  const goalLabels: Record<string, string> = { lose: '체중 감량', gain: '근육 증가', maintain: '체력 유지' };
-  const expLabels: Record<string, string> = { beginner: '초보', intermediate: '중급', advanced: '고급' };
-  const genderLabels: Record<string, string> = { male: '남성', female: '여성' };
+  const goalLabels: Record<string, string> = { lose: tr('체중 감량', 'Lose Weight'), gain: tr('근육 증가', 'Build Muscle'), maintain: tr('체력 유지', 'Stay Fit') };
+  const expLabels: Record<string, string> = { beginner: tr('초보', 'Beginner'), intermediate: tr('중급', 'Intermediate'), advanced: tr('고급', 'Advanced') };
+  const genderLabels: Record<string, string> = { male: tr('남성', 'Male'), female: tr('여성', 'Female') };
 
   const totalCalories = workoutLogs.reduce((sum, l) => sum + l.calories, 0);
   const totalMinutes = workoutLogs.reduce((sum, l) => sum + l.duration, 0);
 
   const handleEdit = () => {
     setEditProfile(profile ? { ...profile } : null);
+    // 영어는 lb·inch 로 입력받는다 (저장은 kg·cm)
+    if (profile && isEn) {
+      setUnitText({
+        height: String(Math.round(profile.height / 2.54)),
+        weight: String(Math.round(profile.weight * 2.20462)),
+        targetWeight: String(Math.round(profile.targetWeight * 2.20462)),
+      });
+    }
     setEditMode(true);
   };
 
@@ -66,12 +76,12 @@ export default function ProfileScreen() {
 
   const handleResetOnboarding = () => {
     Alert.alert(
-      '온보딩 초기화',
-      '프로필과 운동 기록이 모두 삭제됩니다. 정말 초기화하시겠습니까?',
+      tr('온보딩 초기화', 'Reset Onboarding'),
+      tr('프로필과 운동 기록이 모두 삭제됩니다. 정말 초기화하시겠습니까?', 'Your profile and workout history will be deleted. Are you sure you want to reset?'),
       [
-        { text: '취소', style: 'cancel' },
+        { text: tr('취소', 'Cancel'), style: 'cancel' },
         {
-          text: '초기화',
+          text: tr('초기화', 'Reset'),
           style: 'destructive',
           onPress: () => {
             useStore.getState().setOnboarded(false);
@@ -84,17 +94,17 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>프로필</Text>
+        <Text style={styles.title}>{tr('프로필', 'Profile')}</Text>
 
         {/* Avatar & Name */}
         <View style={styles.card}>
           <Text style={styles.avatar}>{profile?.gender === 'female' ? '💪🏻' : '🧑‍💪'}</Text>
-          <Text style={styles.name}>{profile?.name || '사용자'}</Text>
+          <Text style={styles.name}>{profile?.name || tr('사용자', 'User')}</Text>
           <Text style={styles.goal}>
             {goalLabels[profile?.goal || 'lose']} | {expLabels[profile?.experience || 'beginner']}
           </Text>
           <TouchableOpacity style={styles.editBtn} onPress={handleEdit}>
-            <Text style={styles.editBtnText}>프로필 수정</Text>
+            <Text style={styles.editBtnText}>{tr('프로필 수정', 'Edit Profile')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -102,82 +112,82 @@ export default function ProfileScreen() {
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
             <Text style={styles.statValue}>🔥 {streak}</Text>
-            <Text style={styles.statLabel}>현재 스트릭</Text>
+            <Text style={styles.statLabel}>{tr('현재 스트릭', 'Streak')}</Text>
           </View>
           <View style={styles.statCard}>
             <Text style={styles.statValue}>🏆 {bestStreak}</Text>
-            <Text style={styles.statLabel}>최고 기록</Text>
+            <Text style={styles.statLabel}>{tr('최고 기록', 'Best')}</Text>
           </View>
           <View style={styles.statCard}>
             <Text style={styles.statValue}>📅 {workoutLogs.length}</Text>
-            <Text style={styles.statLabel}>총 운동</Text>
+            <Text style={styles.statLabel}>{tr('총 운동', 'Workouts')}</Text>
           </View>
         </View>
 
         {/* Lifetime stats */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>누적 기록</Text>
+          <Text style={styles.sectionTitle}>{tr('누적 기록', 'All-Time Stats')}</Text>
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>총 운동 시간</Text>
-            <Text style={styles.infoValue}>{totalMinutes}분 ({Math.round(totalMinutes / 60)}시간)</Text>
+            <Text style={styles.infoLabel}>{tr('총 운동 시간', 'Total workout time')}</Text>
+            <Text style={styles.infoValue}>{tr(`${totalMinutes}분 (${Math.round(totalMinutes / 60)}시간)`, `${totalMinutes} min (${Math.round(totalMinutes / 60)} hr)`)}</Text>
           </View>
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>총 소모 칼로리</Text>
+            <Text style={styles.infoLabel}>{tr('총 소모 칼로리', 'Total calories burned')}</Text>
             <Text style={styles.infoValue}>{totalCalories.toLocaleString()} kcal</Text>
           </View>
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>평균 운동 시간</Text>
+            <Text style={styles.infoLabel}>{tr('평균 운동 시간', 'Avg workout time')}</Text>
             <Text style={styles.infoValue}>
-              {workoutLogs.length > 0 ? Math.round(totalMinutes / workoutLogs.length) : 0}분
+              {workoutLogs.length > 0 ? Math.round(totalMinutes / workoutLogs.length) : 0}{tr('분', ' min')}
             </Text>
           </View>
         </View>
 
         {/* Body info */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>신체 정보</Text>
+          <Text style={styles.sectionTitle}>{tr('신체 정보', 'Body Info')}</Text>
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>성별</Text>
+            <Text style={styles.infoLabel}>{tr('성별', 'Gender')}</Text>
             <Text style={styles.infoValue}>{genderLabels[profile?.gender || 'male']}</Text>
           </View>
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>나이</Text>
-            <Text style={styles.infoValue}>{profile?.age || '-'}세</Text>
+            <Text style={styles.infoLabel}>{tr('나이', 'Age')}</Text>
+            <Text style={styles.infoValue}>{profile?.age || '-'}{tr('세', '')}</Text>
           </View>
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>키</Text>
-            <Text style={styles.infoValue}>{profile?.height || '-'} cm</Text>
+            <Text style={styles.infoLabel}>{tr('키', 'Height')}</Text>
+            <Text style={styles.infoValue}>{profile?.height ? fmtCm(profile.height) : '-'}</Text>
           </View>
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>현재 체중</Text>
-            <Text style={styles.infoValue}>{profile?.weight || '-'} kg</Text>
+            <Text style={styles.infoLabel}>{tr('현재 체중', 'Current weight')}</Text>
+            <Text style={styles.infoValue}>{profile?.weight ? fmtKg(profile.weight) : '-'}</Text>
           </View>
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>목표 체중</Text>
-            <Text style={styles.infoValue}>{profile?.targetWeight || '-'} kg</Text>
+            <Text style={styles.infoLabel}>{tr('목표 체중', 'Target weight')}</Text>
+            <Text style={styles.infoValue}>{profile?.targetWeight ? fmtKg(profile.targetWeight) : '-'}</Text>
           </View>
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>운동 요일</Text>
+            <Text style={styles.infoLabel}>{tr('운동 요일', 'Workout days')}</Text>
             <Text style={styles.infoValue}>
-              {profile?.workoutDays?.map((d) => ['일', '월', '화', '수', '목', '금', '토'][d]).join(', ') || '-'}
+              {profile?.workoutDays?.map((d) => tr(['일', '월', '화', '수', '목', '금', '토'], ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])[d]).join(', ') || '-'}
             </Text>
           </View>
         </View>
 
         {/* Settings */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>설정</Text>
+          <Text style={styles.sectionTitle}>{tr('설정', 'Settings')}</Text>
           <TouchableOpacity style={styles.settingRow}>
-            <Text style={styles.settingLabel}>⭐ 프리미엄 구독 (광고 제거)</Text>
+            <Text style={styles.settingLabel}>{tr('⭐ 프리미엄 구독 (광고 제거)', '⭐ Premium (remove ads)')}</Text>
             <Text style={styles.settingArrow}>→</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.settingRow} onPress={handleResetOnboarding}>
-            <Text style={[styles.settingLabel, { color: Colors.accent }]}>🔄 온보딩 다시 하기</Text>
+            <Text style={[styles.settingLabel, { color: Colors.accent }]}>{tr('🔄 온보딩 다시 하기', '🔄 Redo onboarding')}</Text>
             <Text style={styles.settingArrow}>→</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.settingRow} onPress={handleCheckUpdate} disabled={updateLoading}>
             <Text style={styles.settingLabel}>
-              {updateLoading ? '🔄 ' : '⬇️ '}업데이트 확인
+              {updateLoading ? '🔄 ' : '⬇️ '}{tr('업데이트 확인', 'Check for updates')}
             </Text>
             {updateLoading ? <ActivityIndicator size="small" color={Colors.primary} /> : <Text style={styles.settingArrow}>→</Text>}
           </TouchableOpacity>
@@ -190,32 +200,41 @@ export default function ProfileScreen() {
 
         {/* Version history */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>업데이트 이력</Text>
+          <Text style={styles.sectionTitle}>{tr('업데이트 이력', 'Version History')}</Text>
           {[
             {
               version: 'v1.1.1',
               date: '2026-02-23',
-              changes: ['TTS→mp3 교체: 잠금화면 음성 끊김 수정', 'AI 체형분석 오류 메시지 개선', '현재 OTA 버전 정보 표시'],
+              changes: tr(
+                ['TTS→mp3 교체: 잠금화면 음성 끊김 수정', 'AI 체형분석 오류 메시지 개선', '현재 OTA 버전 정보 표시'],
+                ['Switched TTS to mp3: fixed voice cutting out on lock screen', 'Better AI body analysis error messages', 'Shows current OTA version'],
+              ),
             },
             {
               version: 'v1.1.0',
               date: '2026-02-23',
-              changes: ['오디오 코칭 모드 추가', 'A/B/C 분할 루틴 시스템', '코칭 일시정지/재개 기능', '앱 리브랜딩: 심핏(SimFit)'],
+              changes: tr(
+                ['오디오 코칭 모드 추가', 'A/B/C 분할 루틴 시스템', '코칭 일시정지/재개 기능', '앱 리브랜딩: 울트라바디(UltraBody)'],
+                ['Added audio coaching mode', 'A/B/C split routine system', 'Pause/resume coaching', 'Rebranded as UltraBody'],
+              ),
             },
             {
               version: 'v1.0.2',
               date: '2026-02-23',
-              changes: ['화면 꺼져도 운동 카운팅 음성 유지 (백그라운드 재생)', 'Android 포그라운드 서비스 지원'],
+              changes: tr(
+                ['화면 꺼져도 운동 카운팅 음성 유지 (백그라운드 재생)', 'Android 포그라운드 서비스 지원'],
+                ['Rep-count voice keeps going with the screen off (background audio)', 'Android foreground service support'],
+              ),
             },
             {
               version: 'v1.0.1',
               date: '2026-02-21',
-              changes: ['운동 자동 카운팅 기능 추가', '한국어 음성 코칭'],
+              changes: tr(['운동 자동 카운팅 기능 추가', '한국어 음성 코칭'], ['Added automatic rep counting', 'Korean voice coaching']),
             },
             {
               version: 'v1.0.0',
               date: '2026-02-01',
-              changes: ['최초 출시', 'AI 맞춤 운동 플랜', '스트릭 & 운동 기록'],
+              changes: tr(['최초 출시', 'AI 맞춤 운동 플랜', '스트릭 & 운동 기록'], ['Initial release', 'AI personalized workout plans', 'Streaks & workout history']),
             },
           ].map((item) => (
             <View key={item.version} style={styles.versionItem}>
@@ -232,14 +251,14 @@ export default function ProfileScreen() {
 
         {/* App info */}
         <View style={styles.appInfo}>
-          <Text style={styles.appInfoText}>심핏 SimFit v1.1.0</Text>
-          <Text style={styles.appInfoText}>나만의 AI 운동 습관</Text>
+          <Text style={styles.appInfoText}>{tr('울트라바디 UltraBody v1.1.0', 'UltraBody v1.1.0')}</Text>
+          <Text style={styles.appInfoText}>{tr('나만의 AI 운동 습관', 'Your AI workout habit')}</Text>
           <Text style={{ color: Colors.textMuted, fontSize: 10, marginTop: 4, textAlign: 'center' }}>
             {Updates?.updateId
               ? `OTA: ${String(Updates.updateId).slice(0, 8)}...`
               : Updates?.isEmbeddedLaunch === false
-                ? 'OTA 적용됨'
-                : '기본 번들'}
+                ? tr('OTA 적용됨', 'OTA applied')
+                : tr('기본 번들', 'Built-in bundle')}
           </Text>
           <Text style={{ color: Colors.textMuted, fontSize: 10, textAlign: 'center' }}>
             {`ch: ${Updates?.channel || '-'} | rt: ${Updates?.runtimeVersion || '-'}`}
@@ -255,27 +274,27 @@ export default function ProfileScreen() {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <TouchableOpacity onPress={() => setEditMode(false)}>
-                <Text style={styles.modalCancel}>취소</Text>
+                <Text style={styles.modalCancel}>{tr('취소', 'Cancel')}</Text>
               </TouchableOpacity>
-              <Text style={styles.modalTitle}>프로필 수정</Text>
+              <Text style={styles.modalTitle}>{tr('프로필 수정', 'Edit Profile')}</Text>
               <TouchableOpacity onPress={handleSave}>
-                <Text style={styles.modalSave}>저장</Text>
+                <Text style={styles.modalSave}>{tr('저장', 'Save')}</Text>
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
               {editProfile && (
                 <>
-                  <Text style={styles.editLabel}>이름</Text>
+                  <Text style={styles.editLabel}>{tr('이름', 'Name')}</Text>
                   <TextInput
                     style={styles.editInput}
                     value={editProfile.name}
                     onChangeText={(v) => setEditProfile({ ...editProfile, name: v })}
-                    placeholder="이름"
+                    placeholder={tr('이름', 'Name')}
                     placeholderTextColor={Colors.textMuted}
                   />
 
-                  <Text style={styles.editLabel}>나이</Text>
+                  <Text style={styles.editLabel}>{tr('나이', 'Age')}</Text>
                   <TextInput
                     style={styles.editInput}
                     value={String(editProfile.age)}
@@ -284,34 +303,46 @@ export default function ProfileScreen() {
                     placeholderTextColor={Colors.textMuted}
                   />
 
-                  <Text style={styles.editLabel}>키 (cm)</Text>
+                  <Text style={styles.editLabel}>{tr('키 (cm)', 'Height (in)')}</Text>
                   <TextInput
                     style={styles.editInput}
-                    value={String(editProfile.height)}
-                    onChangeText={(v) => setEditProfile({ ...editProfile, height: parseInt(v) || 0 })}
+                    value={isEn ? unitText.height : String(editProfile.height)}
+                    onChangeText={(v) => {
+                      if (!isEn) return setEditProfile({ ...editProfile, height: parseInt(v) || 0 });
+                      setUnitText({ ...unitText, height: v });
+                      setEditProfile({ ...editProfile, height: Math.round((parseFloat(v) || 0) * 2.54) });
+                    }}
                     keyboardType="numeric"
                     placeholderTextColor={Colors.textMuted}
                   />
 
-                  <Text style={styles.editLabel}>현재 체중 (kg)</Text>
+                  <Text style={styles.editLabel}>{tr('현재 체중 (kg)', 'Current weight (lb)')}</Text>
                   <TextInput
                     style={styles.editInput}
-                    value={String(editProfile.weight)}
-                    onChangeText={(v) => setEditProfile({ ...editProfile, weight: parseFloat(v) || 0 })}
+                    value={isEn ? unitText.weight : String(editProfile.weight)}
+                    onChangeText={(v) => {
+                      if (!isEn) return setEditProfile({ ...editProfile, weight: parseFloat(v) || 0 });
+                      setUnitText({ ...unitText, weight: v });
+                      setEditProfile({ ...editProfile, weight: Math.round((parseFloat(v) || 0) * 0.45359237 * 10) / 10 });
+                    }}
                     keyboardType="numeric"
                     placeholderTextColor={Colors.textMuted}
                   />
 
-                  <Text style={styles.editLabel}>목표 체중 (kg)</Text>
+                  <Text style={styles.editLabel}>{tr('목표 체중 (kg)', 'Target weight (lb)')}</Text>
                   <TextInput
                     style={styles.editInput}
-                    value={String(editProfile.targetWeight)}
-                    onChangeText={(v) => setEditProfile({ ...editProfile, targetWeight: parseFloat(v) || 0 })}
+                    value={isEn ? unitText.targetWeight : String(editProfile.targetWeight)}
+                    onChangeText={(v) => {
+                      if (!isEn) return setEditProfile({ ...editProfile, targetWeight: parseFloat(v) || 0 });
+                      setUnitText({ ...unitText, targetWeight: v });
+                      setEditProfile({ ...editProfile, targetWeight: Math.round((parseFloat(v) || 0) * 0.45359237 * 10) / 10 });
+                    }}
                     keyboardType="numeric"
                     placeholderTextColor={Colors.textMuted}
                   />
 
-                  <Text style={styles.editLabel}>목표</Text>
+                  <Text style={styles.editLabel}>{tr('목표', 'Goal')}</Text>
                   <View style={styles.optionRow}>
                     {(['lose', 'gain', 'maintain'] as const).map((g) => (
                       <TouchableOpacity
@@ -326,7 +357,7 @@ export default function ProfileScreen() {
                     ))}
                   </View>
 
-                  <Text style={styles.editLabel}>경험 수준</Text>
+                  <Text style={styles.editLabel}>{tr('경험 수준', 'Experience')}</Text>
                   <View style={styles.optionRow}>
                     {(['beginner', 'intermediate', 'advanced'] as const).map((e) => (
                       <TouchableOpacity

@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { Colors, Spacing, FontSize, BorderRadius } from '../constants/theme';
+import { tr, fmtKg } from '../services/i18n';
 
 interface MotivationSimulationProps {
   streak: number;
@@ -56,18 +57,18 @@ export default function MotivationSimulation({
   if (todayCompleted) {
     return (
       <View style={styles.container}>
-        <Text style={styles.sectionTitle}>오늘의 성과</Text>
+        <Text style={styles.sectionTitle}>{tr('오늘의 성과', "Today's Win")}</Text>
         <View style={styles.completedCard}>
           <Text style={styles.completedEmoji}>🏆</Text>
-          <Text style={styles.completedTitle}>잘했습니다! 스트릭 {streak}일</Text>
+          <Text style={styles.completedTitle}>{tr(`잘했습니다! 스트릭 ${streak}일`, `Great job! ${streak}-day streak`)}</Text>
           <View style={styles.completedRow}>
-            <PillStat label="1달 후" value={goal !== 'maintain' ? `${proj1m}kg` : '지구력 +15%'} positive />
-            <PillStat label="3달 후" value={goal !== 'maintain' ? `${proj3m}kg` : '체형 변화'} positive />
+            <PillStat label={tr('1달 후', 'In 1 mo')} value={goal !== 'maintain' ? fmtKg(proj1m) : tr('지구력 +15%', 'Endurance +15%')} positive />
+            <PillStat label={tr('3달 후', 'In 3 mo')} value={goal !== 'maintain' ? fmtKg(proj3m) : tr('체형 변화', 'New shape')} positive />
             {daysToGoal > 0 && (
-              <PillStat label={`목표(${targetWeight}kg)`} value={`${daysToGoal}일`} positive />
+              <PillStat label={tr(`목표(${fmtKg(targetWeight)})`, `Goal (${fmtKg(targetWeight)})`)} value={tr(`${daysToGoal}일`, `${daysToGoal} days`)} positive />
             )}
           </View>
-          <Text style={styles.scheduleNote}>주 {weeklyFreq}회 스케줄 기준</Text>
+          <Text style={styles.scheduleNote}>{tr(`주 ${weeklyFreq}회 스케줄 기준`, `Based on ${weeklyFreq}x/week schedule`)}</Text>
         </View>
       </View>
     );
@@ -76,50 +77,53 @@ export default function MotivationSimulation({
   // ── 운동 전: 좌우 비교 시뮬레이션 ──────────────────────────────────────
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionTitle}>습관 시뮬레이션</Text>
+      <Text style={styles.sectionTitle}>{tr('습관 시뮬레이션', 'Habit Simulation')}</Text>
       <View style={styles.comparisonCard}>
         {/* 왼쪽: 안 하면 */}
         <View style={styles.leftCol}>
-          <Text style={styles.headerSkip}>😰 안 하면</Text>
+          <Text style={styles.headerSkip}>{tr('😰 안 하면', '😰 If you skip')}</Text>
 
           {streak > 0 && (
-            <Row label="스트릭" value={`🔥${streak}일 초기화`} danger />
+            <Row label={tr('스트릭', 'Streak')} value={tr(`🔥${streak}일 초기화`, `🔥${streak} days reset`)} danger />
           )}
-          <Row label="내일 빠질 확률" value="62%" danger />
-          <Row label="3일 연속" value="78%" danger />
-          <Row label="1주 포기" value="91%" danger />
-          <Row label="습관 재형성" value={`${habitResetDays}일`} danger />
+          <Row label={tr('내일 빠질 확률', 'Skip tomorrow')} value="62%" danger />
+          <Row label={tr('3일 연속', '3 days in a row')} value="78%" danger />
+          <Row label={tr('1주 포기', 'Quit in 1 wk')} value="91%" danger />
+          <Row label={tr('습관 재형성', 'Rebuild habit')} value={tr(`${habitResetDays}일`, `${habitResetDays} days`)} danger />
         </View>
 
         <View style={styles.divider} />
 
         {/* 오른쪽: 하면! */}
         <View style={styles.rightCol}>
-          <Text style={styles.headerDo}>💪 하면!</Text>
+          <Text style={styles.headerDo}>{tr('💪 하면!', '💪 If you do it!')}</Text>
 
-          <Row label="스트릭" value={`🔥${streak + 1}일`} positive />
+          <Row label={tr('스트릭', 'Streak')} value={tr(`🔥${streak + 1}일`, `🔥${streak + 1} days`)} positive />
           <Row
-            label="1주 후"
-            value={goal !== 'maintain' ? `${proj1w}kg` : '체력 +3%'}
+            label={tr('1주 후', 'In 1 wk')}
+            value={goal !== 'maintain' ? fmtKg(proj1w) : tr('체력 +3%', 'Fitness +3%')}
             positive
           />
           <Row
-            label="1달 후"
-            value={goal !== 'maintain' ? `${proj1m}kg` : '지구력 +15%'}
+            label={tr('1달 후', 'In 1 mo')}
+            value={goal !== 'maintain' ? fmtKg(proj1m) : tr('지구력 +15%', 'Endurance +15%')}
             positive
           />
           <Row
-            label="3달 후"
-            value={goal !== 'maintain' ? `${proj3m}kg` : '체형 변화'}
+            label={tr('3달 후', 'In 3 mo')}
+            value={goal !== 'maintain' ? fmtKg(proj3m) : tr('체형 변화', 'New shape')}
             positive
           />
           {daysToGoal > 0 && (
-            <Row label={`목표 D-`} value={`${daysToGoal}일`} positive />
+            <Row label={tr(`목표 D-`, 'Days to goal')} value={tr(`${daysToGoal}일`, `${daysToGoal} days`)} positive />
           )}
         </View>
       </View>
       <Text style={styles.footnote}>
-        주 {weeklyFreq}회 스케줄 기준 · 1일 빠지면 다음날 빠질 확률 2배 (habit science)
+        {tr(
+          `주 ${weeklyFreq}회 스케줄 기준 · 1일 빠지면 다음날 빠질 확률 2배 (habit science)`,
+          `Based on ${weeklyFreq}x/week schedule · Skip one day and you're 2x as likely to skip the next (habit science)`,
+        )}
       </Text>
     </View>
   );

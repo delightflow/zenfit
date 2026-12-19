@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>심핏 동작 시연 렌더</title>
+<style>
+  html, body { margin: 0; background: #101412; }
+  #wrap { position: relative; width: 960px; height: 540px; overflow: hidden; }
+  canvas { display: block; }
+  #mark { position: absolute; right: 22px; bottom: 16px; font: 800 20px/1 sans-serif; letter-spacing: .12em; color: rgba(78,238,176,.55); }
+</style>
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="wrap"><div id="mark">ULTRABODY</div></div>
+<script type="module">
+import * as THREE from 'three';
+import { createFigure, computeJoints, sample } from './rig.js';
+import { EXERCISES } from './poses.js';
+
+const q = new URLSearchParams(location.search);
+const W = +(q.get('w') || 960), H = +(q.get('h') || 540);
+const wrap = document.getElementById('wrap');
+wrap.style.width = W + 'px'; wrap.style.height = H + 'px';
+if (q.get('mark') === '0') document.getElementById('mark').remove();
+// ?bg=backgrounds/living-16x9.jpg : 실사 배경 사진 위에 투명 캔버스로 합성 (바닥은 그림자만)
+const BG = q.get('bg');
+if (BG) Object.assign(wrap.style, { backgroundImage: `url(${BG})`, backgroundSize: 'cover', backgroundPosition: 'center' });
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: !!BG });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+wrap.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+if (!BG) {
+  scene.background = new THREE.Color(0x101412);
+  scene.fog = new THREE.Fog(0x101412, 6, 12);
+}
+
+// 배경 사진이 있으면 창가 햇살에 맞춰 따뜻한 빛, 민트 림라이트 없음
+scene.add(new THREE.HemisphereLight(0xffffff, BG ? 0x8a7560 : 0x1d2622, BG ? 1.3 : 0.9));
+const key = new THREE.DirectionalLight(BG ? 0xfff0dc : 0xffffff, BG ? 2.0 : 2.2);
+key.position.set(2.5, 4.2, 3.2);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 0.5, far: 12 });
+key.shadow.radius = 4;
+key.shadow.bias = -0.0005;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x4eeeb0, 0.9);
+rim.position.set(-3, 2.5, -2.5);
+if (!BG) scene.add(rim);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), BG ? new THREE.ShadowMaterial({ opacity: 0.45 }) : new THREE.MeshStandardMaterial({ color: 0x171d1a, roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const propMat = new THREE.MeshStandardMaterial({ color: 0x8a6f55, roughness: 0.7 });
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x252c29, roughness: 0.95 });
+const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; return b; };
+
+function buildProp(p) {
+  const g = new THREE.Group();
+  if (p.type === 'mat') {
+    g.add(box(1.95, 0.012, 0.66, new THREE.MeshStandardMaterial({ color: 0x1f3a30, roughness: 0.9 }), p.x ?? 0, 0.006, 0));
+  } else if (p.type === 'chair') {
+    const s = p.face, x = p.x, seatY = 0.45;
+    g.add(box(0.42, 0.04, 0.44, propMat, x, seatY - 0.02, 0));
+    for (const dx of [-0.18, 0.18]) for (const dz of [-0.19, 0.19]) g.add(box(0.035, seatY - 0.04, 0.035, propMat, x + dx, (seatY - 0.04) / 2, dz));
+    if (p.back !== false) g.add(box(0.035, 0.45, 0.44, propMat, x - s * 0.19, seatY + 0.225, 0));
+  } else if (p.type === 'wall') {
+    g.add(box(6, 3, 0.1, wallMat, 0, 1.5, p.z - 0.05));
+  } else if (p.type === 'doorframe') {
+    const x = p.x, frame = new THREE.MeshStandardMaterial({ color: 0xd9d4cb, roughness: 0.6 });
+    for (const z of [-0.45, 0.45]) g.add(box(0.1, 2.05, 0.05, frame, x, 1.025, z));
+    g.add(box(0.12, 0.07, 0.97, frame, x, 2.05, 0));
+    g.add(box(0.1, 2.6, 2.3, wallMat, x - 0.06, 1.3, -1.64));
+    g.add(box(0.1, 0.55, 0.98, wallMat, x - 0.06, 2.35, 0));
+  }
+  return g;
+}
+
+let fig, ex, towel;
+window.setup = async (id) => {
+  ex = EXERCISES[id];
+  if (!ex) throw new Error('no exercise ' + id);
+  let colors;
+  if (q.get('tex') === '1') { try { const r = await fetch('textures/colors.json'); if (r.ok) colors = Object.fromEntries(Object.entries(await r.json()).map(([k, v]) => [k, parseInt(String(v).replace('#', ''), 16)])); } catch {} }
+  fig = await createFigure({ textures: q.get('tex') === '1', colors });
+  scene.add(fig.group);
+  for (const p of ex.props) {
+    if (p.type === 'towel') {
+      const m = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9 });
+      towel = [0, 1].map(() => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 10), m); c.castShadow = true; scene.add(c); return c; });
+    } else if (!(BG && p.type === 'mat')) scene.add(buildProp(p)); // 사진에 매트가 있으면 3D 매트는 생략
+  }
+  const c = ex.camera;
+  window.cam = new THREE.PerspectiveCamera(c.fov, W / H, 0.05, 30);
+  autoFrame(c);
+  return { period: ex.period };
+};
+
+/** 동작 전체(모든 프레임의 관절 + 소품)가 화면의 약 78%에 들어오도록 카메라 거리·중심을 맞춘다.
+ *  카메라 방향(pos - target)은 poses.js 설정을 그대로 쓴다.
+ *  배경 사진이 있으면 방에 비해 사람이 거대해 보이지 않게 45%로 줄이고,
+ *  동작의 바닥 중심이 사진 속 매트 위치(BG_ANCHOR, 화면 비율)에 오도록 화면을 민다. */
+const BG_FILL = 0.45, BG_ANCHOR = [0.575, 0.70];
+function autoFrame(c) {
+  const pts = [];
+  for (let i = 0; i < 32; i++) {
+    const J = computeJoints(sample(ex, (i / 32) * ex.period));
+    for (const k of Object.keys(J)) if (J[k] && J[k].isVector3 && !['T', 'F', 'S', 'headAxis'].includes(k)) pts.push(J[k].clone());
+    pts.push(J.head.clone().add(new THREE.Vector3(0, 0.12, 0)));
+  }
+  for (const p of ex.props) {
+    if (p.type === 'chair') for (const dx of [-0.21, 0.21]) for (const y of [0, 0.9]) pts.push(new THREE.Vector3(p.x + dx, y, 0));
+  }
+  const box3 = new THREE.Box3().setFromPoints(pts);
+  const center = box3.getCenter(new THREE.Vector3());
+  const dir = new THREE.Vector3(...c.pos).sub(new THREE.Vector3(...c.target)).normalize();
+  let d = 3;
+  for (let it = 0; it < 6; it++) {
+    cam.position.copy(center).addScaledVector(dir, d);
+    cam.lookAt(center);
+    cam.updateMatrixWorld();
+    let mx = 0;
+    for (const p of pts) { const n = p.clone().project(cam); mx = Math.max(mx, Math.abs(n.x), Math.abs(n.y)); }
+    d *= mx / (BG ? BG_FILL : 0.78);
+  }
+  if (BG) {
+    const n = new THREE.Vector3(center.x, 0, center.z).project(cam);
+    const tx = BG_ANCHOR[0] * 2 - 1, ty = 1 - BG_ANCHOR[1] * 2;
+    cam.setViewOffset(W, H, ((n.x - tx) / 2) * W, (-(n.y - ty) / 2) * H, W, H);
+  }
+}
+
+const Y = new THREE.Vector3(0, 1, 0);
+function placeTube(mesh, a, b) {
+  const d = b.clone().sub(a);
+  mesh.position.copy(a).addScaledVector(d, 0.5);
+  mesh.quaternion.setFromUnitVectors(Y, d.clone().normalize());
+  mesh.scale.set(1, d.length(), 1);
+}
+
+window.renderAt = (t) => {
+  const J = computeJoints(sample(ex, t));
+  fig.update(J);
+  if (towel) {
+    const nL = J.nearIsL;
+    const hn = nL ? J.handL : J.handR, hf = nL ? J.handR : J.handL;
+    const toe = nL ? J.toeL : J.toeR, heel = nL ? J.heelL : J.heelR;
+    const under = toe.clone().add(heel).multiplyScalar(0.5); under.y = 0.012;
+    placeTube(towel[0], hn, under); placeTube(towel[1], hf, under);
+  }
+  renderer.render(scene, cam);
+  return J.err;
+};
+
+/** 키프레임 검사: IK가 닿지 못한 거리, 바닥 아래로 들어간 부위 */
+window.check = (steps = 24) => {
+  let maxErr = 0, minY = 9, minAt = '';
+  for (let i = 0; i < steps; i++) {
+    const J = computeJoints(sample(ex, (i / steps) * ex.period));
+    maxErr = Math.max(maxErr, J.err);
+    for (const k of ['handL', 'handR', 'toeL', 'toeR', 'heelL', 'heelR', 'kneeL', 'kneeR', 'elbowL', 'elbowR', 'head']) {
+      const r = k === 'head' ? 0.112 : k.startsWith('knee') ? 0.058 : 0.035;
+      const y = J[k].y - r;
+      if (y < minY) { minY = y; minAt = k + '@' + i; }
+    }
+  }
+  return { maxErr: +maxErr.toFixed(3), minY: +minY.toFixed(3), minAt };
+};
+window.ready = true;
+</script>
+</body>
+</html>

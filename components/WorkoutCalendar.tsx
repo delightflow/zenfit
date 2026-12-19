@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { Colors, Spacing, FontSize, BorderRadius } from '../constants/theme';
 import { WorkoutLog } from '../store/useStore';
+import { tr } from '../services/i18n';
 
 interface Props {
   workoutLogs: WorkoutLog[];
@@ -18,8 +19,11 @@ export default function WorkoutCalendar({ workoutLogs }: Props) {
   // Create date strings for quick lookup
   const logDates = new Set(workoutLogs.map((l) => l.date));
 
-  const monthNames = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
-  const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+  const monthNames = tr(
+    ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'],
+    ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  );
+  const dayNames = tr(['일', '월', '화', '수', '목', '금', '토'], ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
 
   // Calculate this month stats
   const monthStr = `${year}-${String(month + 1).padStart(2, '0')}`;
@@ -38,17 +42,17 @@ export default function WorkoutCalendar({ workoutLogs }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.monthTitle}>{year}년 {monthNames[month]}</Text>
+      <Text style={styles.monthTitle}>{tr(`${year}년 ${monthNames[month]}`, `${monthNames[month]} ${year}`)}</Text>
 
       {/* Monthly stats */}
       <View style={styles.monthStats}>
         <View style={styles.monthStat}>
           <Text style={styles.monthStatValue}>{thisMonthWorkouts}</Text>
-          <Text style={styles.monthStatLabel}>운동 횟수</Text>
+          <Text style={styles.monthStatLabel}>{tr('운동 횟수', 'Workouts')}</Text>
         </View>
         <View style={styles.monthStat}>
           <Text style={styles.monthStatValue}>{thisMonthMinutes}</Text>
-          <Text style={styles.monthStatLabel}>총 시간(분)</Text>
+          <Text style={styles.monthStatLabel}>{tr('총 시간(분)', 'Total min')}</Text>
         </View>
         <View style={styles.monthStat}>
           <Text style={[styles.monthStatValue, { color: Colors.accent }]}>{thisMonthCalories}</Text>
@@ -58,8 +62,8 @@ export default function WorkoutCalendar({ workoutLogs }: Props) {
 
       {/* Day names */}
       <View style={styles.dayNameRow}>
-        {dayNames.map((d) => (
-          <Text key={d} style={[styles.dayNameText, d === '일' && { color: Colors.accent }]}>
+        {dayNames.map((d, i) => (
+          <Text key={d} style={[styles.dayNameText, i === 0 && { color: Colors.accent }]}>
             {d}
           </Text>
         ))}
@@ -95,11 +99,11 @@ export default function WorkoutCalendar({ workoutLogs }: Props) {
       <View style={styles.legend}>
         <View style={styles.legendItem}>
           <View style={styles.workoutDot} />
-          <Text style={styles.legendText}>운동 완료</Text>
+          <Text style={styles.legendText}>{tr('운동 완료', 'Done')}</Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.workoutDot, { backgroundColor: Colors.surface }]} />
-          <Text style={styles.legendText}>미완료</Text>
+          <Text style={styles.legendText}>{tr('미완료', 'Missed')}</Text>
         </View>
       </View>
     </View>

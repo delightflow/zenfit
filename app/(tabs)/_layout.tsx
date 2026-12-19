@@ -3,12 +3,12 @@ import { Text, View, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/theme';
 import { useStore } from '../../store/useStore';
+import { tr } from '../../services/i18n';
 
 function TabIcon({ name, focused }: { name: string; focused: boolean }) {
   const icons: Record<string, string> = {
     index: '🏋️',
     analysis: '📊',
-    simulation: '✨',
     profile: '👤',
   };
   return (
@@ -20,8 +20,13 @@ function TabIcon({ name, focused }: { name: string; focused: boolean }) {
 
 export default function TabLayout() {
   const onboarded = useStore((s) => s.onboarded);
+  const purchase = useStore((s) => s.purchase);
   const insets = useSafeAreaInsets();
 
+  // 웹 빌드 = '8주 맨몸 홈트 플랜' 퍼널: 퀴즈 → 결제(단건) 후 앱 진입
+  if (Platform.OS === 'web' && (!onboarded || !purchase)) {
+    return <Redirect href="/quiz" />;
+  }
   if (!onboarded) {
     return <Redirect href="/onboarding" />;
   }
@@ -53,28 +58,21 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: '운동',
+          title: tr('운동', 'Workout'),
           tabBarIcon: ({ focused }) => <TabIcon name="index" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="analysis"
         options={{
-          title: '분석',
+          title: tr('분석', 'Progress'),
           tabBarIcon: ({ focused }) => <TabIcon name="analysis" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="simulation"
-        options={{
-          title: 'AI 시뮬',
-          tabBarIcon: ({ focused }) => <TabIcon name="simulation" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: '프로필',
+          title: tr('프로필', 'Profile'),
           tabBarIcon: ({ focused }) => <TabIcon name="profile" focused={focused} />,
         }}
       />

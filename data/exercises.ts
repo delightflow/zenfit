@@ -1,3 +1,5 @@
+import { tr, isEn } from '../services/i18n';
+import { applyEnglishExerciseText } from './exercisesEn';
 export type BodyPart = 'chest' | 'back' | 'shoulder' | 'arms' | 'legs' | 'core' | 'cardio';
 export type Equipment = 'bodyweight' | 'dumbbell' | 'barbell' | 'machine' | 'cable' | 'band' | 'none';
 export type Difficulty = 'beginner' | 'intermediate' | 'advanced';
@@ -20,13 +22,13 @@ export interface Exercise {
 }
 
 export const BODY_PART_LABELS: Record<BodyPart, string> = {
-  chest: '가슴',
-  back: '등',
-  shoulder: '어깨',
-  arms: '팔',
-  legs: '하체',
-  core: '코어',
-  cardio: '유산소',
+  chest: tr('가슴', 'Chest'),
+  back: tr('등', 'Back'),
+  shoulder: tr('어깨', 'Shoulders'),
+  arms: tr('팔', 'Arms'),
+  legs: tr('하체', 'Legs'),
+  core: tr('코어', 'Core'),
+  cardio: tr('유산소', 'Cardio'),
 };
 
 export const BODY_PART_EMOJI: Record<BodyPart, string> = {
@@ -3568,7 +3570,417 @@ export const exercises: Exercise[] = [
     warnings: ['허리가 돌아가지 않게 하세요'],
     voiceCoaching: ['들어!', '중둔근!', '꽉!', '내려!'],
   },
+  // ===== 맨몸 홈트 보강: 등·어깨 + 입문 팔 (도구 없이 집에서) =====
+  {
+    id: 'bent_knee_chair_dip',
+    name: '무릎 굽힌 의자 딥스',
+    bodyPart: 'arms',
+    secondaryParts: ['chest', 'shoulder'],
+    equipment: 'bodyweight',
+    difficulty: 'beginner',
+    defaultSets: 3,
+    defaultReps: '10',
+    restSeconds: 60,
+    caloriesPerSet: 5,
+    guide: [
+      '튼튼한 의자 앞 끝에 걸터앉아 양손으로 엉덩이 옆 의자 가장자리를 잡습니다',
+      '엉덩이를 의자 앞으로 빼고 무릎은 90도로 굽혀 발을 바닥에 둡니다',
+      '팔꿈치를 뒤로 굽혀 엉덩이를 천천히 내립니다 (팔꿈치 90도까지)',
+      '손바닥으로 밀어 팔을 펴며 올라옵니다',
+    ],
+    tips: ['트라이셉 딥스의 쉬운 버전입니다', '발을 몸 쪽으로 가까이 둘수록 쉬워집니다'],
+    warnings: ['의자가 밀리지 않게 벽에 붙이세요', '어깨 앞쪽이 아프면 내려가는 깊이를 줄이세요'],
+    voiceCoaching: ['천천히 내려가요', '팔로 밀어요!', '팔꿈치는 뒤로', '좋아요!'],
+  },
+  {
+    id: 'towel_bicep_curl',
+    name: '타월 바이셉 컬',
+    bodyPart: 'arms',
+    equipment: 'bodyweight',
+    difficulty: 'beginner',
+    defaultSets: 3,
+    defaultReps: '12',
+    restSeconds: 45,
+    caloriesPerSet: 4,
+    guide: [
+      '의자에 앉거나 서서 한 발로 수건 가운데를 밟습니다',
+      '수건 양끝을 손바닥이 위로 향하게 잡습니다',
+      '발로 수건을 누르며 버티는 동안 팔꿈치를 굽혀 수건을 끌어올립니다',
+      '3초에 걸쳐 저항을 느끼며 천천히 내립니다',
+    ],
+    tips: ['발로 누르는 힘으로 저항을 조절할 수 있습니다', '팔꿈치는 옆구리에 고정하세요'],
+    warnings: ['수건이 미끄러지지 않게 발로 단단히 밟으세요'],
+    voiceCoaching: ['끌어올리세요!', '버티면서', '천천히 내려요', '팔꿈치 고정!'],
+  },
+  {
+    id: 'prone_ytw',
+    name: '엎드려 Y-T-W 레이즈',
+    bodyPart: 'back',
+    secondaryParts: ['shoulder'],
+    equipment: 'bodyweight',
+    difficulty: 'beginner',
+    defaultSets: 3,
+    defaultReps: '10',
+    restSeconds: 45,
+    caloriesPerSet: 4,
+    guide: [
+      '바닥에 엎드려 이마를 수건 위에 가볍게 올립니다',
+      '엄지를 위로 향한 채 팔을 Y자로 뻗어 바닥에서 들어 올렸다 내립니다',
+      '이어서 팔을 T자로 벌려 같은 방식으로 들어 올립니다',
+      '마지막으로 팔꿈치를 굽혀 W자를 만들고 날개뼈를 모으며 들어 올립니다 (Y-T-W 1회)',
+    ],
+    tips: ['허리가 아닌 날개뼈 사이 근육으로 들어 올리세요', '정점에서 1초 멈추면 효과가 커집니다'],
+    warnings: ['목을 젖히지 말고 시선은 바닥을 향하세요'],
+    voiceCoaching: ['Y, 들어 올리세요', 'T, 날개뼈 모으고', 'W, 꽉 조이세요!', '목은 편하게'],
+  },
+  {
+    id: 'reverse_snow_angel',
+    name: '리버스 스노우 엔젤',
+    bodyPart: 'back',
+    secondaryParts: ['shoulder'],
+    equipment: 'bodyweight',
+    difficulty: 'beginner',
+    defaultSets: 3,
+    defaultReps: '10',
+    restSeconds: 45,
+    caloriesPerSet: 4,
+    guide: [
+      '바닥에 엎드려 팔을 몸 옆에 붙이고 손바닥은 바닥을 향합니다',
+      '가슴과 팔을 바닥에서 살짝 띄웁니다',
+      '팔을 바닥과 평행하게 큰 원을 그리며 머리 위까지 보냅니다',
+      '같은 경로로 천천히 처음 위치로 돌아옵니다',
+    ],
+    tips: ['동작 내내 팔이 바닥에 닿지 않게 유지하세요', '천천히 할수록 등 상부 자극이 커집니다'],
+    warnings: ['어깨에 찌릿한 통증이 있으면 가동 범위를 줄이세요'],
+    voiceCoaching: ['팔을 띄우고...', '크게 원을 그리세요', '천천히 돌아옵니다', '날개뼈 모아요!'],
+  },
+  {
+    id: 'prone_cobra',
+    name: '프론 코브라',
+    bodyPart: 'back',
+    secondaryParts: ['shoulder', 'core'],
+    equipment: 'bodyweight',
+    difficulty: 'beginner',
+    defaultSets: 3,
+    defaultReps: '20초',
+    restSeconds: 45,
+    caloriesPerSet: 3,
+    guide: [
+      '바닥에 엎드려 팔을 몸 옆에 두고 손바닥은 바닥을 향합니다',
+      '날개뼈를 뒤로 모으며 가슴을 바닥에서 살짝 들어 올립니다',
+      '엄지가 천장을 향하도록 팔을 바깥으로 돌립니다',
+      '자세를 유지하며 정해진 시간 동안 버팁니다',
+    ],
+    tips: ['거북목·라운드 숄더 교정에 좋습니다', '엉덩이에 힘을 주면 허리 부담이 줄어듭니다'],
+    warnings: ['허리를 과하게 꺾지 마세요'],
+    voiceCoaching: ['가슴 들고', '날개뼈 모으고', '버티세요!', '호흡 유지'],
+  },
+  {
+    id: 'prone_pulldown',
+    name: '엎드려 렛 풀다운',
+    bodyPart: 'back',
+    secondaryParts: ['shoulder'],
+    equipment: 'bodyweight',
+    difficulty: 'beginner',
+    defaultSets: 3,
+    defaultReps: '12',
+    restSeconds: 45,
+    caloriesPerSet: 4,
+    guide: [
+      '바닥에 엎드려 팔을 머리 위로 길게 뻗고 바닥에서 살짝 띄웁니다',
+      '렛 풀다운을 하듯 팔꿈치를 옆구리 쪽으로 당겨 내립니다',
+      '날개뼈를 아래로 끌어내리며 등 옆(광배근)을 조입니다',
+      '천천히 팔을 다시 머리 위로 뻗습니다',
+    ],
+    tips: ['수건 양끝을 잡고 바깥으로 당기면서 하면 자극이 훨씬 커집니다', '어깨가 귀 쪽으로 올라가지 않게 하세요'],
+    warnings: ['허리 대신 등으로 들어 올리세요'],
+    voiceCoaching: ['팔꿈치 당기고', '등을 조이세요!', '천천히 뻗습니다', '어깨 내리고'],
+  },
+  {
+    id: 'doorframe_row',
+    name: '문틀 로우',
+    bodyPart: 'back',
+    secondaryParts: ['arms'],
+    equipment: 'bodyweight',
+    difficulty: 'beginner',
+    defaultSets: 3,
+    defaultReps: '12',
+    restSeconds: 60,
+    caloriesPerSet: 5,
+    guide: [
+      '열린 문의 문틀 양쪽(또는 튼튼한 기둥)을 한 손 또는 양손으로 잡습니다',
+      '발을 문틀 가까이 두고 몸을 뒤로 기울여 팔을 쭉 폅니다',
+      '날개뼈를 모으며 가슴을 문틀 쪽으로 당깁니다',
+      '천천히 팔을 펴며 처음 자세로 돌아갑니다',
+    ],
+    tips: ['발을 앞으로 둘수록 어려워집니다', '한 팔씩 하면 강도를 높일 수 있습니다'],
+    warnings: ['문틀이 튼튼한지, 손이 미끄럽지 않은지 먼저 확인하세요'],
+    voiceCoaching: ['당기세요!', '날개뼈 모으고', '천천히 펴세요', '몸은 일직선'],
+  },
+  {
+    id: 'towel_row',
+    name: '타월 도어 로우',
+    bodyPart: 'back',
+    secondaryParts: ['arms'],
+    equipment: 'bodyweight',
+    difficulty: 'intermediate',
+    defaultSets: 3,
+    defaultReps: '10',
+    restSeconds: 60,
+    caloriesPerSet: 6,
+    guide: [
+      '수건을 닫힌 문 손잡이 양쪽에 걸고 문이 내 쪽으로 열리지 않는 방향에 섭니다',
+      '수건 양끝을 잡고 다리를 굽힌 채 몸을 뒤로 기울입니다',
+      '팔꿈치를 옆구리 뒤로 당기며 몸을 문 쪽으로 끌어당깁니다',
+      '천천히 팔을 펴며 뒤로 내려갑니다',
+    ],
+    tips: ['등이 굽지 않게 가슴을 펴세요', '내려가는 동작을 2~3초로 천천히'],
+    warnings: ['반드시 문을 잠그고, 문이 당기는 방향으로 열리지 않는지 확인하세요'],
+    voiceCoaching: ['당기세요!', '팔꿈치 뒤로', '천천히 내려가요', '가슴 펴고'],
+  },
+  {
+    id: 'reverse_plank',
+    name: '리버스 플랭크',
+    bodyPart: 'back',
+    secondaryParts: ['core', 'shoulder'],
+    equipment: 'bodyweight',
+    difficulty: 'intermediate',
+    defaultSets: 3,
+    defaultReps: '30초',
+    restSeconds: 45,
+    caloriesPerSet: 4,
+    guide: [
+      '바닥에 앉아 다리를 앞으로 뻗고 손을 엉덩이 뒤에 짚습니다 (손가락은 발 쪽)',
+      '엉덩이를 들어 올려 어깨부터 발뒤꿈치까지 일직선을 만듭니다',
+      '가슴을 열고 시선은 천장을 향합니다',
+      '자세를 유지하며 버팁니다',
+    ],
+    tips: ['엉덩이가 처지지 않도록 둔근을 조이세요', '어렵다면 무릎을 굽혀 테이블탑 자세로 하세요'],
+    warnings: ['손목 통증이 있으면 주먹이나 팔꿈치로 지지하세요'],
+    voiceCoaching: ['엉덩이 들고', '일직선 유지!', '가슴 여세요', '조금만 더!'],
+  },
+  {
+    id: 'incline_pike_pushup',
+    name: '인클라인 파이크 푸시업',
+    bodyPart: 'shoulder',
+    secondaryParts: ['arms'],
+    equipment: 'bodyweight',
+    difficulty: 'beginner',
+    defaultSets: 3,
+    defaultReps: '10',
+    restSeconds: 60,
+    caloriesPerSet: 5,
+    guide: [
+      '의자나 소파 앞에 서서 양손을 좌석 위에 어깨너비로 짚습니다',
+      '엉덩이를 높이 들어 몸을 거꾸로 된 V자로 만듭니다',
+      '팔꿈치를 굽혀 정수리를 의자 쪽으로 내립니다',
+      '어깨로 밀어 올려 처음 자세로 돌아옵니다',
+    ],
+    tips: ['파이크 푸시업의 쉬운 버전입니다', '팔꿈치는 바깥이 아닌 뒤쪽 45도로'],
+    warnings: ['의자가 밀리지 않도록 벽에 붙여 두세요'],
+    voiceCoaching: ['머리 내리고...', '어깨로 밀어요!', '엉덩이 높게', '좋아요!'],
+  },
+  {
+    id: 'hindu_pushup',
+    name: '힌두 푸시업',
+    bodyPart: 'shoulder',
+    secondaryParts: ['chest', 'arms'],
+    equipment: 'bodyweight',
+    difficulty: 'intermediate',
+    defaultSets: 3,
+    defaultReps: '10',
+    restSeconds: 60,
+    caloriesPerSet: 7,
+    guide: [
+      '다운독 자세(엉덩이를 높이 든 V자)에서 시작합니다',
+      '팔꿈치를 굽히며 가슴을 바닥 가까이 스치듯 앞으로 내려갑니다',
+      '팔을 펴며 가슴을 들어 올려 업독(코브라) 자세가 됩니다',
+      '엉덩이를 다시 들어 올려 다운독으로 돌아옵니다',
+    ],
+    tips: ['물 흐르듯 이어지는 동작으로 어깨 가동성도 좋아집니다', '호흡: 내려갈 때 들이쉬고 올라올 때 내쉬기'],
+    warnings: ['허리 통증이 있으면 업독 구간을 작게 하세요'],
+    voiceCoaching: ['스치듯 내려가요', '가슴 들고!', '엉덩이 올려요', '부드럽게!'],
+  },
+  {
+    id: 'elevated_pike_pushup',
+    name: '발 올린 파이크 푸시업',
+    bodyPart: 'shoulder',
+    secondaryParts: ['arms'],
+    equipment: 'bodyweight',
+    difficulty: 'advanced',
+    defaultSets: 3,
+    defaultReps: '8',
+    restSeconds: 90,
+    caloriesPerSet: 7,
+    guide: [
+      '발을 의자나 소파 위에 올리고 손은 바닥에 어깨너비로 짚습니다',
+      '엉덩이를 높이 들어 상체가 바닥과 수직에 가깝게 만듭니다',
+      '팔꿈치를 굽혀 정수리를 바닥 쪽으로 천천히 내립니다',
+      '어깨로 강하게 밀어 올립니다',
+    ],
+    tips: ['물구나무 푸시업 전 단계 운동입니다', '손은 발 쪽으로 가까울수록 어려워집니다'],
+    warnings: ['머리를 바닥에 부딪치지 않도록 천천히 내려가세요'],
+    voiceCoaching: ['천천히 내려가요', '밀어 올려요!', '코어 단단히', '한 번 더!'],
+  },
+  {
+    id: 'wall_handstand_hold',
+    name: '벽 물구나무 버티기',
+    bodyPart: 'shoulder',
+    secondaryParts: ['core', 'arms'],
+    equipment: 'bodyweight',
+    difficulty: 'advanced',
+    defaultSets: 3,
+    defaultReps: '20초',
+    restSeconds: 90,
+    caloriesPerSet: 5,
+    guide: [
+      '벽을 등지고 바닥에 손을 짚은 뒤 발을 한 발씩 벽에 올려 걸어 올라갑니다',
+      '몸이 바닥과 최대한 수직이 되도록 손을 벽 쪽으로 옮깁니다',
+      '팔을 쭉 펴고 어깨를 귀 쪽으로 밀어 올린 채 버팁니다',
+      '내려올 때는 발을 한 발씩 천천히 걸어 내려옵니다',
+    ],
+    tips: ['배와 엉덩이에 힘을 줘 허리가 꺾이지 않게 하세요', '처음엔 45도 정도만 올라가도 충분합니다'],
+    warnings: ['혈압·눈 질환이 있으면 하지 마세요', '주변에 부딪힐 물건이 없는지 확인하세요'],
+    voiceCoaching: ['어깨 밀어 올리고', '배에 힘!', '버티세요!', '거의 다 왔어요'],
+  },
+  {
+    id: 'wall_slide',
+    name: '월 슬라이드',
+    bodyPart: 'shoulder',
+    secondaryParts: ['back'],
+    equipment: 'bodyweight',
+    difficulty: 'beginner',
+    defaultSets: 3,
+    defaultReps: '12',
+    restSeconds: 30,
+    caloriesPerSet: 3,
+    guide: [
+      '벽에 등, 엉덩이, 뒤통수를 붙이고 섭니다',
+      '팔을 W자로 만들어 팔꿈치와 손등을 벽에 댑니다',
+      '팔이 벽에서 떨어지지 않게 하며 위로 밀어 올려 Y자를 만듭니다',
+      '날개뼈를 아래로 당기며 W자로 내립니다',
+    ],
+    tips: ['운동 전 어깨 워밍업으로도 좋습니다', '허리가 벽에서 뜨지 않게 갈비뼈를 내리세요'],
+    warnings: ['팔이 벽에서 뜨는 지점까지만 올리세요'],
+    voiceCoaching: ['벽에 붙이고', '위로 미끄러지듯', '날개뼈 내리고', '천천히!'],
+  },
+  {
+    id: 'prone_swimmer',
+    name: '엎드려 스위머',
+    bodyPart: 'shoulder',
+    secondaryParts: ['back'],
+    equipment: 'bodyweight',
+    difficulty: 'beginner',
+    defaultSets: 3,
+    defaultReps: '10',
+    restSeconds: 45,
+    caloriesPerSet: 4,
+    guide: [
+      '바닥에 엎드려 팔을 머리 위로 뻗고 가슴과 팔을 살짝 띄웁니다',
+      '팔을 옆으로 돌려 허리 뒤에서 손을 모읍니다 (평영하듯)',
+      '같은 경로로 팔을 다시 머리 위로 보냅니다',
+      '동작 내내 팔이 바닥에 닿지 않게 유지합니다',
+    ],
+    tips: ['후면 삼각근과 회전근개를 함께 강화합니다'],
+    warnings: ['어깨가 걸리는 느낌이 있으면 범위를 줄이세요'],
+    voiceCoaching: ['크게 돌려요', '손 모으고', '다시 앞으로', '팔 띄우고!'],
+  },
+  {
+    id: 'arm_circles',
+    name: '암 서클',
+    bodyPart: 'shoulder',
+    equipment: 'bodyweight',
+    difficulty: 'beginner',
+    defaultSets: 2,
+    defaultReps: '30초',
+    restSeconds: 30,
+    caloriesPerSet: 3,
+    guide: [
+      '발을 어깨너비로 벌리고 팔을 양옆으로 어깨 높이까지 뻗습니다',
+      '작은 원을 그리며 앞으로 15초 돌립니다',
+      '방향을 바꿔 뒤로 15초 돌립니다',
+      '어깨가 타는 느낌이 들 때까지 팔을 내리지 않습니다',
+    ],
+    tips: ['원을 점점 크게 하면 강도가 올라갑니다', '물병을 쥐면 난이도를 높일 수 있습니다'],
+    warnings: ['어깨를 으쓱 올리지 마세요'],
+    voiceCoaching: ['팔 내리지 마세요!', '방향 바꿔요', '조금만 더!', '좋아요!'],
+  },
+  {
+    id: 'wall_walk',
+    name: '월 워크',
+    bodyPart: 'shoulder',
+    secondaryParts: ['core', 'arms'],
+    equipment: 'bodyweight',
+    difficulty: 'advanced',
+    defaultSets: 3,
+    defaultReps: '4',
+    restSeconds: 90,
+    caloriesPerSet: 8,
+    guide: [
+      '벽을 등지고 푸시업 자세로 엎드려 발바닥을 벽에 댑니다',
+      '발로 벽을 걸어 올라가며 손을 벽 쪽으로 한 걸음씩 옮깁니다',
+      '가슴이 벽에 가까워질 때까지 올라갑니다 (가능한 만큼)',
+      '같은 순서로 천천히 걸어 내려옵니다 (1회)',
+    ],
+    tips: ['몸통을 단단히 고정해 허리가 꺾이지 않게 하세요'],
+    warnings: ['처음엔 절반 높이까지만 올라가세요', '혈압·눈 질환이 있으면 피하세요'],
+    voiceCoaching: ['한 걸음씩', '배에 힘!', '천천히 내려와요', '좋아요!'],
+  },
+
 ];
+
+// 영어일 때 이름·안내·팁·주의·음성 코칭을 영어본으로 바꾼다 (data/exercisesEn)
+if (isEn) applyEnglishExerciseText(exercises);
+
+// ===== 맨몸 홈트 필터 =====
+// equipment가 'bodyweight'/'none'이어도 집에 흔치 않은 도구가 필요한 운동은 제외한다.
+// (의자·소파·벽·문틀·수건 정도는 집에 있다고 본다)
+export const HOME_GEAR_REQUIRED: Record<string, string> = {
+  pullup: '철봉',
+  hanging_leg_raise: '철봉',
+  chest_dips: '평행봉',
+  dips: '평행봉',
+  ab_wheel_rollout: 'AB 롤러',
+  svend_press: '원판',
+  plate_squeeze_press: '원판',
+  kettlebell_swing: '케틀벨',
+  battle_rope: '배틀 로프',
+  sled_push: '슬레드',
+  swiss_ball_crunch: '짐볼',
+  box_jump: '점프 박스',
+  jump_rope: '줄넘기',
+  dragon_flag: '벤치',
+};
+
+/**
+ * 맨몸 코스의 기본 동작 우선순위. 같은 부위·같은 난이도라면 이 순서로 먼저 고른다.
+ * (이름순으로 고르면 스쿼트·푸시업 같은 기본기가 빠지는 문제를 막는다)
+ */
+export const STAPLE_ORDER: string[] = [
+  // 하체
+  'squat', 'glute_bridge', 'lunge', 'reverse_lunge', 'wall_sit', 'calf_raise', 'sumo_squat', 'bulgarian_split_squat', 'jump_squat',
+  // 가슴
+  'pushup', 'incline_pushup', 'wide_pushup', 'diamond_pushup', 'decline_pushup',
+  // 등
+  'superman', 'prone_ytw', 'doorframe_row', 'reverse_snow_angel', 'prone_pulldown', 'towel_row', 'reverse_plank',
+  // 어깨
+  'pike_pushup', 'incline_pike_pushup', 'wall_slide', 'prone_swimmer', 'arm_circles', 'hindu_pushup', 'elevated_pike_pushup',
+  // 팔
+  'bent_knee_chair_dip', 'tricep_dip', 'towel_bicep_curl',
+  // 코어
+  'plank', 'dead_bug', 'bird_dog', 'crunch', 'side_plank', 'mountain_climber', 'leg_raise', 'russian_twist', 'bicycle_crunch',
+  // 유산소
+  'jumping_jack', 'high_knees', 'inchworm', 'shadow_boxing', 'speed_skater', 'burpee',
+];
+const stapleRank = (id: string) => {
+  const i = STAPLE_ORDER.indexOf(id);
+  return i < 0 ? 999 : i;
+};
+
+/** 도구 없이 집에서 할 수 있는 맨몸 운동인가 */
+export function isHomeBodyweight(e: Pick<Exercise, 'id' | 'equipment'>): boolean {
+  return (e.equipment === 'bodyweight' || e.equipment === 'none') && !HOME_GEAR_REQUIRED[e.id];
+}
 
 // ===== 분할 루틴 정의 =====
 
@@ -3581,19 +3993,19 @@ export interface SplitDef {
 
 export const SPLIT_DEFS: Record<string, Record<'A' | 'B' | 'C', SplitDef>> = {
   gain: {
-    A: { label: 'A 가슴·삼두', emoji: '🫁', desc: '가슴 + 삼두', parts: ['chest', 'arms'] },
-    B: { label: 'B 등·이두', emoji: '🔙', desc: '등 + 이두', parts: ['back', 'arms'] },
-    C: { label: 'C 하체·어깨', emoji: '🦵', desc: '하체 + 어깨', parts: ['legs', 'shoulder'] },
+    A: { label: tr('A 가슴·삼두', 'A Chest & Triceps'), emoji: '🫁', desc: tr('가슴 + 삼두', 'Chest + Triceps'), parts: ['chest', 'arms'] },
+    B: { label: tr('B 등·이두', 'B Back & Biceps'), emoji: '🔙', desc: tr('등 + 이두', 'Back + Biceps'), parts: ['back', 'arms'] },
+    C: { label: tr('C 하체·어깨', 'C Legs & Shoulders'), emoji: '🦵', desc: tr('하체 + 어깨', 'Legs + Shoulders'), parts: ['legs', 'shoulder'] },
   },
   lose: {
-    A: { label: 'A 상체', emoji: '💪', desc: '가슴 + 등 + 어깨', parts: ['chest', 'back', 'shoulder'] },
-    B: { label: 'B 하체·코어', emoji: '🦵', desc: '하체 + 코어', parts: ['legs', 'core'] },
-    C: { label: 'C 전신·유산소', emoji: '🏃', desc: '유산소 + 팔 + 코어', parts: ['cardio', 'arms', 'core'] },
+    A: { label: tr('A 상체', 'A Upper Body'), emoji: '💪', desc: tr('가슴 + 등 + 어깨', 'Chest + Back + Shoulders'), parts: ['chest', 'back', 'shoulder'] },
+    B: { label: tr('B 하체·코어', 'B Legs & Core'), emoji: '🦵', desc: tr('하체 + 코어', 'Legs + Core'), parts: ['legs', 'core'] },
+    C: { label: tr('C 전신·유산소', 'C Full Body & Cardio'), emoji: '🏃', desc: tr('유산소 + 팔 + 코어', 'Cardio + Arms + Core'), parts: ['cardio', 'arms', 'core'] },
   },
   maintain: {
-    A: { label: 'A 밀기', emoji: '🫁', desc: '가슴 + 어깨 + 삼두', parts: ['chest', 'shoulder', 'arms'] },
-    B: { label: 'B 당기기', emoji: '🔙', desc: '등 + 이두', parts: ['back', 'arms'] },
-    C: { label: 'C 하체·코어', emoji: '🦵', desc: '하체 + 코어', parts: ['legs', 'core'] },
+    A: { label: tr('A 밀기', 'A Push'), emoji: '🫁', desc: tr('가슴 + 어깨 + 삼두', 'Chest + Shoulders + Triceps'), parts: ['chest', 'shoulder', 'arms'] },
+    B: { label: tr('B 당기기', 'B Pull'), emoji: '🔙', desc: tr('등 + 이두', 'Back + Biceps'), parts: ['back', 'arms'] },
+    C: { label: tr('C 하체·코어', 'C Legs & Core'), emoji: '🦵', desc: tr('하체 + 코어', 'Legs + Core'), parts: ['legs', 'core'] },
   },
 };
 
@@ -3743,7 +4155,8 @@ export interface WorkoutPlan {
 export function generateWorkoutPlan(
   goal: 'lose' | 'gain' | 'maintain',
   experience: 'beginner' | 'intermediate' | 'advanced',
-  targetParts: BodyPart[]
+  targetParts: BodyPart[],
+  options: { bodyweightOnly?: boolean } = {}
 ): WorkoutPlan {
   const difficultyFilter: Difficulty[] =
     experience === 'beginner'
@@ -3754,7 +4167,8 @@ export function generateWorkoutPlan(
 
   // Filter exercises by body parts and difficulty
   const available = exercises.filter(
-    (e) => targetParts.includes(e.bodyPart) && difficultyFilter.includes(e.difficulty)
+    (e) => targetParts.includes(e.bodyPart) && difficultyFilter.includes(e.difficulty) &&
+           (!options.bodyweightOnly || isHomeBodyweight(e))
   );
 
   // 경험·목표별 볼륨 설정
@@ -3794,10 +4208,10 @@ export function generateWorkoutPlan(
   const estimatedCalories = plan.reduce((sum, p) => sum + p.exercise.caloriesPerSet * p.setDetails.length, 0);
   const estimatedMinutes = Math.round(totalSets * 1.5 + totalSets * (plan[0]?.restSeconds || 60) / 60);
 
-  const goalNames = { lose: '체중 감량', gain: '근육 증가', maintain: '체력 향상' };
+  const goalNames = { lose: tr('체중 감량', 'Fat Loss'), gain: tr('근육 증가', 'Muscle Gain'), maintain: tr('체력 향상', 'Fitness') };
 
   return {
-    name: `${goalNames[goal]} 워크아웃`,
+    name: tr(`${goalNames[goal]} 워크아웃`, `${goalNames[goal]} Workout`),
     exercises: plan,
     estimatedMinutes,
     estimatedCalories,
@@ -3820,6 +4234,12 @@ export function generateSplitPlan(
     savedWeights?: Record<string, number>;
     blacklist?: string[];
     oneRM?: { bench: number; squat: number; deadlift: number };
+    /** true면 도구 없는 맨몸 운동만 */
+    bodyweightOnly?: boolean;
+    /** 볼륨(운동 수·세트)을 정할 레벨. 없으면 experience (코스에서 난이도만 올릴 때 사용) */
+    volumeLevel?: Difficulty;
+    /** 같은 부위 안에서 어려운 동작부터 고른다 (코스 강화 단계) */
+    preferHarder?: boolean;
   } = {}
 ): WorkoutPlan {
   const splitDefs = SPLIT_DEFS[goal] || SPLIT_DEFS.maintain;
@@ -3839,7 +4259,8 @@ export function generateSplitPlan(
   const available = exercises.filter(
     (e) => targetParts.includes(e.bodyPart) &&
            difficultyFilter.includes(e.difficulty) &&
-           !blacklist.includes(e.id)
+           !blacklist.includes(e.id) &&
+           (!options.bodyweightOnly || isHomeBodyweight(e))
   );
 
   // 경험·목표별 볼륨 설정 (Schoenfeld 2017 / RP Strength / NSCA 4th ed.)
@@ -3848,9 +4269,39 @@ export function generateSplitPlan(
     intermediate: { lose: { exercises: 5, sets: 3, reps: '15', restMult: 0.75 }, gain: { exercises: 5, sets: 4, reps: '10', restMult: 1.25 }, maintain: { exercises: 5, sets: 3, reps: '12', restMult: 1.00 } },
     advanced:     { lose: { exercises: 6, sets: 4, reps: '15', restMult: 0.75 }, gain: { exercises: 6, sets: 5, reps: '10', restMult: 1.25 }, maintain: { exercises: 6, sets: 4, reps: '12', restMult: 1.00 } },
   };
-  const cfg = volumeCfg[experience]?.[goal] ?? volumeCfg.beginner.maintain;
+  const cfg = volumeCfg[options.volumeLevel ?? experience]?.[goal] ?? volumeCfg.beginner.maintain;
   const count = cfg.exercises;
   let selected: Exercise[];
+
+  // 결정적 + 부위 균형 선택: 분할의 부위를 돌아가며 하나씩 (예: 가슴→등→어깨→가슴…)
+  const diffRank: Record<Difficulty, number> = { beginner: 0, intermediate: 1, advanced: 2 };
+  const pickBalanced = (pool: Exercise[], n: number, already: Exercise[] = []): Exercise[] => {
+    const out = [...already];
+    const used = new Set(out.map((e) => e.id));
+    const groups = targetParts.map((part) =>
+      pool
+        .filter((e) => e.bodyPart === part && !used.has(e.id))
+        .sort((a, b) =>
+          (options.preferHarder ? diffRank[b.difficulty] - diffRank[a.difficulty] : diffRank[a.difficulty] - diffRank[b.difficulty]) ||
+          stapleRank(a.id) - stapleRank(b.id) ||
+          a.name.localeCompare(b.name))
+    );
+    // 이미 고른 운동의 부위 수만큼 그 부위는 뒤로 미룬다
+    const counts = targetParts.map((part) => out.filter((e) => e.bodyPart === part).length);
+    while (out.length < n && groups.some((g) => g.length)) {
+      let gi = -1;
+      for (let i = 0; i < groups.length; i++) {
+        if (!groups[i].length) continue;
+        if (gi < 0 || counts[i] < counts[gi]) gi = i;
+      }
+      const ex = groups[gi].shift()!;
+      if (used.has(ex.id)) continue;
+      used.add(ex.id);
+      out.push(ex);
+      counts[gi]++;
+    }
+    return out;
+  };
 
   if (options.savedExerciseIds && options.savedExerciseIds.length > 0) {
     // 저장된 운동 목록 사용 (블랙리스트 제외된 운동은 대체)
@@ -3858,25 +4309,12 @@ export function generateSplitPlan(
     for (const id of options.savedExerciseIds) {
       if (blacklist.includes(id)) continue;
       const ex = exercises.find((e) => e.id === id);
-      if (ex) selected.push(ex);
+      if (ex && (!options.bodyweightOnly || isHomeBodyweight(ex))) selected.push(ex);
     }
-    // 부족하면 추가
-    if (selected.length < count) {
-      const usedIds = new Set(selected.map((e) => e.id));
-      const extras = available.filter((e) => !usedIds.has(e.id));
-      // 결정적 정렬: 난이도 → 이름 순
-      extras.sort((a, b) => a.difficulty.localeCompare(b.difficulty) || a.name.localeCompare(b.name));
-      for (const ex of extras) {
-        if (selected.length >= count) break;
-        selected.push(ex);
-      }
-    }
+    // 부족하면 부위 균형을 맞춰 추가
+    if (selected.length < count) selected = pickBalanced(available, count, selected);
   } else {
-    // 첫 번째 생성: 결정적 정렬 (난이도 → 이름 순)으로 선택
-    const sorted = [...available].sort(
-      (a, b) => a.difficulty.localeCompare(b.difficulty) || a.name.localeCompare(b.name)
-    );
-    selected = sorted.slice(0, Math.min(count, sorted.length));
+    selected = pickBalanced(available, count);
   }
 
   const plan = selected.map((exercise) => {
@@ -3906,7 +4344,7 @@ export function generateSplitPlan(
   const estimatedMinutes = Math.round(totalSets * 1.5 + totalSets * (plan[0]?.restSeconds || 60) / 60);
 
   return {
-    name: `${splitDef.label} 워크아웃`,
+    name: tr(`${splitDef.label} 워크아웃`, `${splitDef.label} Workout`),
     exercises: plan,
     estimatedMinutes,
     estimatedCalories,

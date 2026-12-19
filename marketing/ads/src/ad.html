@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>심핏 광고 소재</title>
+<!--
+  심핏 8주 맨몸 홈트 플랜 — 광고 소재 템플릿
+  사용: ad.html?c=<컨셉>&m=<video|static>&w=1080&h=1920
+    c: pushup | monday | norenew | back | routine | demo
+    lang: ko (기본) | en — 영어 문구, screens/en/ 앱 화면
+    m: video (기본, 타임라인 애니메이션) | static (피드용 한 장)
+  렌더: node render.js  (프레임별 스크린샷 → ffmpeg)
+  모든 애니메이션은 CSS animation 이고, window.seek(초) 로 결정적으로 이동한다.
+-->
+<style>
+@font-face { font-family: P; font-weight: 500; src: url(fonts/Pretendard-Medium.woff2) format('woff2'); }
+@font-face { font-family: P; font-weight: 700; src: url(fonts/Pretendard-Bold.woff2) format('woff2'); }
+@font-face { font-family: P; font-weight: 800; src: url(fonts/Pretendard-ExtraBold.woff2) format('woff2'); }
+@font-face { font-family: P; font-weight: 900; src: url(fonts/Pretendard-Black.woff2) format('woff2'); }
+
+:root { --mint: #4EEEB0; --mint2: #3BC494; --bg: #0D0D0D; --card: #1A1A1A; --line: #2A2A2A; --mut: #9CA3AF; --warn: #FFB84D; --red: #FF5A5F; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #000; }
+body { font-family: P, sans-serif; color: #fff; word-break: keep-all; }
+#stage {
+  position: relative; overflow: hidden; background: radial-gradient(120% 70% at 50% 0%, #133528 0%, var(--bg) 55%);
+  width: var(--W); height: var(--H);
+}
+/* 릴스/스토리 UI가 덮는 영역을 피한 안전 영역 */
+.safe { position: absolute; left: 70px; right: 70px; top: calc(var(--H) * 0.11); bottom: calc(var(--H) * 0.19); }
+/* 생성형 AI 고지 (노래: Gemini, 3D 모델 얼굴: Codex, 배경 사진: 나노바나나) */
+.aidisc { position: absolute; left: 0; right: 0; bottom: calc(var(--H) * 0.165); text-align: center; font-weight: 500; font-size: calc(var(--W) * .024); color: rgba(255,255,255,.7); z-index: 50; }
+.aidisc span { background: rgba(0,0,0,.55); padding: 6px 16px; border-radius: 999px; }
+.static .aidisc { bottom: calc(var(--H) * 0.02); }
+.scene { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 36px; }
+
+/* ── 애니메이션 프리미티브: --d 시작, --o 퇴장 ── */
+.a { opacity: 0; animation: var(--in, up) .55s cubic-bezier(.2,.8,.2,1) var(--d, 0s) both, out .3s ease-in var(--o, 999s) forwards; }
+@keyframes up   { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+@keyframes pop  { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes left { from { opacity: 0; transform: translateX(-80px); } to { opacity: 1; transform: none; } }
+@keyframes out  { to { opacity: 0; transform: translateY(-30px); } }
+.pop  { --in: pop; }  .fade { --in: fade; }  .left { --in: left; }
+/* 하이라이트(탭) */
+.hl { animation: var(--in, up) .55s cubic-bezier(.2,.8,.2,1) var(--d, 0s) both, tap .35s ease var(--t, 999s) forwards, out .3s ease-in var(--o, 999s) forwards; }
+@keyframes tap { 0% { transform: scale(1); } 40% { transform: scale(.94); } 100% { transform: scale(1.04); background: rgba(78,238,176,.18); border-color: var(--mint); color: var(--mint); } }
+.strike { position: relative; display: inline-block; }
+.strike::after { content: ''; position: absolute; left: -4%; right: -4%; top: 52%; height: 12px; background: var(--red); transform-origin: left; transform: scaleX(0); animation: draw .35s ease-out var(--s, 999s) forwards; }
+@keyframes draw { to { transform: scaleX(1); } }
+.grow { transform-origin: bottom; animation: var(--in, up) .5s ease var(--d, 0s) both, rise .6s cubic-bezier(.2,.8,.2,1) var(--d, 0s) both, out .3s ease-in var(--o, 999s) forwards; }
+@keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.fillbar { transform-origin: left; animation: fillx 2.4s ease-in-out var(--d, 0s) both; }
+@keyframes fillx { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ── 타이포 ── */
+.h1 { font-weight: 900; font-size: calc(var(--W) * .118); line-height: 1.12; letter-spacing: -0.02em; }
+.h2 { font-weight: 900; font-size: calc(var(--W) * .085); line-height: 1.18; letter-spacing: -0.02em; }
+.h3 { font-weight: 800; font-size: calc(var(--W) * .056); line-height: 1.3; }
+.p  { font-weight: 700; font-size: calc(var(--W) * .042); line-height: 1.45; color: #D1D5DB; }
+.mint { color: var(--mint); }
+.mut { color: var(--mut); }
+.emoji { font-size: calc(var(--W) * .16); line-height: 1; }
+.kicker { font-weight: 800; font-size: calc(var(--W) * .04); color: var(--mint); letter-spacing: .04em; }
+
+/* ── 컴포넌트 ── */
+.chips { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; }
+.chip { font-weight: 800; font-size: calc(var(--W) * .05); padding: 26px 44px; border-radius: 999px; background: var(--card); border: 4px solid var(--line); }
+.tiles { display: flex; gap: 28px; width: 100%; }
+.tile { flex: 1; background: var(--card); border: 3px solid var(--line); border-radius: 36px; padding: 44px 16px; }
+.tile b { display: block; font-weight: 900; font-size: calc(var(--W) * .075); color: var(--mint); }
+.tile span { display: block; margin-top: 10px; font-weight: 700; font-size: calc(var(--W) * .036); color: #D1D5DB; }
+.phone { position: relative; width: calc(var(--W) * .62); aspect-ratio: 780 / 1688; border-radius: 64px; padding: 18px; background: #0a0a0a; border: 4px solid #3a3a3a; box-shadow: 0 40px 120px rgba(78,238,176,.18), 0 0 0 2px #111 inset; }
+.phone img { width: 100%; height: 100%; border-radius: 48px; display: block; object-fit: cover; object-position: top; }
+.phone .scr { position: absolute; inset: 18px; }
+.phone.sm { width: calc(var(--W) * .5); }
+.cap { font-weight: 800; font-size: calc(var(--W) * .05); background: var(--mint); color: #062018; padding: 16px 34px; border-radius: 20px; }
+.ladder { display: flex; align-items: flex-end; gap: 22px; height: calc(var(--H) * .3); width: 100%; }
+.step { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; }
+.step .bar { border-radius: 24px 24px 8px 8px; background: linear-gradient(180deg, var(--mint), var(--mint2)); }
+.step .wk { font-weight: 900; font-size: calc(var(--W) * .04); color: var(--mint); margin-bottom: 10px; }
+.step .nm { font-weight: 800; font-size: calc(var(--W) * .031); line-height: 1.3; margin-top: 14px; color: #E5E7EB; min-height: 2.6em; }
+.weekbar { width: 100%; background: var(--card); border-radius: 30px; padding: 34px; border: 3px solid var(--line); }
+.weekbar .track { height: 26px; border-radius: 13px; background: #2b2b2b; overflow: hidden; }
+.weekbar .track i { display: block; height: 100%; background: var(--mint); }
+.weekbar .lbls { display: flex; justify-content: space-between; margin-top: 18px; font-weight: 800; font-size: calc(var(--W) * .03); color: var(--mut); }
+.notif { width: 100%; text-align: left; background: rgba(40,40,40,.92); border-radius: 36px; padding: 34px 40px; border: 2px solid #3a3a3a; display: flex; gap: 28px; align-items: center; }
+.notif .ic { width: 96px; height: 96px; border-radius: 24px; background: #555; display: grid; place-items: center; font-size: 54px; flex: none; }
+.notif b { display: block; font-weight: 800; font-size: calc(var(--W) * .038); }
+.notif span { display: block; font-weight: 600; font-size: calc(var(--W) * .033); color: #C9CDD3; margin-top: 6px; }
+.price { width: 100%; background: var(--card); border: 5px solid var(--mint); border-radius: 44px; padding: 50px 50px; text-align: left; position: relative; }
+.price.alt { border-color: var(--line); border-width: 3px; padding: 36px 50px; }
+.price .t { font-weight: 900; font-size: calc(var(--W) * .062); }
+.price .v { font-weight: 900; font-size: calc(var(--W) * .075); position: absolute; right: 50px; top: 50%; transform: translateY(-50%); }
+.price.alt .t, .price.alt .v { font-size: calc(var(--W) * .05); }
+.price .s { font-weight: 700; font-size: calc(var(--W) * .034); color: var(--mut); margin-top: 8px; }
+.badge { display: inline-block; font-weight: 900; font-size: calc(var(--W) * .03); background: var(--mint); color: #062018; padding: 6px 18px; border-radius: 12px; vertical-align: middle; margin-left: 14px; }
+.moves { width: 100%; display: flex; flex-direction: column; gap: 24px; }
+.move { display: flex; align-items: center; gap: 30px; background: var(--card); border: 3px solid var(--line); border-radius: 32px; padding: 30px 36px; text-align: left; }
+.move .n { width: 84px; height: 84px; border-radius: 50%; background: rgba(78,238,176,.15); color: var(--mint); font-weight: 900; font-size: calc(var(--W) * .045); display: grid; place-items: center; flex: none; }
+.move b { display: block; font-weight: 900; font-size: calc(var(--W) * .048); }
+.move span { display: block; font-weight: 700; font-size: calc(var(--W) * .032); color: var(--mut); margin-top: 6px; }
+.endcard .logo { font-weight: 900; font-size: calc(var(--W) * .07); color: var(--mint); letter-spacing: .08em; }
+.cta { font-weight: 900; font-size: calc(var(--W) * .056); background: var(--mint); color: #062018; padding: 40px 70px; border-radius: 999px; box-shadow: 0 20px 60px rgba(78,238,176,.35); animation: var(--in, up) .55s cubic-bezier(.2,.8,.2,1) var(--d, 0s) both, pulse 1.2s ease-in-out calc(var(--d, 0s) + .6s) infinite; }
+@keyframes pulse { 50% { transform: scale(1.05); } }
+.fine { font-weight: 700; font-size: calc(var(--W) * .03); color: var(--mut); }
+.steps-label { font-weight: 900; font-size: calc(var(--W) * .05); }
+
+/* ── 정적(피드) 레이아웃 ── */
+.poster { position: absolute; inset: 0; padding: calc(var(--H) * .06) 70px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 28px; }
+.poster .grow1 { flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; width: 100%; overflow: hidden; }
+.poster .phone { width: auto; height: 100%; max-width: 70%; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: none; padding-bottom: 0; aspect-ratio: 780 / 1688; }
+.poster .phone img { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.poster .row { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.poster .pill { font-weight: 800; font-size: calc(var(--W) * .036); padding: 14px 28px; border-radius: 999px; background: rgba(78,238,176,.14); color: var(--mint); border: 2px solid rgba(78,238,176,.4); }
+.clipbox { width: 100%; border-radius: 40px; overflow: hidden; border: 4px solid #24302b; box-shadow: 0 30px 90px rgba(0,0,0,.5); position: relative; background: #101412; }
+.clipbox video { width: 100%; display: block; aspect-ratio: 16 / 9; }
+.clipname { position: absolute; left: 28px; top: 24px; font-weight: 900; font-size: calc(var(--W) * .05); background: rgba(13,13,13,.78); padding: 10px 24px; border-radius: 18px; }
+.clipname small { color: var(--mint); font-weight: 800; margin-left: 12px; font-size: .8em; }
+.cliprow { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; }
+.cliprow .clipbox { border-radius: 24px; border-width: 3px; }
+.cliprow .clipname { font-size: calc(var(--W) * .03); left: 12px; top: 10px; padding: 6px 12px; border-radius: 10px; }
+.static .a, .static .hl, .static .grow, .static .cta, .static .fillbar { animation: none !important; opacity: 1 !important; transform: none !important; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const C = q.get('c') || 'pushup';
+const MODE = q.get('m') || 'video';
+const EN = q.get('lang') === 'en';
+const T = (ko, en) => (EN ? en : ko);
+if (EN) document.documentElement.lang = 'en';
+const W = +(q.get('w') || 1080), H = +(q.get('h') || 1920);
+const stage = document.getElementById('stage');
+stage.style.setProperty('--W', W + 'px');
+stage.style.setProperty('--H', H + 'px');
+if (MODE === 'static') stage.classList.add('static');
+
+// a(시작초, 퇴장초) → style 문자열
+const a = (d, o) => `style="--d:${d}s;${o != null ? `--o:${o}s` : ''}"`;
+const shot = (n) => `screens/${EN ? 'en/' : ''}${n}.png`;
+const phone = (img, cls = '') => `<div class="phone ${cls}"><img src="${shot(img)}"></div>`;
+
+const DURATION = 15;
+const DEMO = '../../../assets/demos/';
+// 3D 동작 시연 클립 (tools/exercise-demos 렌더본). d~o 동안 보이고, d 시점부터 처음부터 재생
+// ?real=1 이면 real/<id>.mp4 (Gemini 웹으로 만든 실사 클립)가 있는 동작은 실사로 바꿔 섞는다
+const REAL = q.get('real') === '1' ? ['pushup', 'squat', 'glute_bridge', 'superman', 'plank', 'dead_bug'] : [];
+const clip = (id, name, sub, d, o, cls = 'a pop') =>
+  `<div class="clipbox ${cls}" ${a(d, o)}><video class="clip" src="${REAL.includes(id) ? 'real/' : DEMO}${id}.mp4" data-start="${d}" muted playsinline preload="auto"></video><span class="clipname">${name}${sub ? `<small>${sub}</small>` : ''}</span></div>`;
+
+const endcard = (d, line = T('8주 맨몸 홈트 플랜', '8-week bodyweight home plan')) => `
+  <div class="scene endcard">
+    <div class="a pop logo" ${a(d)}>${T('심핏', 'ULTRABODY')}</div>
+    <div class="a h2" ${a(d + .15)}>${line}</div>
+    <div class="a p" ${a(d + .3)}>${T('기구 없이 · 집에서 · 하루 20분', 'No equipment · At home · 20 min a day')}</div>
+    <div class="cta" ${a(d + .55)}>${T('1분 퀴즈로 내 플랜 받기 →', 'Take the 1-min quiz →')}</div>
+    <div class="a fine" ${a(d + .7)}>${T('1회 결제 · 자동 갱신 없음', 'Pay once · No auto-renewal')}</div>
+  </div>`;
+
+const CONCEPTS = {
+  // ① 간단한 챌린지 훅 + 퀴즈 진입 (BetterMe "Can you do 50 pushups?" 패턴의 심핏판)
+  pushup: {
+    video: `
+      <div class="scene">
+        <div class="a pop emoji" ${a(0, 3.0)}>💪</div>
+        <div class="a h1" ${a(.15, 3.0)}>${T('푸시업,<br>몇 개 하세요?', 'How many<br>push-ups<br>can you do?')}</div>
+        <div class="chips">
+          <div class="chip hl" style="--d:1.0s;--t:2.3s;--o:3.0s">${T('0개', '0')}</div>
+          <div class="chip a" ${a(1.15, 3.0)}>${T('1–5개', '1–5')}</div>
+          <div class="chip a" ${a(1.3, 3.0)}>${T('6–15개', '6–15')}</div>
+          <div class="chip a" ${a(1.45, 3.0)}>${T('16개+', '16+')}</div>
+        </div>
+      </div>
+      <div class="scene">
+        <div class="a h2" ${a(3.2, 5.6)}>${T('<span class="mint">0개</span>여도 괜찮아요', '<span class="mint">Zero?</span> That\'s fine')}</div>
+        ${clip('incline_pushup', T('1주차', 'Week 1'), T('의자 짚고 인클라인 푸시업', 'Incline push-up on a chair'), 3.4, 5.6)}
+        <div class="a p" ${a(3.8, 5.6)}>${T('지금 수준에서 시작해서<br>주마다 한 단계씩 올라가요', 'Start where you are.<br>Level up one step each week')}</div>
+      </div>
+      <div class="scene">
+        <div class="a kicker" ${a(5.8, 9.2)}>${T('심핏 8주 맨몸 코스 · 상체 예시', 'ULTRABODY 8-WEEK COURSE · UPPER BODY')}</div>
+        <div class="ladder">
+          ${T([['1주', '인클라인<br>푸시업', 30], ['3주', '와이드<br>푸시업', 50], ['5주', '다이아몬드<br>푸시업', 72], ['7주', '디클라인<br>푸시업', 100]], [['Wk 1', 'Incline<br>push-up', 30], ['Wk 3', 'Wide<br>push-up', 50], ['Wk 5', 'Diamond<br>push-up', 72], ['Wk 7', 'Decline<br>push-up', 100]])
+            .map(([w, n, h], i) => `<div class="step"><div class="a wk" ${a(6.0 + i * .45, 9.2)}>${w}</div><div class="bar grow" style="height:${h}%;--d:${6.0 + i * .45}s;--o:9.2s"></div><div class="a nm" ${a(6.1 + i * .45, 9.2)}>${n}</div></div>`).join('')}
+        </div>
+        <div class="a p" ${a(7.9, 9.2)}>${T('반복·세트·동작 난이도를<br>주차마다 조금씩', 'Reps, sets and difficulty<br>go up a little each week')}</div>
+      </div>
+      <div class="scene">
+        <div class="a h2" ${a(9.4, 12.6)}>${T('5주차엔 여기까지', 'By week 5')}</div>
+        ${clip('diamond_pushup', T('5주차', 'Week 5'), T('다이아몬드 푸시업', 'Diamond push-up'), 9.5, 12.6)}
+        <div class="a p" ${a(9.9, 12.6)}>${T('기구 없이, 내 체중만으로', 'No equipment. Just your body weight')}</div>
+      </div>
+      ${endcard(12.8)}`,
+    poster: `
+      <div class="kicker">${T('심핏 8주 맨몸 코스', 'ULTRABODY 8-WEEK BODYWEIGHT COURSE')}</div>
+      <div class="h2">${T('푸시업 <span class="mint">0개</span>여도<br>시작할 수 있어요', 'Can\'t do <span class="mint">a single</span><br>push-up? Start here')}</div>
+      <div class="row"><span class="pill">${T('내 수준에서 시작', 'Start at your level')}</span><span class="pill">${T('주차마다 한 단계씩', 'One step up each week')}</span></div>
+      <div class="grow1">${phone('04-pushup')}</div>`,
+  },
+
+  // ② 시간 기반 콜아웃 ("Starting Monday" 패턴)
+  monday: {
+    video: `
+      <div class="scene">
+        <div class="a pop emoji" ${a(0, 2.8)}>🛋️</div>
+        <div class="a h1" ${a(.15, 2.8)}>${T('월요일부터', 'Starting Monday')}</div>
+        <div class="a h1" ${a(.6, 2.8)}><span class="strike" style="--s:1.3s">${T('헬스장', 'the gym')}</span></div>
+        <div class="a pop h1 mint" ${a(1.7, 2.8)}>${T('거실에서', 'your living room')}</div>
+      </div>
+      <div class="scene">
+        <div class="a h2" ${a(3.0, 6.2)}>${T('필요한 건 이것뿐', 'All you need')}</div>
+        <div class="tiles">
+          <div class="tile a pop" ${a(3.4, 6.2)}><b>0</b><span>${T('기구', 'equipment')}</span></div>
+          <div class="tile a pop" ${a(3.7, 6.2)}><b>${T('20분', '20 min')}</b><span>${T('하루', 'a day')}</span></div>
+          <div class="tile a pop" ${a(4.0, 6.2)}><b>${T('주 3회', '3x')}</b><span>${T('추천', 'a week')}</span></div>
+        </div>
+        <div class="a p" ${a(4.6, 6.2)}>${T('매트 한 장, 의자, 문틀이면 충분해요', 'A mat, a chair and a doorframe. That\'s it')}</div>
+      </div>
+      <div class="scene">
+        <div class="a cap" ${a(6.4, 9.6)}>${T('주차마다 조금씩 어려워져요', 'A little harder every week')}</div>
+        <div class="a pop" ${a(6.5, 9.6)}>${phone('09-workout')}</div>
+      </div>
+      <div class="scene">
+        <div class="a h2" ${a(9.8, 12.6)}>${T('8주 맨몸 코스', '8-week bodyweight course')}</div>
+        <div class="weekbar a" ${a(9.9, 12.6)}>
+          <div class="track"><i class="fillbar" style="--d:10s"></i></div>
+          <div class="lbls">${T('<span>1주 적응</span><span>3주 기본기</span><span>5주 강화</span><span>7주 피크</span><span>8주 재측정</span>', '<span>Wk1 Adapt</span><span>Wk3 Basics</span><span>Wk5 Build</span><span>Wk7 Peak</span><span>Wk8 Retest</span>')}</div>
+        </div>
+        <div class="a h3" ${a(10.2, 12.6)}>${T('8주 뒤, 1주차와 비교해 보세요', 'In 8 weeks, compare yourself to week 1')}</div>
+      </div>
+      ${endcard(12.8, T('이번 주 월요일, 거실에서', 'This Monday, in your living room'))}`,
+    poster: `
+      <div class="kicker">${T('심핏 8주 맨몸 홈트 플랜', 'ULTRABODY 8-WEEK HOME WORKOUT PLAN')}</div>
+      <div class="h2">${T('월요일부터,<br><span class="mut" style="text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:10px">헬스장</span> <span class="mint">거실</span>에서', 'Starting Monday:<br><span class="mut" style="text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:10px">gym</span> <span class="mint">living room</span>')}</div>
+      <div class="row"><span class="pill">${T('기구 0개', 'No equipment')}</span><span class="pill">${T('하루 20분', '20 min a day')}</span><span class="pill">${T('자동 갱신 없음', 'No auto-renewal')}</span></div>
+      <div class="grow1">${phone('09-workout')}</div>`,
+  },
+
+  // ③ 오퍼/페인 — 자동결제 없음 (구독형 경쟁 앱과의 차별점)
+  norenew: {
+    video: `
+      <div class="scene">
+        <div class="notif a left" ${a(0, 3.2)}><div class="ic">💳</div><div><b>${T('정기결제 완료', 'Payment received')}</b><span>${T('구독이 자동으로 갱신되었습니다', 'Your subscription has auto-renewed')}</span></div></div>
+        <div class="a h2" ${a(.5, 3.2)}>${T('운동 앱 구독,<br>또 잊고<br>결제됐나요?', 'Forgot to cancel<br>your fitness app<br>again?')}</div>
+      </div>
+      <div class="scene">
+        <div class="a pop emoji" ${a(3.4, 6.2)}>🔒</div>
+        <div class="a h1" ${a(3.55, 6.2)}>${T('심핏은<br><span class="mint">한 번만</span><br>결제해요', 'UltraBody:<br>you pay<br><span class="mint">just once</span>')}</div>
+        <div class="a p" ${a(4.2, 6.2)}>${T('기간이 끝나도 자동으로 결제되지 않아요', 'No automatic charges when your plan ends')}</div>
+      </div>
+      <div class="scene">
+        <div class="price a pop" ${a(6.4, 10.2)}><div class="t">${T('8주 플랜', '8-week plan')}<span class="badge">${T('추천', 'BEST')}</span></div><div class="s">${T('1회 결제 · 자동 갱신 없음', 'Pay once · No auto-renewal')}</div><div class="v">${T('19,900원', '$14.99')}</div></div>
+        <div class="price alt a" ${a(6.8, 10.2)}><div class="t">${T('4주 플랜', '4-week plan')}</div><div class="s">${T('1회 결제 · 자동 갱신 없음', 'Pay once · No auto-renewal')}</div><div class="v">${T('12,900원', '$9.99')}</div></div>
+        <div class="a h2" ${a(7.6, 10.2)}>${T('8주 플랜 = 하루 <span class="mint">355원</span>', '8 weeks = <span class="mint">27¢</span> a day')}</div>
+        <div class="a p" ${a(8.1, 10.2)}>${T('해지 버튼 찾을 일이 없어요', 'No cancel button to hunt for')}</div>
+      </div>
+      <div class="scene">
+        <div class="a cap" ${a(10.4, 12.6)}>${T('결제 화면 그대로', 'The real checkout screen')}</div>
+        <div class="a pop" ${a(10.5, 12.6)}>${phone('07-paywall')}</div>
+      </div>
+      ${endcard(12.8, T('자동결제 없는 8주 홈트', '8-week home workouts, no auto-renewal'))}`,
+    poster: `
+      <div class="kicker">${T('심핏 8주 맨몸 홈트 플랜', 'ULTRABODY 8-WEEK HOME WORKOUT PLAN')}</div>
+      <div class="h2">${T('구독 말고,<br><span class="mint">한 번만</span> 결제하세요', 'Skip the subscription.<br>Pay <span class="mint">just once</span>')}</div>
+      <div class="row"><span class="pill">${T('8주 19,900원', '8 weeks $14.99')}</span><span class="pill">${T('하루 355원', '27¢ a day')}</span><span class="pill">${T('자동 갱신 없음', 'No auto-renewal')}</span></div>
+      <div class="grow1">${phone('07-paywall')}</div>`,
+  },
+
+  // ④ 부위 니치 — 등·어깨 (BetterMe의 버티컬별 소재/랜딩 분리 패턴)
+  back: {
+    video: `
+      <div class="scene">
+        <div class="a pop emoji" ${a(0, 2.8)}>🔙</div>
+        <div class="a h1" ${a(.15, 2.8)}>${T('기구 없이<br><span class="mint">등 운동</span><br>되나요?', '<span class="mint">Back workouts</span><br>with no<br>equipment?')}</div>
+      </div>
+      ${T([['prone_ytw', '엎드려 Y-T-W 레이즈', '날개뼈 모으기'], ['doorframe_row', '문틀 로우', '문틀 잡고 당기기'], ['reverse_snow_angel', '리버스 스노우 엔젤', '팔로 큰 원'], ['pike_pushup', '파이크 푸시업', '어깨로 밀기']], [['prone_ytw', 'Prone Y-T-W raise', 'Squeeze shoulder blades'], ['doorframe_row', 'Doorframe row', 'Grip and pull'], ['reverse_snow_angel', 'Reverse snow angel', 'Big arm circles'], ['pike_pushup', 'Pike push-up', 'Press with shoulders']])
+        .map(([id, n, d], i) => `<div class="scene">
+          <div class="a h2" ${a(3.0 + i * 1.6, 3.0 + (i + 1) * 1.6)}>${i === 0 ? T('문틀·바닥이면 돼요', 'Just a doorframe and floor') : `${i + 1}/4`}</div>
+          ${clip(id, n, d, 3.0 + i * 1.6, 3.0 + (i + 1) * 1.6)}
+        </div>`).join('')}
+      <div class="scene">
+        <div class="a cap" ${a(9.6, 12.6)}>${T('등·어깨 포함 맞춤 코스', 'Custom course with back & shoulders')}</div>
+        <div class="a pop" ${a(9.7, 12.6)}>${phone('03-info-back')}</div>
+      </div>
+      ${endcard(12.8, T('기구 없이 등·어깨까지', 'Back & shoulders, no equipment'))}`,
+    poster: `
+      <div class="kicker">${T('심핏 8주 맨몸 코스', 'ULTRABODY 8-WEEK BODYWEIGHT COURSE')}</div>
+      <div class="h2">${T('기구 없이<br><span class="mint">등·어깨</span> 운동', '<span class="mint">Back & shoulder</span><br>workouts, no equipment')}</div>
+      <div class="row"><span class="pill">${T('Y-T-W 레이즈', 'Y-T-W raise')}</span><span class="pill">${T('문틀 로우', 'Doorframe row')}</span><span class="pill">${T('파이크 푸시업', 'Pike push-up')}</span></div>
+      <div class="cliprow">${T([['prone_ytw', 'Y-T-W 레이즈'], ['doorframe_row', '문틀 로우'], ['reverse_snow_angel', '스노우 엔젤'], ['pike_pushup', '파이크 푸시업']], [['prone_ytw', 'Y-T-W raise'], ['doorframe_row', 'Doorframe row'], ['reverse_snow_angel', 'Snow angel'], ['pike_pushup', 'Pike push-up']]).map(([id, n]) => clip(id, n, '', 0, null, '')).join('')}</div>`,
+  },
+
+  // ⑥ 오늘 루틴 미리보기 (3D 시연 몽타주) — BetterMe의 "운동 미리보기" 패턴
+  routine: {
+    video: `
+      <div class="scene">
+        <div class="a pop emoji" ${a(0, 2.3)}>⏱️</div>
+        <div class="a h1" ${a(0.15, 2.3)}>${T('거실 20분,<br><span class="mint">오늘 루틴</span>', '20 min at home:<br><span class="mint">today\'s routine</span>')}</div>
+        <div class="a p" ${a(0.6, 2.3)}>${T('기구 없이 따라 하는 6동작', '6 moves, no equipment, just follow along')}</div>
+      </div>
+      ${T([['squat', '스쿼트', '3×12'], ['pushup', '푸시업', '3×10'], ['glute_bridge', '글루트 브릿지', '3×15'], ['superman', '슈퍼맨', '3×12'], ['plank', '플랭크', '30초×3'], ['dead_bug', '데드 버그', '3×10']], [['squat', 'Squat', '3×12'], ['pushup', 'Push-up', '3×10'], ['glute_bridge', 'Glute bridge', '3×15'], ['superman', 'Superman', '3×12'], ['plank', 'Plank', '30s×3'], ['dead_bug', 'Dead bug', '3×10']])
+        .map(([id, n, r], i) => `<div class="scene">
+          <div class="a kicker" ${a(2.4 + i * 1.7, 2.4 + (i + 1) * 1.7)}>${i + 1} / 6</div>
+          ${clip(id, n, r, 2.4 + i * 1.7, 2.4 + (i + 1) * 1.7, 'a fade')}
+        </div>`).join('')}
+      ${endcard(12.8, T('내 수준에 맞춘 8주 코스', '8-week course at your level'))}`,
+    poster: `
+      <div class="kicker">${T('심핏 8주 맨몸 코스', 'ULTRABODY 8-WEEK BODYWEIGHT COURSE')}</div>
+      <div class="h2">${T('거실 20분,<br><span class="mint">따라 하면 끝</span>', '20 min at home.<br><span class="mint">Just follow along</span>')}</div>
+      <div class="cliprow">
+        ${T([['squat', '스쿼트'], ['pushup', '푸시업'], ['glute_bridge', '글루트 브릿지'], ['plank', '플랭크']], [['squat', 'Squat'], ['pushup', 'Push-up'], ['glute_bridge', 'Glute bridge'], ['plank', 'Plank']]).map(([id, n]) => clip(id, n, '', 0, null, '')).join('')}
+      </div>
+      <div class="row"><span class="pill">${T('기구 0개', 'No equipment')}</span><span class="pill">${T('3D 동작 시연', '3D move demos')}</span><span class="pill">${T('1회 결제', 'Pay once')}</span></div>`,
+  },
+
+  // ⑤ 실제 앱 화면 데모 (퀴즈 → 결과 → 결제)
+  demo: {
+    video: `
+      <div class="scene" style="justify-content:flex-start;gap:30px">
+        <div class="a h3" ${a(0, 2.3)}>${T('1. 목표와 부위 고르기', '1. Pick your goal & focus')}</div>
+        <div class="a h3" style="position:absolute;top:0;--d:2.4s;--o:6.8s">${T('2. 지금 체력 체크', '2. Check your fitness')}</div>
+        <div class="a h3" style="position:absolute;top:0;--d:7.0s;--o:10.8s">${T('3. 내 8주 플랜 완성', '3. Get your 8-week plan')}</div>
+        <div class="a h3" style="position:absolute;top:0;--d:11.0s;--o:13.0s">${T('4. 1회 결제로 시작', '4. Pay once, start')}</div>
+        <div style="position:relative;margin-top:80px">
+          <div class="phone"><div class="scr">
+            ${[['01-intro', 0, 1.2], ['02-focus', 1.1, 2.4], ['04-pushup', 2.3, 5.0], ['05-loading', 4.9, 7.0], ['06-result', 6.9, 11.0], ['07-paywall', 10.9, 13.0]]
+              .map(([n, d, o]) => `<img class="a fade" src="${shot(n)}" style="position:absolute;inset:0;width:100%;height:100%;--d:${d}s;--o:${o}s">`).join('')}
+          </div></div>
+        </div>
+      </div>
+      ${endcard(13.1)}`,
+    poster: `
+      <div class="kicker">${T('1분 퀴즈', '1-MINUTE QUIZ')}</div>
+      <div class="h2">${T('내 체력에 맞춘<br><span class="mint">8주 맨몸 코스</span>', 'An <span class="mint">8-week bodyweight course</span><br>matched to your fitness')}</div>
+      <div class="row"><span class="pill">${T('기구 0개', 'No equipment')}</span><span class="pill">${T('하루 20분', '20 min a day')}</span><span class="pill">${T('1회 결제', 'Pay once')}</span></div>
+      <div class="grow1">${phone('06-result')}</div>`,
+  },
+};
+
+const concept = CONCEPTS[C];
+stage.innerHTML = MODE === 'static'
+  ? `<div class="poster">${concept.poster}</div>`
+  : `<div class="safe">${concept.video}</div>`;
+const aiParts = EN
+  ? [q.get('vo') === '1' && 'voice', 'music', q.get('real') === '1' && 'video', 'images'].filter(Boolean)
+  : [q.get('vo') === '1' && '음성', '음악', q.get('real') === '1' && '영상', '이미지'].filter(Boolean);
+const aiText = EN
+  ? (MODE === 'static' ? 'Contains AI-generated images' : `Contains AI-generated ${aiParts.length > 1 ? `${aiParts.slice(0, -1).join(', ')} and ${aiParts[aiParts.length - 1]}` : aiParts[0]}`)
+  : (MODE === 'static' ? 'AI로 생성한 이미지가 포함되어 있습니다' : `AI로 생성한 ${aiParts.join('·')}가 포함되어 있습니다`);
+stage.insertAdjacentHTML('beforeend', `<div class="aidisc"><span>${aiText}</span></div>`);
+
+// 결정적 시킹: 모든 CSS 애니메이션을 멈추고 currentTime 을 지정
+window.DURATION = DURATION;
+const clips = [...document.querySelectorAll('video.clip')];
+const seekVideo = (v, sec) => new Promise((r) => {
+  const target = Math.min(Math.max(0, sec), Math.max(0, v.duration - 0.04));
+  if (Math.abs(v.currentTime - target) < 0.001) return r();
+  v.addEventListener('seeked', () => r(), { once: true });
+  v.currentTime = target;
+});
+window.seek = async (t) => {
+  for (const an of document.getAnimations()) { an.pause(); an.currentTime = t * 1000; }
+  await Promise.all(clips.map((v) => {
+    const local = t - +v.dataset.start;
+    return seekVideo(v, local < 0 ? 0 : local % v.duration);
+  }));
+};
+window.ready = (async () => {
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; })));
+  await Promise.all(clips.map((v) => v.readyState >= 2 ? 0 : new Promise((r) => { v.addEventListener('loadeddata', r, { once: true }); v.addEventListener('error', r, { once: true }); })));
+  clips.forEach((v) => v.pause());
+  await window.seek(MODE === 'static' ? 1.3 : 0);
+  return true;
+})();
+</script>
+</body>
+</html>

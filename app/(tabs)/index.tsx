@@ -5,6 +5,8 @@ import { useStore } from '../../store/useStore';
 import { router } from 'expo-router';
 import { getRecommendedParts, BODY_PART_LABELS, BODY_PART_EMOJI } from '../../data/exercises';
 import MotivationSimulation from '../../components/MotivationSimulation';
+import { getCourseStatus } from '../../data/course';
+import { tr } from '../../services/i18n';
 
 
 function StreakCard() {
@@ -18,20 +20,20 @@ function StreakCard() {
         <Text style={styles.streakEmoji}>🔥</Text>
         <View>
           <Text style={styles.streakCount}>{streak}</Text>
-          <Text style={styles.streakLabel}>일 연속</Text>
+          <Text style={styles.streakLabel}>{tr('일 연속', 'day streak')}</Text>
         </View>
       </View>
       <View style={styles.streakStats}>
         <View style={styles.streakStat}>
           <Text style={styles.streakStatValue}>{bestStreak}</Text>
-          <Text style={styles.streakStatLabel}>최고 기록</Text>
+          <Text style={styles.streakStatLabel}>{tr('최고 기록', 'Best')}</Text>
         </View>
         <View style={styles.streakDivider} />
         <View style={styles.streakStat}>
           <Text style={[styles.streakStatValue, { color: todayCompleted ? Colors.success : Colors.accent }]}>
-            {todayCompleted ? '완료!' : '미완료'}
+            {todayCompleted ? tr('완료!', 'Done!') : tr('미완료', 'Not yet')}
           </Text>
-          <Text style={styles.streakStatLabel}>오늘</Text>
+          <Text style={styles.streakStatLabel}>{tr('오늘', 'Today')}</Text>
         </View>
       </View>
     </View>
@@ -44,7 +46,7 @@ function WeekView() {
   const profile = useStore((s) => s.profile);
   const workoutDays = profile?.workoutDays ?? [1, 2, 3, 4, 5];
 
-  const days = ['일', '월', '화', '수', '목', '금', '토'];
+  const days = tr(['일', '월', '화', '수', '목', '금', '토'], ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']);
   const today = new Date();
   const todayDay = today.getDay();
 
@@ -110,10 +112,10 @@ function TodayWorkout() {
   return (
     <View style={styles.todayCard}>
       <View style={styles.todayHeader}>
-        <Text style={styles.todayTitle}>오늘의 운동</Text>
+        <Text style={styles.todayTitle}>{tr('오늘의 운동', "Today's Workout")}</Text>
         <Text style={styles.todaySubtitle}>
-          {profile?.goal === 'lose' ? '체중 감량 플랜' : profile?.goal === 'gain' ? '근육 증가 플랜' : '체력 향상 플랜'}
-          {completedCount > 0 && ` · ${completedCount}회차`}
+          {profile?.goal === 'lose' ? tr('체중 감량 플랜', 'Weight Loss Plan') : profile?.goal === 'gain' ? tr('근육 증가 플랜', 'Muscle Gain Plan') : tr('체력 향상 플랜', 'Fitness Plan')}
+          {completedCount > 0 && tr(` · ${completedCount}회차`, ` · Session ${completedCount}`)}
         </Text>
       </View>
 
@@ -128,11 +130,11 @@ function TodayWorkout() {
       <View style={styles.todayStats}>
         <View style={styles.todayStat}>
           <Text style={styles.todayStatIcon}>🏋️</Text>
-          <Text style={styles.todayStatValue}>{exCount}개 운동</Text>
+          <Text style={styles.todayStatValue}>{tr(`${exCount}개 운동`, `${exCount} exercises`)}</Text>
         </View>
         <View style={styles.todayStat}>
           <Text style={styles.todayStatIcon}>⏱️</Text>
-          <Text style={styles.todayStatValue}>~{estMin}분</Text>
+          <Text style={styles.todayStatValue}>~{tr(`${estMin}분`, `${estMin} min`)}</Text>
         </View>
         <View style={styles.todayStat}>
           <Text style={styles.todayStatIcon}>🔥</Text>
@@ -146,13 +148,88 @@ function TodayWorkout() {
         onPress={() => router.push('/workout')}
       >
         <Text style={styles.startButtonText}>
-          {todayCompleted ? '✅ 오늘 운동 완료!' : '🚀 운동 시작하기'}
+          {todayCompleted ? tr('✅ 오늘 운동 완료!', '✅ Workout done today!') : tr('🚀 운동 시작하기', '🚀 Start Workout')}
         </Text>
       </TouchableOpacity>
 
     </View>
   );
 }
+
+// ─── 8주 맨몸 코스 진행 카드 ───
+function CourseCard() {
+  const profile = useStore((s) => s.profile);
+  const setProfile = useStore((s) => s.setProfile);
+  if (!profile) return null;
+  const length = profile.planWeeks ?? 8;
+  const status = getCourseStatus(profile.courseStartedAt, length);
+  const start = () => setProfile({ ...profile, courseStartedAt: new Date().toISOString(), planWeeks: profile.planWeeks ?? 8 });
+
+  if (!status) {
+    return (
+      <View style={courseStyles.card}>
+        <Text style={courseStyles.kicker}>{tr('🏠 맨몸 홈트 코스', '🏠 Bodyweight Home Program')}</Text>
+        <Text style={courseStyles.title}>{tr(`${length}주 맨몸 코스를 시작해볼까요?`, `Ready to start the ${length}-week bodyweight program?`)}</Text>
+        <Text style={courseStyles.desc}>{tr('기구 없이 집에서. 주차마다 반복·세트·동작 난이도가 조금씩 올라가요.', 'No equipment, right at home. Reps, sets, and moves get a little harder each week.')}</Text>
+        <TouchableOpacity style={courseStyles.btn} onPress={start}>
+          <Text style={courseStyles.btnText}>{tr('오늘부터 시작', 'Start Today')}</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const pct = Math.min(100, Math.round((status.dayInCourse / (status.length * 7)) * 100));
+  return (
+    <View style={courseStyles.card}>
+      <Text style={courseStyles.kicker}>
+        🏠 {tr(`${status.length}주 맨몸 코스`, `${status.length}-Week Bodyweight Program`)} · {status.finished ? tr('완주', 'Completed') : tr(`${status.week}주차 · ${status.template.phase}`, `Week ${status.week} · ${status.template.phase}`)}
+      </Text>
+      <Text style={courseStyles.title}>
+        {status.finished ? tr('코스를 끝까지 왔어요! 🎉', 'You finished the program! 🎉') : status.template.title}
+      </Text>
+      <Text style={courseStyles.desc}>
+        {status.finished
+          ? tr('1주차와 비교해 푸시업 개수를 다시 세어보세요. 같은 코스를 한 단계 높여 다시 시작할 수 있어요.', 'Count your push-ups again and compare with Week 1. You can restart the program at a higher level.')
+          : status.template.desc}
+      </Text>
+      <View style={courseStyles.track}>
+        <View style={[courseStyles.fill, { width: `${pct}%` }]} />
+      </View>
+      <View style={courseStyles.weeks}>
+        {Array.from({ length: status.length }, (_, i) => (
+          <View
+            key={i}
+            style={[courseStyles.dot, i + 1 < status.week || status.finished ? courseStyles.dotDone : i + 1 === status.week ? courseStyles.dotNow : null]}
+          />
+        ))}
+      </View>
+      {status.finished && (
+        <TouchableOpacity style={courseStyles.btn} onPress={start}>
+          <Text style={courseStyles.btnText}>{tr('다시 시작하기', 'Start Again')}</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+}
+
+const courseStyles = StyleSheet.create({
+  card: {
+    marginHorizontal: Spacing.lg, marginTop: Spacing.md, padding: Spacing.lg,
+    backgroundColor: Colors.card, borderRadius: BorderRadius.lg,
+    borderWidth: 1, borderColor: 'rgba(78,238,176,0.35)',
+  },
+  kicker: { color: Colors.primary, fontSize: FontSize.xs, fontWeight: '800' },
+  title: { color: Colors.text, fontSize: FontSize.lg, fontWeight: '800', marginTop: 4 },
+  desc: { color: Colors.textSecondary, fontSize: FontSize.sm, marginTop: 4, lineHeight: 20 },
+  track: { height: 6, backgroundColor: Colors.surface, borderRadius: 3, marginTop: Spacing.md, overflow: 'hidden' },
+  fill: { height: '100%', backgroundColor: Colors.primary },
+  weeks: { flexDirection: 'row', gap: 6, marginTop: Spacing.sm },
+  dot: { flex: 1, height: 4, borderRadius: 2, backgroundColor: Colors.surface },
+  dotDone: { backgroundColor: Colors.primaryDark },
+  dotNow: { backgroundColor: Colors.primary },
+  btn: { marginTop: Spacing.md, backgroundColor: Colors.primary, borderRadius: BorderRadius.md, paddingVertical: Spacing.sm + 2, alignItems: 'center' },
+  btnText: { color: Colors.background, fontWeight: '800', fontSize: FontSize.md },
+});
 
 export default function HomeScreen() {
   const profile = useStore((s) => s.profile);
@@ -166,12 +243,15 @@ export default function HomeScreen() {
         {/* 인사말 */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>안녕하세요, {profile?.name || '회원'}님 👋</Text>
-            <Text style={styles.subGreeting}>오늘도 함께 성장해요!</Text>
+            <Text style={styles.greeting}>{tr(`안녕하세요, ${profile?.name || '회원'}님 👋`, `Hi, ${profile?.name || 'there'} 👋`)}</Text>
+            <Text style={styles.subGreeting}>{tr('오늘도 집에서 20분, 맨몸으로!', '20 minutes at home today, no equipment!')}</Text>
           </View>
         </View>
 
-        {/* ① 운동 시작 카드 — 최상단으로 이동 */}
+        {/* ① 8주 맨몸 코스 진행 */}
+        <CourseCard />
+
+        {/* ② 오늘 운동 시작 */}
         <TodayWorkout />
 
         {/* ② 스트릭 & 주간 현황 */}

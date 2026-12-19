@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import { Colors, Spacing, FontSize, BorderRadius } from '../constants/theme';
+import { tr, isEn } from '../services/i18n';
 import Svg, { Path, Circle, Line, Text as SvgText, Rect, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -148,7 +149,9 @@ interface BodyChartProps {
 
 export default function BodyChart({ currentWeight, targetWeight, goal, height, gender }: BodyChartProps) {
   // Predict 6 months of body composition changes
-  const months = ['현재', '1개월', '2개월', '3개월', '4개월', '5개월', '6개월'];
+  const months = tr(['현재', '1개월', '2개월', '3개월', '4개월', '5개월', '6개월'], ['Now', '1 mo', '2 mo', '3 mo', '4 mo', '5 mo', '6 mo']);
+  // 영어는 체중·근육량을 lb 로 보여준다 (계산은 kg)
+  const toUnit = (kg: number) => (isEn ? kg * 2.20462 : kg);
 
   // Calculate body fat % estimate (Navy method approximation)
   const bmi = currentWeight / ((height / 100) ** 2);
@@ -184,9 +187,9 @@ export default function BodyChart({ currentWeight, targetWeight, goal, height, g
       mm = currentMuscleMass + (currentMuscleMass * 0.08 * progress);
     }
 
-    weightData.push({ label: months[i], value: Math.round(w * 10) / 10 });
+    weightData.push({ label: months[i], value: Math.round(toUnit(w) * 10) / 10 });
     bodyFatData.push({ label: months[i], value: Math.round(bf * 10) / 10 });
-    muscleMassData.push({ label: months[i], value: Math.round(mm * 10) / 10 });
+    muscleMassData.push({ label: months[i], value: Math.round(toUnit(mm) * 10) / 10 });
   }
 
   return (
@@ -194,22 +197,22 @@ export default function BodyChart({ currentWeight, targetWeight, goal, height, g
       <ChartLine
         data={weightData}
         color={Colors.primary}
-        label="체중 변화"
-        unit="kg"
+        label={tr('체중 변화', 'Weight')}
+        unit={tr('kg', 'lb')}
         icon="⚖️"
       />
       <ChartLine
         data={bodyFatData}
         color={Colors.accent}
-        label="체지방률"
+        label={tr('체지방률', 'Body Fat')}
         unit="%"
         icon="🔥"
       />
       <ChartLine
         data={muscleMassData}
         color="#60A5FA"
-        label="근육량"
-        unit="kg"
+        label={tr('근육량', 'Muscle Mass')}
+        unit={tr('kg', 'lb')}
         icon="💪"
       />
     </View>
