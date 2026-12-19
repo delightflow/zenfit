@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/theme';
 import { useStore } from '../../store/useStore';
 import { tr } from '../../services/i18n';
+import { hasActivePlan } from '../../services/planActivation';
 
 function TabIcon({ name, focused }: { name: string; focused: boolean }) {
   const icons: Record<string, string> = {
@@ -24,8 +25,9 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
 
   // 웹 빌드 = '8주 맨몸 홈트 플랜' 퍼널: 퀴즈 → 결제(단건) 후 앱 진입
-  if (Platform.OS === 'web' && (!onboarded || !purchase)) {
-    return <Redirect href="/quiz" />;
+  // 이용 기간이 끝났으면 결제 화면으로 돌려보낸다
+  if (Platform.OS === 'web' && (!onboarded || !hasActivePlan(purchase))) {
+    return <Redirect href={onboarded && purchase ? '/quiz?step=paywall' : '/quiz'} />;
   }
   if (!onboarded) {
     return <Redirect href="/onboarding" />;

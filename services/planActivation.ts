@@ -30,6 +30,10 @@ export function activatePlan(opts: {
   st.setOnboarded(true);
 }
 
+/** 지금 이용할 수 있는 구매인지 (결제·체험 상태이고 이용 기간이 남음) */
+export const hasActivePlan = (p: PlanPurchase | null): boolean =>
+  !!p && (p.status === 'paid' || p.status === 'test') && new Date(p.expiresAt).getTime() > Date.now();
+
 export const formatDate = (iso: string) => {
   const d = new Date(iso);
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;

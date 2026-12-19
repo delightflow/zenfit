@@ -1,23 +1,22 @@
 import { Platform } from 'react-native';
-import { TOSS_CLIENT_KEY, PAYMENT_CONFIRM_URL, POLAR_LINKS } from './config';
+import { TOSS_CLIENT_KEY, PAYMENT_CONFIRM_URL, POLAR_LINKS, TOSS_READY } from './config';
 import { getAttribution } from './funnelAnalytics';
 import { isEn, tr } from './i18n';
 import type { PlanId, PlanOffer } from '../data/funnel';
 
-// 단건 결제(자동 갱신 없음) — 한국어: 토스페이먼츠 결제창 v2, 영어: Polar 결제창(달러).
+// 단건 결제(자동 갱신 없음) — 기본은 Polar 결제창(달러). 한국어 + 토스 설정이 있으면 토스페이먼츠 결제창 v2(원화).
 // 클라이언트 키만 앱에 들어가고, 결제 승인(시크릿 키 사용)은 서버(payments-confirm)에서 한다.
 //
 // 모드
 //  - 'toss'      : 한국어 + 클라이언트 키 + 승인 서버 URL이 모두 설정됨 → 실제(또는 test_ck) 결제
-//  - 'polar'     : 영어 → Polar 고정 결제 링크로 이동 (서버 없음)
-//  - 'fake_door' : 한국어 설정 없음 또는 앱(웹이 아님) → 결제 의향만 측정하고 결제는 하지 않음
+//  - 'polar'     : 그 밖의 웹 → Polar 고정 결제 링크로 이동 (서버 없음)
+//  - 'fake_door' : 앱(웹이 아님) → 결제 의향만 측정하고 결제는 하지 않음
 
 export type PaymentMode = 'toss' | 'polar' | 'fake_door';
 
 export const paymentMode = (): PaymentMode => {
   if (Platform.OS !== 'web') return 'fake_door';
-  if (isEn) return 'polar';
-  return TOSS_CLIENT_KEY && PAYMENT_CONFIRM_URL ? 'toss' : 'fake_door';
+  return !isEn && TOSS_READY ? 'toss' : 'polar';
 };
 
 export const isTestKey = () => TOSS_CLIENT_KEY.startsWith('test_');

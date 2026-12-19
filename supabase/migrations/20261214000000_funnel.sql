@@ -1,4 +1,4 @@
--- 심핏 웹 퀴즈 퍼널: 이벤트 + 단건 결제 주문
+-- 울트라바디 웹 퀴즈 퍼널: 이벤트 + 단건 결제 주문
 create table if not exists public.funnel_events (
   id bigserial primary key,
   event text not null,

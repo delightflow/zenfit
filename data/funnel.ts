@@ -3,6 +3,7 @@
 
 import type { UserProfile } from '../store/useStore';
 import { isEn, tr } from '../services/i18n';
+import { TOSS_READY, SUPPORT_EMAIL } from '../services/config';
 
 export type PlanId = 'plan_4w' | 'plan_8w';
 
@@ -16,26 +17,29 @@ export interface PlanOffer {
   badge?: string;
 }
 
-// 영어판 가격은 Polar 상품(UltraBody 조직, services/config.ts 의 POLAR_LINKS)과 같아야 한다
-export const PLAN_OFFERS: PlanOffer[] = isEn
+// 원화(토스)는 한국어 + 토스 설정이 있을 때만. 그 밖에는 한국어도 Polar 달러 가격으로 판다.
+// 달러 가격은 Polar 상품(UltraBody 조직, services/config.ts 의 POLAR_LINKS)과 같아야 한다
+export const USE_KRW = !isEn && TOSS_READY;
+
+export const PLAN_OFFERS: PlanOffer[] = USE_KRW
   ? [
-      { id: 'plan_8w', weeks: 8, price: 14.99, currency: 'USD', title: '8-Week Plan', orderName: 'UltraBody 8-Week Bodyweight Home Workout Plan', badge: 'Best value' },
-      { id: 'plan_4w', weeks: 4, price: 9.99, currency: 'USD', title: '4-Week Plan', orderName: 'UltraBody 4-Week Bodyweight Home Workout Plan' },
-    ]
-  : [
       { id: 'plan_8w', weeks: 8, price: 19900, currency: 'KRW', title: '8주 플랜', orderName: '울트라바디 8주 맨몸 홈트 플랜', badge: '추천' },
       { id: 'plan_4w', weeks: 4, price: 12900, currency: 'KRW', title: '4주 플랜', orderName: '울트라바디 4주 맨몸 홈트 플랜' },
+    ]
+  : [
+      { id: 'plan_8w', weeks: 8, price: 14.99, currency: 'USD', title: tr('8주 플랜', '8-Week Plan'), orderName: 'UltraBody 8-Week Bodyweight Home Workout Plan', badge: tr('추천', 'Best value') },
+      { id: 'plan_4w', weeks: 4, price: 9.99, currency: 'USD', title: tr('4주 플랜', '4-Week Plan'), orderName: 'UltraBody 4-Week Bodyweight Home Workout Plan' },
     ];
 
 export const DEFAULT_PLAN: PlanId = 'plan_8w';
 
 export const getOffer = (id: PlanId) => PLAN_OFFERS.find((p) => p.id === id)!;
 
-/** 금액 표시: 한국어 19,900원 / 영어 $14.99 */
-export const formatWon = (n: number) => (isEn ? `$${n.toFixed(2)}` : `${n.toLocaleString('ko-KR')}원`);
+/** 금액 표시: 원화 19,900원 / 달러 $14.99 */
+export const formatWon = (n: number) => (USE_KRW ? `${n.toLocaleString('ko-KR')}원` : `$${n.toFixed(2)}`);
 
 /** 하루 가격 (원 단위 반올림, 달러는 센트 단위 반올림) */
-export const perDay = (o: PlanOffer) => (isEn ? Math.round((o.price / (o.weeks * 7)) * 100) / 100 : Math.round(o.price / (o.weeks * 7)));
+export const perDay = (o: PlanOffer) => (USE_KRW ? Math.round(o.price / (o.weeks * 7)) : Math.round((o.price / (o.weeks * 7)) * 100) / 100);
 
 // ───────────────────────── 광고 ↔ 랜딩 메시지 일치 ─────────────────────────
 // 광고 URL의 ?v= 값에 따라 퀴즈 첫 화면 헤드라인을 광고와 같은 메시지로 맞춘다.
@@ -247,10 +251,10 @@ export function bmi(heightCm: number, weightKg: number): number {
 }
 
 export function bmiLabel(v: number): string {
-  if (v < 18.5) return tr('저체중', 'Underweight');
-  if (v < 23) return tr('정상', 'Normal');
-  if (v < 25) return tr('과체중', 'Overweight');
-  return tr('비만', 'Obese');
+  // 진단처럼 보이지 않게 범위만 알려 준다 (정상 상한: 한국 23, 그 밖 25)
+  if (v < 18.5) return tr('기준보다 낮음', 'Below range');
+  if (v < (isEn ? 25 : 23)) return tr('정상 범위', 'Normal range');
+  return tr('기준보다 높음', 'Above range');
 }
 
 /**
@@ -281,10 +285,14 @@ export const BUSINESS_INFO = {
   contact: '(고객센터 이메일·전화 입력 필요)',
 };
 
-// ⚠️ 초안 — 운영 정책 확정 후 수정할 것
 export const REFUND_POLICY = [
   tr('이 상품은 1회 결제 상품이며 자동으로 갱신·재결제되지 않습니다.', 'This is a one-time purchase. It never renews or charges you again.'),
-  tr('결제일로부터 7일 이내이고 플랜 운동을 한 번도 시작하지 않았다면 전액 환불해 드립니다.', 'Full refund within 7 days of purchase if you haven\'t started any plan workout.'),
-  tr('운동을 시작한 뒤에는 남은 이용 기간에 비례해 환불해 드립니다.', 'After you\'ve started, we refund in proportion to the time left on your plan.'),
-  tr('환불은 고객센터로 요청해 주세요. 결제 수단으로 영업일 기준 3–7일 내 취소됩니다.', 'Request a refund through customer support. It goes back to your payment method within 3–7 business days.'),
+  tr('결제일로부터 7일 이내라면 이유를 묻지 않고 전액 환불해 드립니다.', 'Full refund within 7 days of purchase, no questions asked.'),
+  tr(`환불·문의는 결제에 쓴 이메일 주소와 함께 ${SUPPORT_EMAIL} 로 보내 주세요. 영업일 기준 2일 안에 답변드립니다.`, `For refunds or help, email ${SUPPORT_EMAIL} with the email address you paid with. We reply within 2 business days.`),
 ];
+
+/** 건강 면책 문구 (결과·결제 화면) */
+export const HEALTH_DISCLAIMER = tr(
+  '이 플랜은 일반적인 운동 안내이며 의학적 조언이 아닙니다. 질환이나 부상이 있거나 임신 중이라면 시작 전에 의사와 상담하세요.',
+  'This plan is general fitness guidance, not medical advice. If you have a medical condition or injury, or are pregnant, talk to your doctor before starting.',
+);

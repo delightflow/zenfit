@@ -11,7 +11,7 @@ import { useStore } from '../../store/useStore';
 import {
   QUIZ_STEPS, QuizStep, PLAN_OFFERS, DEFAULT_PLAN, PlanId, getOffer, formatWon, perDay,
   profileFromAnswers, experienceFromAnswers, bmi, bmiLabel, projectWeights,
-  BUSINESS_INFO, REFUND_POLICY, landingVariant, answerCm, answerKg, quizSection,
+  BUSINESS_INFO, REFUND_POLICY, HEALTH_DISCLAIMER, landingVariant, answerCm, answerKg, quizSection,
 } from '../../data/funnel';
 import { QUIZ_HERO, optionImage, infoImage } from '../../data/quizImages';
 import { isEn, tr, fmtKg } from '../../services/i18n';
@@ -122,6 +122,8 @@ function Intro({ onStart }: { onStart: () => void }) {
       <TouchableOpacity style={styles.primaryBtn} onPress={onStart}>
         <Text style={styles.primaryBtnText}>{tr('퀴즈 시작하기', 'Start the quiz')}</Text>
       </TouchableOpacity>
+      <LegalLinks />
+      <Text style={styles.finePrint}>{tr('사진은 AI로 만든 이미지입니다', 'Photos are AI-generated')}</Text>
       <Text style={styles.finePrint}>{tr(`약 1분 · 질문 ${QUIZ_STEPS.filter((s) => s.kind !== 'info').length}개`, `About 1 min · ${QUIZ_STEPS.filter((s) => s.kind !== 'info').length} questions`)}</Text>
     </ScrollView>
   );
@@ -132,6 +134,25 @@ function Photo({ source, ratio, style }: { source: ImageSourcePropType; ratio: n
   return (
     <View style={[{ width: '100%', paddingTop: `${100 / ratio}%`, overflow: 'hidden', backgroundColor: Colors.surface }, style]}>
       <Image source={source} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" />
+    </View>
+  );
+}
+
+/** 약관·환불 규정, 개인정보처리방침 링크 (배포 때 함께 올리는 정적 페이지) */
+function LegalLinks() {
+  const open = (file: string) => {
+    if (typeof window === 'undefined' || !window.location) return;
+    window.open(`${window.location.pathname.split('/quiz')[0]}/${file}${isEn ? '' : '#ko'}`, '_blank');
+  };
+  return (
+    <View style={styles.legalRow}>
+      <TouchableOpacity onPress={() => open('terms.html')} accessibilityRole="link">
+        <Text style={styles.legalLink}>{tr('이용약관·환불 규정', 'Terms & Refunds')}</Text>
+      </TouchableOpacity>
+      <Text style={styles.finePrint}>·</Text>
+      <TouchableOpacity onPress={() => open('privacy-policy.html')} accessibilityRole="link">
+        <Text style={styles.legalLink}>{tr('개인정보처리방침', 'Privacy Policy')}</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -416,7 +437,7 @@ function Result({ answers, onContinue }: { answers: Record<string, any>; onConti
 
         {profile.targetWeight !== profile.weight && (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>{tr('8주 체중 예상', 'Your 8-week weight projection')}</Text>
+            <Text style={styles.cardTitle}>{tr('8주 체중 예상(추정)', 'Your 8-week weight estimate')}</Text>
             <WeightChart weights={weights} />
             <Text style={styles.finePrint}>
               {tr('주당 체중의 0.5% 이내로 보수적으로 계산한 예상치예요. 식단·수면 등에 따라 개인차가 있어요.', 'A conservative estimate of up to 0.5% of body weight per week. Results vary with diet, sleep and more.')}
@@ -433,6 +454,7 @@ function Result({ answers, onContinue }: { answers: Record<string, any>; onConti
             </View>
           ))}
         </View>
+        <Text style={styles.finePrint}>{HEALTH_DISCLAIMER}</Text>
       </ScrollView>
       <View style={styles.footer}>
         <TouchableOpacity style={styles.primaryBtn} onPress={onContinue}>
@@ -568,20 +590,23 @@ function Paywall({
         <Text style={styles.noRenew}>
           {tr(`🔒 결제 후 ${offer.weeks}주 동안 이용할 수 있어요. 기간이 끝나도 자동으로 결제되지 않아요.`, `🔒 You get ${offer.weeks} weeks of access. You won't be charged again when it ends.`)}
         </Text>
+        {!isEn && mode === 'polar' && (
+          <Text style={styles.noRenew}>💳 달러(USD)로 결제돼요. 원화 금액은 카드사 환율에 따라 정해져요.</Text>
+        )}
         {mode === 'toss' && isTestKey() && (
           <Text style={styles.testNotice}>{tr('테스트 결제 모드 — 실제로 청구되지 않습니다', 'Test payment mode. You will not be charged')}</Text>
         )}
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
         <TouchableOpacity onPress={() => setShowPolicy(!showPolicy)}>
-          <Text style={styles.policyToggle}>{tr('환불 규정 · 사업자 정보', 'Refund policy')} {showPolicy ? '▲' : '▼'}</Text>
+          <Text style={styles.policyToggle}>{mode === 'toss' ? '환불 규정 · 사업자 정보' : tr('환불 규정', 'Refund policy')} {showPolicy ? '▲' : '▼'}</Text>
         </TouchableOpacity>
         {showPolicy && (
           <View style={styles.policyBox}>
             {REFUND_POLICY.map((p) => <Text key={p} style={styles.policyText}>· {p}</Text>)}
-            {isEn ? (
+            {mode !== 'toss' ? (
               <Text style={[styles.policyText, { marginTop: Spacing.sm }]}>
-                Payments are processed by Polar (polar.sh), our merchant of record.
+                {tr('결제는 판매 대행사 Polar(polar.sh)가 처리합니다. 카드 명세서에 Polar 로 표시될 수 있어요.', 'Payments are processed by Polar (polar.sh), our merchant of record.')}
               </Text>
             ) : (
               <Text style={[styles.policyText, { marginTop: Spacing.sm }]}>
@@ -592,6 +617,8 @@ function Paywall({
             )}
           </View>
         )}
+        <Text style={styles.finePrint}>{HEALTH_DISCLAIMER}</Text>
+        <LegalLinks />
       </ScrollView>
 
       <View style={styles.footer}>
@@ -600,7 +627,7 @@ function Paywall({
             ? <ActivityIndicator color={Colors.background} />
             : <Text style={styles.primaryBtnText}>{tr(`${offer.title} 시작하기 · ${formatWon(offer.price)}`, `Start ${offer.title} · ${formatWon(offer.price)}`)}</Text>}
         </TouchableOpacity>
-        <Text style={styles.finePrint}>{tr('결제 시 환불 규정에 동의한 것으로 봅니다', 'By paying, you agree to the refund policy')}</Text>
+        <Text style={styles.finePrint}>{tr('결제 시 이용약관과 환불 규정에 동의한 것으로 봅니다', 'By paying, you agree to the Terms and refund policy')}</Text>
       </View>
 
       <Modal visible={fakeDoor} transparent animationType="fade" onRequestClose={() => setFakeDoor(false)}>
@@ -653,6 +680,8 @@ const styles = StyleSheet.create({
   optionLabel: { color: Colors.text, fontSize: FontSize.md, fontWeight: '700' },
   optionDesc: { color: Colors.textMuted, fontSize: FontSize.xs, marginTop: 2 },
   check: { fontSize: 18 },
+  legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: Spacing.sm },
+  legalLink: { color: Colors.textMuted, fontSize: FontSize.xs, textDecorationLine: 'underline' },
   sectionLabel: { color: Colors.textSecondary, fontSize: FontSize.xs, fontWeight: '700', textAlign: 'center' },
   heroImg: { marginTop: Spacing.md, borderRadius: BorderRadius.lg },
   photoGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing.sm },
