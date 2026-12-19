@@ -1,4 +1,4 @@
-// 심핏 맨몸 동작 키프레임
+// 울트라바디 맨몸 동작 키프레임
 // 각 동작: { camera, props, period(초), keys: [{ t: 0..1, pose }] }
 // pose 필드 (rig.js computeJoints 참고):
 //   pelvis, torso(척추 방향), facing(가슴 방향), headPitch(도, +면 가슴 쪽으로 숙임)

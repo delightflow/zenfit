@@ -137,7 +137,7 @@ export const useStore = create<AppState>((set, get) => ({
   splitPlans: {},
   exerciseWeights: {},
   blacklistedExercises: [],
-  bodyweightOnly: true, // 심핏 = 맨몸 홈트 코스. 기구 운동은 선택
+  bodyweightOnly: true, // 울트라바디 = 맨몸 홈트 코스. 기구 운동은 선택
   quizAnswers: null,
   purchase: null,
 
