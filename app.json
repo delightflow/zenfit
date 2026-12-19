@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "심핏",
+    "name": "울트라바디",
     "slug": "runfit",
     "version": "1.1.0",
     "orientation": "portrait",
@@ -37,7 +37,7 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro",
-      "name": "심핏 8주 맨몸 홈트 플랜",
+      "name": "울트라바디 8주 맨몸 홈트 플랜",
       "description": "기구 없이 집에서 하는 8주 맨몸 홈트 플랜. 1분 퀴즈로 내 몸에 맞는 플랜을 받아보세요."
     },
     "plugins": [

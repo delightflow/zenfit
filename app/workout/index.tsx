@@ -941,7 +941,7 @@ function WorkoutScreenInner() {
       const exName = plan?.exercises[currentExIndex]?.exercise?.name ?? tr('운동', 'Workout');
       const setNum = currentSet + 1;
       const phaseLabel = phase === 'rest' ? tr('휴식 중', 'Resting') : tr(`${setNum}세트 진행 중`, `Set ${setNum} in progress`);
-      updateWorkoutNotification(tr('심핏 운동 중 🏋️', 'UltraBody workout in progress 🏋️'), `${exName} · ${phaseLabel}`);
+      updateWorkoutNotification(tr('울트라바디 운동 중 🏋️', 'UltraBody workout in progress 🏋️'), `${exName} · ${phaseLabel}`);
     } else {
       (async () => {
         try {

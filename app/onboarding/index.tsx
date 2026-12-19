@@ -179,7 +179,7 @@ export default function OnboardingScreen() {
         {step === 'welcome' && (
           <View style={styles.center}>
             <Text style={styles.logo}>🏠💪</Text>
-            <Text style={styles.appName}>{tr('심핏', 'UltraBody')}</Text>
+            <Text style={styles.appName}>{tr('울트라바디', 'UltraBody')}</Text>
             <Text style={styles.tagline}>{tr('기구 없이, 집에서 하는 8주 맨몸 코스', 'An 8-week bodyweight program at home, no equipment')}</Text>
             <Text style={styles.description}>
               {tr(

@@ -214,7 +214,7 @@ export default function ProfileScreen() {
               version: 'v1.1.0',
               date: '2026-02-23',
               changes: tr(
-                ['오디오 코칭 모드 추가', 'A/B/C 분할 루틴 시스템', '코칭 일시정지/재개 기능', '앱 리브랜딩: 심핏(SimFit)'],
+                ['오디오 코칭 모드 추가', 'A/B/C 분할 루틴 시스템', '코칭 일시정지/재개 기능', '앱 리브랜딩: 울트라바디(UltraBody)'],
                 ['Added audio coaching mode', 'A/B/C split routine system', 'Pause/resume coaching', 'Rebranded as UltraBody'],
               ),
             },
@@ -251,7 +251,7 @@ export default function ProfileScreen() {
 
         {/* App info */}
         <View style={styles.appInfo}>
-          <Text style={styles.appInfoText}>{tr('심핏 SimFit v1.1.0', 'UltraBody v1.1.0')}</Text>
+          <Text style={styles.appInfoText}>{tr('울트라바디 UltraBody v1.1.0', 'UltraBody v1.1.0')}</Text>
           <Text style={styles.appInfoText}>{tr('나만의 AI 운동 습관', 'Your AI workout habit')}</Text>
           <Text style={{ color: Colors.textMuted, fontSize: 10, marginTop: 4, textAlign: 'center' }}>
             {Updates?.updateId
