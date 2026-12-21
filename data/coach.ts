@@ -20,7 +20,7 @@ const goals = [
   tr('첫 주보다 긴 구간에 도전하기', 'Try a longer work interval'),
   tr('마지막 바퀴까지 리듬 유지하기', 'Keep your rhythm in the last round'),
   tr('자세가 흐트러지기 전에 쉬기', 'Take breaks before form slips'),
-  tr('첫 주와 운동 시간과 체감 비교하기', 'Compare your time and effort with week one'),
+  tr('첫 주와 비교해 운동 시간과 체감 강도 살펴보기', 'Compare your time and effort with week one'),
 ];
 export function mission(week: number, length: number) {
   return goals[templateFor(week, length).week - 1];
@@ -80,7 +80,7 @@ export function buildSession(profile: UserProfile, week: number, index: number, 
   gentle('cool', cool);
   const props = [
     tr('벽', 'wall'), ids.includes('incline_pushup') && tr('고정된 받침', 'stable raised surface'),
-    ids.includes('towel_bicep_curl') && tr('수건', 'towel'),
+    (ids.includes('towel_bicep_curl') || ids.includes('prone_ytw')) && tr('수건', 'towel'),
   ].filter(Boolean).join(' · ');
   return { minutes, moves, stages, work, rounds, warm, cool, props, goal,
     title: (lead?.[1] ?? goal) + tr(' 중심 전신 운동', ' • Full body'), adjustment };
@@ -107,10 +107,16 @@ export function courseState(profile: UserProfile, logs: WorkoutLog[], now = new 
     const week = days.slice(i * 7, i * 7 + 7);
     const entries = week.flatMap(d => d.sessions);
     const seconds = entries.reduce((n, l) => n + (l.coach?.seconds ?? l.duration * 60), 0);
-    return { days: week, count: week.filter(d => d.done).length, seconds, entries };
+    const intervals = entries.reduce((n,l) => n + (l.coach?.intervals ?? 0), 0);
+    const effort = entries.filter(l => l.coach).pop()?.coach?.effort;
+    return { days: week, count: week.filter(d => d.done).length, seconds, entries, intervals, effort };
   });
   return { ...status, weeks, index, last, today: days[status.dayInCourse - 1],
     next: days.find((d, i) => i >= status.dayInCourse && d.planned) };
+}
+
+export function nextAdjustment(current: number, effort: Effort) {
+  return adjust(current, effort === 'easy' ? 5 : effort === 'hard' ? -5 : 0);
 }
 
 export function resolveProfile(profile: UserProfile, answers: Record<string, any> | null): UserProfile {

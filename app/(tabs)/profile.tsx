@@ -1,3 +1,4 @@
+import { resolveProfile } from '../../data/coach';
 import { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -52,10 +53,10 @@ export default function ProfileScreen() {
   const genderLabels: Record<string, string> = { male: tr('남성', 'Male'), female: tr('여성', 'Female') };
 
   const totalCalories = workoutLogs.reduce((sum, l) => sum + l.calories, 0);
-  const totalMinutes = workoutLogs.reduce((sum, l) => sum + l.duration, 0);
+  const totalMinutes = Math.round(workoutLogs.reduce((sum, l) => sum + (l.coach?.seconds ?? l.duration * 60), 0) / 60);
 
   const handleEdit = () => {
-    setEditProfile(profile ? { ...profile } : null);
+    setEditProfile(profile ? resolveProfile(profile, useStore.getState().quizAnswers) : null);
     // 영어는 lb·inch 로 입력받는다 (저장은 kg·cm)
     if (profile && isEn) {
       setUnitText({
@@ -119,7 +120,7 @@ export default function ProfileScreen() {
             <Text style={styles.statLabel}>{tr('최고 기록', 'Best')}</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>📅 {workoutLogs.length}</Text>
+            <Text style={styles.statValue}>📅 {workoutLogs.filter(l => l.completed).length}</Text>
             <Text style={styles.statLabel}>{tr('총 운동', 'Workouts')}</Text>
           </View>
         </View>
@@ -132,8 +133,13 @@ export default function ProfileScreen() {
             <Text style={styles.infoValue}>{tr(`${totalMinutes}분 (${Math.round(totalMinutes / 60)}시간)`, `${totalMinutes} min (${Math.round(totalMinutes / 60)} hr)`)}</Text>
           </View>
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>{tr('총 소모 칼로리', 'Total calories burned')}</Text>
-            <Text style={styles.infoValue}>{totalCalories.toLocaleString()} kcal</Text>
+            {profile?.courseStartedAt ? <>
+              <Text style={styles.infoLabel}>{tr('완료한 코칭 구간', 'Completed work intervals')}</Text>
+              <Text style={styles.infoValue}>{workoutLogs.reduce((n,l) => n + (l.coach?.intervals ?? 0), 0)}</Text>
+            </> : <>
+              <Text style={styles.infoLabel}>{tr('총 소모 칼로리', 'Total calories burned')}</Text>
+              <Text style={styles.infoValue}>{totalCalories.toLocaleString()} kcal</Text>
+            </>}
           </View>
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>{tr('평균 운동 시간', 'Avg workout time')}</Text>
@@ -357,6 +363,24 @@ export default function ProfileScreen() {
                     ))}
                   </View>
 
+                  {editProfile.courseStartedAt && <>
+                    <Text style={styles.editLabel}>{tr('운동 시간 (분)', 'Session length (min)')}</Text>
+                    <View style={styles.optionRow}>
+                      {[15,20,30,45].map(n => <TouchableOpacity key={n}
+                        style={[styles.optionBtn, editProfile.sessionMinutes === n && styles.optionBtnActive]}
+                        onPress={() => setEditProfile({...editProfile, sessionMinutes:n})}>
+                        <Text style={[styles.optionText, editProfile.sessionMinutes === n && styles.optionTextActive]}>{n}</Text>
+                      </TouchableOpacity>)}
+                    </View>
+                    <Text style={styles.editLabel}>{tr('지금 가능한 푸시업 횟수', 'Current push-up capacity')}</Text>
+                    <View style={styles.optionRow}>
+                      {['0','1-5','6-15','16+'].map(n => <TouchableOpacity key={n}
+                        style={[styles.optionBtn, editProfile.pushups === n && styles.optionBtnActive]}
+                        onPress={() => setEditProfile({...editProfile, pushups:n})}>
+                        <Text style={[styles.optionText, editProfile.pushups === n && styles.optionTextActive]}>{n}</Text>
+                      </TouchableOpacity>)}
+                    </View>
+                  </>}
                   <Text style={styles.editLabel}>{tr('경험 수준', 'Experience')}</Text>
                   <View style={styles.optionRow}>
                     {(['beginner', 'intermediate', 'advanced'] as const).map((e) => (

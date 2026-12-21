@@ -4,7 +4,7 @@ import { Colors, Spacing, FontSize, BorderRadius } from '../../constants/theme';
 import { useStore } from '../../store/useStore';
 import { router } from 'expo-router';
 import { getRecommendedParts, BODY_PART_LABELS, BODY_PART_EMOJI } from '../../data/exercises';
-import MotivationSimulation from '../../components/MotivationSimulation';
+import CoachHome from '../../components/CoachHome';
 import { getCourseStatus } from '../../data/course';
 import { tr } from '../../services/i18n';
 
@@ -233,9 +233,7 @@ const courseStyles = StyleSheet.create({
 
 export default function HomeScreen() {
   const profile = useStore((s) => s.profile);
-  const streak = useStore((s) => s.streak);
-  const todayCompleted = useStore((s) => s.todayCompleted);
-  const workoutLogs = useStore((s) => s.workoutLogs);
+  if (profile?.courseStartedAt) return <CoachHome profile={profile} />;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -259,19 +257,6 @@ export default function HomeScreen() {
           <StreakCard />
           <WeekView />
         </View>
-
-        {/* ③ 습관 시뮬레이션 — 하단, 좌우 비교 */}
-        {profile && (
-          <MotivationSimulation
-            streak={streak}
-            todayCompleted={todayCompleted}
-            goal={profile.goal}
-            currentWeight={profile.weight}
-            targetWeight={profile.targetWeight}
-            workoutDays={profile.workoutDays ?? [1, 2, 3, 4, 5]}
-            completedSessions={workoutLogs.filter((l) => l.completed).length}
-          />
-        )}
 
         <View style={{ height: Spacing.xxl }} />
       </ScrollView>

@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, FontSize, BorderRadius } from '../../constants/theme';
 import { useStore } from '../../store/useStore';
+import CoachHome from '../../components/CoachHome';
 import BodyChart from '../../components/BodyChart';
 import WorkoutCalendar from '../../components/WorkoutCalendar';
 import { tr, fmtKg } from '../../services/i18n';
@@ -27,6 +28,8 @@ export default function AnalysisScreen() {
       </SafeAreaView>
     );
   }
+
+  if (profile.courseStartedAt) return <CoachHome profile={profile} report />;
 
   const goalLabel = profile.goal === 'lose' ? tr('체중 감량', 'Weight Loss') : profile.goal === 'gain' ? tr('근육 증가', 'Muscle Gain') : tr('체력 향상', 'Fitness');
   const totalWorkouts = workoutLogs.length;

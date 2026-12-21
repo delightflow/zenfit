@@ -2527,7 +2527,7 @@ const styles = StyleSheet.create({
   },
   exerciseMediaImage: { width: '100%', height: '100%' },
   exerciseDemoCard: {
-    width: '100%', aspectRatio: 16 / 9, borderRadius: BorderRadius.lg, overflow: 'hidden',
+    width: '100%', maxWidth: 680, alignSelf: 'center', aspectRatio: 16 / 9, borderRadius: BorderRadius.lg, overflow: 'hidden',
     marginTop: Spacing.md, backgroundColor: '#101412',
   },
   exerciseMediaPlaceholder: {

@@ -13,7 +13,7 @@ Module._load = function (name, ...rest) {
 require.extensions['.ts'] = (m, path) => m._compile(ts.transpileModule(fs.readFileSync(path, 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, path);
 require.extensions['.mp4'] = (m, path) => { assert.ok(fs.statSync(path).size > 1000); m.exports = path; };
-const { buildSession, courseState, resolveProfile, adjust } = require('../data/coach');
+const { buildSession, courseState, resolveProfile, adjust, nextAdjustment } = require('../data/coach');
 const { profileFromAnswers } = require('../data/funnel');
 const { hasExerciseDemo } = require('../services/exerciseDemos');
 const tested = new Set();
@@ -49,4 +49,19 @@ assert.equal(state.weeks[0].seconds, 900);
 assert.equal(buildSession(p, 1, 0).minutes, 15);
 assert.equal(adjust(10,5),10);
 assert.equal(adjust(-10,-5),-10);
+const partial = {date:'2026-03-10',completed:false,coach:{course:p.courseStartedAt,seconds:31,effort:'hard',intervals:1,adjustment:-5}};
+const first = courseState(p,[partial],new Date('2026-03-10T10:00:00'));
+assert.equal(first.index,0);
+assert.equal(first.weeks[1].seconds,31);
+assert.equal(first.weeks[1].count,0);
+assert.equal(first.weeks[1].effort,'hard');
+assert.equal(first.weeks[1].intervals,1);
+assert.equal(nextAdjustment(0,'hard'),-5);
+assert.equal(nextAdjustment(-5,'right'),-5);
+assert.equal(nextAdjustment(5,'easy'),10);
+assert.equal(buildSession(p,1,0,first.last.adjustment).work,15);
+const finished = courseState(p,[partial,{...partial,completed:true}],new Date('2026-03-10T10:00:00'));
+assert.equal(finished.index,1);
+assert.equal(finished.weeks[1].count,1);
+assert.equal(finished.next.key,'2026-03-11');
 console.log(en ? 'EN' : 'KO', cases, 'plans,', tested.size, 'demonstrations OK');
