@@ -5,8 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, router } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import * as Speech from 'expo-speech';
-import { isEn, tr } from '../../services/i18n';
+import { createCoachVoice, cueKeys } from '../../services/coachVoice';
+import { tr } from '../../services/i18n';
 import { useStore, UserProfile } from '../../store/useStore';
 import { adjust, nextAdjustment, buildSession, courseState, dateKey, effortText, Effort, resolveProfile } from '../../data/coach';
 import { Action, Demo, s, clock, mint } from '../../components/CoachKit';
@@ -14,8 +14,6 @@ import { hasActivePlan } from '../../services/planActivation';
 
 const labels = { warm: tr('준비운동', 'Warm-up'), work: tr('본운동', 'Circuit'),
   rest: tr('휴식', 'Rest'), cool: tr('마무리', 'Cool down') };
-const voiceAvailable = Platform.OS !== 'web' || (typeof window !== 'undefined' && !!window.speechSynthesis);
-const silence = () => { if (voiceAvailable) Speech.stop().catch(() => {}); };
 const home = () => router.dismissTo('/(tabs)');
 
 export default function CoachScreen() {
@@ -38,7 +36,10 @@ function Player({ profile }: { profile: UserProfile }) {
   const [pos, setPos] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [playing, play] = useState(false);
-  const [sound, setSound] = useState(voiceAvailable);
+  const [voice] = useState(createCoachVoice);
+  const [sound, setSound] = useState(true);
+  const [voiceError, setVoiceError] = useState(false);
+  const announced = useRef(-1);
   const [feedback, setFeedback] = useState(false);
   const [detail, expand] = useState(false);
   const [saved, setSaved] = useState<string>();
@@ -99,13 +100,23 @@ function Player({ profile }: { profile: UserProfile }) {
   }, [elapsed, pos]);
 
   useEffect(() => {
-    if (!sound || !playing || !focused || feedback) return;
-    const duration = stage.seconds + tr('초', ' seconds');
-    const text = rest ? labels.rest + ' ' + duration + '. ' + cue
-      : labels[stage.phase] + '. ' + exercise.name + ', ' + duration + '. ' + cue;
-    Speech.speak(text, { language:isEn ? 'en-US' : 'ko-KR', rate:0.95, onError:() => setSound(false) });
-    return silence;
-  }, [pos, playing, focused, sound, feedback]);
+    if (!sound || !focused || saved) return;
+    const failed = () => { setVoiceError(true); setSound(false); };
+    if (feedback && done && !next) {
+      voice.play(['finish'], tr('오늘 운동은 여기까지예요. 수고하셨어요!', 'That’s it for today. Nicely done!'), failed);
+    } else if (playing && !feedback && announced.current !== pos) {
+      announced.current = pos;
+      const duration = remaining + tr('초', ' seconds');
+      const text = rest ? labels.rest + ' ' + duration + '. ' + cue
+        : labels[stage.phase] + '. ' + exercise.name + ', ' + duration + '. ' + cue;
+      const keys = cueKeys(stage, next);
+      const instruction = rest ? cue : exercise.name + '. ' + cue;
+      // 도중에 소리를 켠 경우 이미 지나간 시간은 다시 안내하지 않는다.
+      if (elapsed > 0 && keys.length > 1) voice.play(keys.slice(1), instruction, failed);
+      else voice.play(keys, text, failed, instruction);
+    }
+    return voice.stop;
+  }, [pos, playing, focused, sound, feedback, saved, voice]);
 
   function changeIntensity(delta: number) {
     const changed = buildSession(p, c.week, c.index, adjust(plan.adjustment, delta));
@@ -147,8 +158,13 @@ function Player({ profile }: { profile: UserProfile }) {
     <ScrollView contentContainerStyle={s.body}>
       <View style={s.between}>
         <Text style={s.eyebrow}>ULTRABODY   /   {tr(c.week+'주차','WEEK '+c.week)}</Text>
-        {!saved && <Action label={sound ? tr('음성 켜짐','Voice on') : tr('음성 꺼짐','Voice off')} disabled={!voiceAvailable} onPress={() => setSound(!sound)} />}
+        {!saved && <Action label={sound ? tr('음성 켜짐','Voice on') : tr('음성 꺼짐','Voice off')} onPress={() => {
+          if (!sound && remaining >= 8) announced.current = -1;
+          setVoiceError(false);
+          setSound(!sound);
+        }} />}
       </View>
+      {voiceError && <Text style={s.small}>{tr('음성 안내를 재생할 수 없어요. 음성 버튼을 눌러 다시 시도하세요.', 'Could not play audio. Tap the voice button to retry.')}</Text>}
       {feedback ? <View style={s.card}>
         <Text style={s.title}>{saved ? tr('기록을 저장했어요','Session saved') : done ? tr('오늘 운동 완료!','Session complete!') : tr('여기까지 할까요?', 'Finish here?')}</Text>
         <Text style={s.copy}>{tr('진행 시간 ','Time ')}{clock(measured.current.seconds)}  ·  {tr('완료한 운동 구간 ','Work intervals ')}{measured.current.intervals}/{planned}</Text>

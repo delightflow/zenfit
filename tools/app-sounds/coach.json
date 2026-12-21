@@ -1,0 +1,222 @@
+{
+  "warm_arm_circles": [
+    "자, 같이 몸을 풀어 볼까요? 양팔로 작게 원을 그려 보세요.",
+    "Let’s warm up together. Start with small arm circles."
+  ],
+  "warm_wall_slide": [
+    "벽에 등을 기대고, 두 팔을 천천히 올렸다 내려요.",
+    "Lean back against the wall. Slide your arms up, then slowly down."
+  ],
+  "warm_squat": [
+    "이번엔 가볍게 스쿼트 해 볼게요. 편한 만큼만 앉으세요.",
+    "Let’s do some gentle squats. Lower yourself as far as feels comfortable."
+  ],
+  "squat": [
+    "스쿼트, 시작해 볼게요. 의자에 앉듯이 엉덩이를 뒤로 빼세요.",
+    "Time for squats. Sit your hips back like you’re lowering into a chair."
+  ],
+  "pushup": [
+    "푸시업이에요. 머리부터 발끝까지 일직선을 유지해 보세요.",
+    "Let’s do push-ups. Keep a straight line from your head to your heels."
+  ],
+  "incline_pushup": [
+    "인클라인 푸시업이에요. 단단한 받침에 두 손을 짚고 시작해요.",
+    "Incline push-ups. Place your hands on a sturdy, raised surface."
+  ],
+  "diamond_pushup": [
+    "다이아몬드 푸시업이에요. 가슴 아래에서 두 손을 가까이 모아요.",
+    "Diamond push-ups. Bring your hands close together under your chest."
+  ],
+  "wide_pushup": [
+    "와이드 푸시업이에요. 두 손을 어깨보다 조금 넓게 짚어 보세요.",
+    "Wide push-ups. Place your hands a little wider than your shoulders."
+  ],
+  "glute_bridge": [
+    "브릿지 시작할게요. 발바닥으로 바닥을 밀면서 엉덩이를 들어요.",
+    "Let’s do glute bridges. Press through your feet and lift your hips."
+  ],
+  "lunge": [
+    "런지 시작해요. 중심을 잡고, 뒷무릎을 천천히 내려요.",
+    "Time for lunges. Find your balance, then lower your back knee slowly."
+  ],
+  "plank": [
+    "플랭크, 시작합니다. 배에 힘을 주고 편하게 호흡하세요.",
+    "Hold a plank. Gently brace your core and keep breathing."
+  ],
+  "bird_dog": [
+    "버드 독이에요. 한쪽 팔과 반대쪽 다리를 길게 뻗으세요.",
+    "Bird dog. Reach one arm forward and the opposite leg back."
+  ],
+  "dead_bug": [
+    "등을 대고 누워서, 한쪽 팔과 반대쪽 다리를 천천히 뻗어요.",
+    "Dead bug. Slowly extend one arm and the opposite leg."
+  ],
+  "towel_bicep_curl": [
+    "수건을 이용한 팔 운동이에요. 팔꿈치를 옆구리에 붙여 주세요.",
+    "Towel curls. Keep your elbows close to your sides as you pull."
+  ],
+  "prone_ytw": [
+    "엎드린 상태에서 양팔로 와이, 티, 더블유를 차례로 만들어요.",
+    "Lie face down. Move your arms through a Y, a T, and a W."
+  ],
+  "reverse_snow_angel": [
+    "엎드려서 두 팔로 큰 원을 그려요. 어깨에 힘은 빼세요.",
+    "Reverse snow angels. Sweep your arms in a wide arc."
+  ],
+  "high_knees": [
+    "무릎 올리기, 시작해요. 가볍게 발을 바꿔 가며 리듬을 타세요.",
+    "High knees. Stay light on your feet and find a steady rhythm."
+  ],
+  "wall_slide": [
+    "월 슬라이드예요. 벽을 따라 두 팔을 천천히 움직여요.",
+    "Wall slides. Slowly slide your arms up and down the wall."
+  ],
+  "cool_wall_slide": [
+    "이제 마무리할게요. 벽을 따라 팔을 올리며 숨을 들이마셔요.",
+    "Let’s cool down. Breathe in as you slide your arms up the wall."
+  ],
+  "cool_arm_circles": [
+    "어깨 힘을 풀고, 팔을 작게 돌리면서 길게 숨을 내쉬어요.",
+    "Relax your shoulders. Make small arm circles and breathe out slowly."
+  ],
+  "next_cool": [
+    "본운동은 여기까지예요. 잠시 후에 몸을 풀어 줄게요.",
+    "That’s the end of the circuit. We’ll cool down in a moment."
+  ],
+  "finish": [
+    "오늘 운동은 여기까지예요. 수고하셨어요!",
+    "That’s it for today. Nicely done!"
+  ],
+  "next_squat": [
+    "다음 동작은 스쿼트예요.",
+    "Up next, squats."
+  ],
+  "next_pushup": [
+    "다음 동작은 푸시업이에요.",
+    "Up next, push-ups."
+  ],
+  "next_incline_pushup": [
+    "다음 동작은 인클라인 푸시업이에요.",
+    "Up next, incline push-ups."
+  ],
+  "next_diamond_pushup": [
+    "다음 동작은 다이아몬드 푸시업이에요.",
+    "Up next, diamond push-ups."
+  ],
+  "next_wide_pushup": [
+    "다음 동작은 와이드 푸시업이에요.",
+    "Up next, wide push-ups."
+  ],
+  "next_glute_bridge": [
+    "다음 동작은 브릿지예요.",
+    "Next up, we’ll do glute bridges."
+  ],
+  "next_lunge": [
+    "다음 동작은 런지예요.",
+    "Next up, we’ll do lunges."
+  ],
+  "next_plank": [
+    "다음 동작은 플랭크예요.",
+    "Up next, a plank."
+  ],
+  "next_bird_dog": [
+    "다음 동작은 버드 독이에요.",
+    "Up next, bird dog."
+  ],
+  "next_dead_bug": [
+    "다음 동작은 데드 버그예요.",
+    "Up next, dead bug."
+  ],
+  "next_towel_bicep_curl": [
+    "다음 동작은 수건을 이용한 팔 운동이에요.",
+    "Next up, we’ll do towel curls."
+  ],
+  "next_prone_ytw": [
+    "다음 동작은 엎드려서 하는 등 운동이에요.",
+    "Up next, prone Y, T, W raises."
+  ],
+  "next_reverse_snow_angel": [
+    "다음 동작은 리버스 스노우 엔젤이에요.",
+    "Up next, reverse snow angels."
+  ],
+  "next_high_knees": [
+    "다음 동작은 무릎 올리기예요.",
+    "Up next, high knees."
+  ],
+  "next_wall_slide": [
+    "다음 동작은 월 슬라이드예요.",
+    "Up next, wall slides."
+  ],
+  "rest_10": [
+    "십 초 동안 쉬어 갈게요.",
+    "Take a 10 second break."
+  ],
+  "work_10": [
+    "자, 십 초 동안 함께해요.",
+    "Keep going for 10 seconds."
+  ],
+  "rest_15": [
+    "십오 초 동안 쉬어 갈게요.",
+    "Take a 15 second break."
+  ],
+  "work_15": [
+    "십오 초 동안 함께해요.",
+    "Keep going for 15 seconds."
+  ],
+  "rest_20": [
+    "이십 초 동안 쉬어 갈게요.",
+    "Take a 20 second break."
+  ],
+  "work_20": [
+    "이십 초 동안 함께해요.",
+    "Keep going for 20 seconds."
+  ],
+  "rest_25": [
+    "이십오 초 동안 쉬어 갈게요.",
+    "Take a 25 second break."
+  ],
+  "work_25": [
+    "이십오 초 동안 함께해요.",
+    "Keep going for 25 seconds."
+  ],
+  "rest_30": [
+    "삼십 초 동안 쉬어 갈게요.",
+    "Take a 30 second break."
+  ],
+  "work_30": [
+    "자, 삼십 초 동안 함께해요.",
+    "Keep going for 30 seconds."
+  ],
+  "rest_35": [
+    "삼십오 초 동안 쉬어 갈게요.",
+    "Take a 35 second break."
+  ],
+  "work_35": [
+    "자, 삼십오 초 동안 함께해요.",
+    "Keep going for 35 seconds."
+  ],
+  "rest_40": [
+    "사십 초 동안 쉬어 갈게요.",
+    "Take a 40 second break."
+  ],
+  "work_40": [
+    "사십 초 동안 함께해요.",
+    "Keep going for 40 seconds."
+  ],
+  "rest_45": [
+    "사십오 초 동안 쉬어 갈게요.",
+    "Take a 45 second break."
+  ],
+  "work_45": [
+    "사십오 초 동안 함께해요.",
+    "Keep going for 45 seconds."
+  ],
+  "rest_50": [
+    "오십 초 동안 쉬어 갈게요.",
+    "Take a 50 second break."
+  ],
+  "work_50": [
+    "오십 초 동안 함께해요.",
+    "Keep going for 50 seconds."
+  ]
+}

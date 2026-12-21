@@ -6,6 +6,7 @@ const Module = require('node:module');
 const original = Module._load;
 const en = process.argv.includes('--en');
 Module._load = function (name, ...rest) {
+  if (['expo-av','expo-speech','react-native','expo-av/build/AV'].includes(name)) return {};
   if (name.endsWith('/i18n')) return { tr: (k, e) => en ? e : k, isEn: en };
   if (name.endsWith('/config')) return { TOSS_READY: false };
   return original.call(this, name, ...rest);
@@ -13,6 +14,17 @@ Module._load = function (name, ...rest) {
 require.extensions['.ts'] = (m, path) => m._compile(ts.transpileModule(fs.readFileSync(path, 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, path);
 require.extensions['.mp4'] = (m, path) => { assert.ok(fs.statSync(path).size > 1000); m.exports = path; };
+require.extensions['.mp3'] = require.extensions['.mp4'];
+const { coachClips } = require('../services/coachClips.generated');
+const { cueKeys } = require('../services/coachVoice');
+const script = require('./app-sounds/coach.json');
+for (const locale of ['ko','en']) {
+  assert.deepEqual(Object.keys(coachClips[locale]), Object.keys(script));
+  for (const [key, file] of Object.entries(coachClips[locale])) {
+    assert.equal(require('node:path').basename(file), key + '.mp3');
+    assert.equal(require('node:path').basename(require('node:path').dirname(file)), locale);
+  }
+}
 const { buildSession, courseState, resolveProfile, adjust, nextAdjustment } = require('../data/coach');
 const { profileFromAnswers } = require('../data/funnel');
 const { hasExerciseDemo } = require('../services/exerciseDemos');
@@ -28,7 +40,9 @@ for (let i = 0; i < 3; i++) {
   assert.equal(new Set(session.moves).size, session.moves.length);
   if (focus[0] === 'arms') assert.equal(session.moves[0].id, 'towel_bicep_curl');
   if (focus[0] === 'chest') assert.equal(session.moves[0].bodyPart, 'chest');
-  for (const {exercise: e, seconds} of session.stages) {
+  for (const [idx, stage] of session.stages.entries()) {
+    const {exercise: e, seconds} = stage;
+    for (const key of cueKeys(stage, session.stages[idx+1])) assert.ok(script[key], key);
     assert.ok(seconds >= 10);
     if (pushups === '0' || pushups === '1-5') assert.ok(!e.id.includes('pushup') || e.id === 'incline_pushup');
     if (tested.has(e.id)) continue;
