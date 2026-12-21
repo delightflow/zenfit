@@ -1,0 +1,52 @@
+// 코스 시간과 레벨별 동작, 한영 시연 자료 및 주간 집계를 독립적으로 검증한다.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ts = require('typescript');
+const Module = require('node:module');
+const original = Module._load;
+const en = process.argv.includes('--en');
+Module._load = function (name, ...rest) {
+  if (name.endsWith('/i18n')) return { tr: (k, e) => en ? e : k, isEn: en };
+  if (name.endsWith('/config')) return { TOSS_READY: false };
+  return original.call(this, name, ...rest);
+};
+require.extensions['.ts'] = (m, path) => m._compile(ts.transpileModule(fs.readFileSync(path, 'utf8'),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, path);
+require.extensions['.mp4'] = (m, path) => { assert.ok(fs.statSync(path).size > 1000); m.exports = path; };
+const { buildSession, courseState, resolveProfile, adjust } = require('../data/coach');
+const { profileFromAnswers } = require('../data/funnel');
+const { hasExerciseDemo } = require('../services/exerciseDemos');
+const tested = new Set();
+let cases = 0;
+for (const weeks of [4, 8]) for (let w = 1; w <= weeks; w++)
+for (const duration of [15, 20, 30, 45]) for (const goal of ['lose','gain','maintain'])
+for (const pushups of ['0','1-5','6-15','16+']) for (const focus of [[],['arms'],['chest'],['legs'],['belly'],['back_shoulder'],['legs','arms']])
+for (let i = 0; i < 3; i++) {
+  const p = profileFromAnswers({ duration: String(duration), pushups, focus, goal, experience: 'regular' }, weeks);
+  const session = buildSession(p, w, i, (i - 1) * 10);
+  assert.equal(session.stages.reduce((sum, s) => sum + s.seconds, 0), duration * 60);
+  assert.equal(new Set(session.moves).size, session.moves.length);
+  if (focus[0] === 'arms') assert.equal(session.moves[0].id, 'towel_bicep_curl');
+  if (focus[0] === 'chest') assert.equal(session.moves[0].bodyPart, 'chest');
+  for (const {exercise: e, seconds} of session.stages) {
+    assert.ok(seconds >= 10);
+    if (pushups === '0' || pushups === '1-5') assert.ok(!e.id.includes('pushup') || e.id === 'incline_pushup');
+    if (tested.has(e.id)) continue;
+    assert.ok(hasExerciseDemo(e.id), e.id);
+    assert.ok(e.guide.length && e.tips.length, e.id);
+    assert.equal(/[가-힣]/.test(e.name + e.guide.join('')), !en, e.id);
+    tested.add(e.id);
+  }
+  cases++;
+}
+const p = resolveProfile({courseStartedAt: '2026-03-03T12:00:00', workoutDays: [1,3,5], planWeeks: 8, goal: 'gain'}, {duration: '15', pushups:'0'});
+const logs = [true, true, false].map(completed => ({date:'2026-03-04', completed, duration: 5}));
+const state = courseState(p, logs, new Date('2026-03-10T09:00:00'));
+assert.equal(state.weeks.length, 8);
+assert.equal(state.week, 2);
+assert.equal(state.weeks[0].count, 1);
+assert.equal(state.weeks[0].seconds, 900);
+assert.equal(buildSession(p, 1, 0).minutes, 15);
+assert.equal(adjust(10,5),10);
+assert.equal(adjust(-10,-5),-10);
+console.log(en ? 'EN' : 'KO', cases, 'plans,', tested.size, 'demonstrations OK');

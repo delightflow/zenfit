@@ -74,12 +74,12 @@ export default function PaymentSuccess() {
             <Text style={styles.title}>{tr('결제 완료!', 'Payment complete!')}</Text>
             <Text style={styles.body}>
               {getOffer(p.planId).orderName}{'\n'}
-              {formatWon(p.amount)} · {tr('1회 결제', 'One-time payment')}{'\n'}
+              {checkoutId ? tr('실결제 금액은 Polar 영수증에서 확인하세요.', 'See your Polar receipt for the final amount.') : formatWon(p.amount)} · {tr('1회 결제', 'One-time payment')}{'\n'}
               {tr('이용 기간', 'Access')}: {formatDate(p.paidAt)} ~ {formatDate(p.expiresAt)}{'\n'}
               {tr('자동으로 갱신·재결제되지 않아요.', "It won't renew or charge you again.")}
             </Text>
             <TouchableOpacity style={[quizStyles.primaryBtn, styles.btn]} onPress={() => router.replace('/(tabs)')}>
-              <Text style={quizStyles.primaryBtnText}>{tr('첫 운동 시작하기', 'Start your first workout')}</Text>
+              <Text style={quizStyles.primaryBtnText}>{tr('오늘의 운동 보기', 'View today’s workout')}</Text>
             </TouchableOpacity>
           </>
         )}

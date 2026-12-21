@@ -13,6 +13,8 @@ export interface UserProfile {
   workoutDays: number[]; // 0=Sun, 1=Mon, ...
   estimatedOneRM?: { bench: number; squat: number; deadlift: number };
   focusAreas?: string[];
+  sessionMinutes?: number;
+  pushups?: string;
   planWeeks?: number; // 플랜 기간 (주)
   courseStartedAt?: string; // 맨몸 코스 시작 시각 (ISO). 없으면 코스 미시작
 }
@@ -35,6 +37,15 @@ export interface WorkoutLog {
   exercises: number;
   duration: number; // minutes
   calories: number;
+  coach?: {
+    course: string;
+    effort: 'easy' | 'right' | 'hard';
+    adjustment: number;
+    seconds: number;
+    intervals: number;
+    planned: number;
+    title: string;
+  };
 }
 
 export interface BodyPhoto {

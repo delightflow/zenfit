@@ -16,7 +16,7 @@ import {
 import { QUIZ_HERO, optionImage, infoImage } from '../../data/quizImages';
 import { isEn, tr, fmtKg } from '../../services/i18n';
 import { getAttribution } from '../../services/funnelAnalytics';
-import { generateSplitPlan, SPLIT_DEFS } from '../../data/exercises';
+import { buildSession } from '../../data/coach';
 import { track } from '../../services/funnelAnalytics';
 import { paymentMode, isTestKey, newOrderId, requestPlanPayment, requestPolarCheckout } from '../../services/payments';
 import { activatePlan } from '../../services/planActivation';
@@ -109,12 +109,12 @@ function Intro({ onStart }: { onStart: () => void }) {
       <View style={styles.bullets}>
         {tr([
           '✅ 등·어깨·코어·하체 부위별 맨몸 루틴',
-          '✅ 내 체력에 맞춘 A/B/C 분할',
+          '✅ 선택한 시간과 체력에 맞춘 전신 운동',
           '✅ 세트·휴식을 알려주는 음성 코칭',
           '✅ 1회 결제 · 자동 갱신 없음',
         ], [
           '✅ Bodyweight routines for back, shoulders, core and legs',
-          '✅ A/B/C split matched to your fitness level',
+          '✅ Full-body sessions tailored to your time and level',
           '✅ Voice coaching for every set and rest',
           '✅ Pay once · No auto-renewal',
         ]).map((b) => <Text key={b} style={styles.bullet}>{b}</Text>)}
@@ -412,10 +412,7 @@ function Result({ answers, onContinue }: { answers: Record<string, any>; onConti
   const profile = useMemo(() => profileFromAnswers(answers, 8), [answers]);
   const b = bmi(profile.height, profile.weight);
   const weights = projectWeights(profile.weight, profile.targetWeight, 8);
-  const preview = useMemo(() => (['A', 'B', 'C'] as const).map((split) => {
-    const plan = generateSplitPlan(profile.goal, profile.experience, split, { bodyweightOnly: true });
-    return { split, def: SPLIT_DEFS[profile.goal][split], names: plan.exercises.map((e) => e.exercise.name) };
-  }), [profile]);
+  const preview = useMemo(() => profile.workoutDays.map((_, i) => buildSession(profile, 1, i)), [profile]);
   const name = profile.name || tr('회원', '');
 
   return (
@@ -447,10 +444,10 @@ function Result({ answers, onContinue }: { answers: Record<string, any>; onConti
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{tr('1주차 미리보기 · 맨몸 운동만', 'Week 1 preview · Bodyweight only')}</Text>
-          {preview.map((p) => (
-            <View key={p.split} style={styles.previewRow}>
-              <Text style={styles.previewLabel}>{p.def.emoji} {p.def.label}</Text>
-              <Text style={styles.previewNames}>{p.names.join(' · ')}</Text>
+          {preview.map((p, i) => (
+            <View key={i} style={styles.previewRow}>
+              <Text style={styles.previewLabel}>{tr((i + 1) + '회차', 'Session ' + (i + 1))} · {p.title}</Text>
+              <Text style={styles.previewNames}>{p.moves.map(m => m.name).join(' · ')}</Text>
             </View>
           ))}
         </View>
@@ -549,15 +546,15 @@ function Paywall({
 
         <View style={styles.card}>
           {tr([
-            '내 체력에 맞춘 A/B/C 맨몸 분할 루틴',
-            '등·어깨까지 기구 없이 — 문틀·의자·수건이면 충분',
-            '세트·휴식·횟수를 알려주는 음성 코칭',
-            '운동 기록 · 연속 달성 스트릭',
+            '준비부터 마무리까지 내 시간에 맞춘 맨몸 운동',
+            '동작별 영상과 운동 강도 조절',
+            '동작과 휴식을 알려주는 음성 코칭',
+            '내 기록으로 보는 주간 리포트',
           ], [
-            'A/B/C bodyweight split matched to your fitness level',
-            'Back and shoulders with no equipment. A doorframe, chair and towel are enough',
-            'Voice coaching for sets, rest and reps',
-            'Workout log · Daily streaks',
+            'Timed bodyweight sessions with warm-up and cooldown',
+            'Video guides for every move and adjustable intensity',
+            'Voice cues for movement and rest',
+            'Weekly reports based on your logs',
           ]).map((t) => <Text key={t} style={styles.bullet}>✅ {t}</Text>)}
         </View>
 

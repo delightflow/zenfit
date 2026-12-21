@@ -159,8 +159,8 @@ export const QUIZ_STEPS: QuizStep[] = [
     title: tr('지금 수준에서 시작해요', 'We start right where you are'),
     body: tr('푸시업 개수에 맞춰 첫 주 동작을 골라요.', 'Your first week is picked to match your push-up count.'),
     variants: {
-      '0': { title: tr('0개여도 괜찮아요', 'Zero is a fine place to start'), body: tr('의자에 손을 짚는 푸시업과 무릎 푸시업부터 시작해서, 한 단계씩 바닥 푸시업으로 올라가요.', 'You start with hands-on-a-chair and knee push-ups, then work up to floor push-ups one step at a time.') },
-      '1-5': { title: tr('좋은 출발이에요', 'That\'s a solid start'), body: tr('쉬운 변형으로 횟수를 채우면서 자세를 잡고, 주마다 바닥 푸시업 횟수를 늘려가요.', 'Easier variations fill in your reps while you lock in form, and floor push-ups go up week by week.') },
+      '0': { title: tr('0개여도 괜찮아요', 'Zero is a fine place to start'), body: tr('단단히 고정된 받침에 손을 짚고, 짧게 나눠 연습해요.', 'Practice in short intervals with your hands on a stable, raised surface.') },
+      '1-5': { title: tr('좋은 출발이에요', 'That\'s a solid start'), body: tr('높은 받침에 손을 짚고 자세를 익히며 운동 시간을 늘려요.', 'Start on an incline and build time with good form.') },
       '6-15': { title: tr('기본기가 있네요', 'You\'ve got the basics down'), body: tr('일반 푸시업을 기본으로 하고, 뒤로 갈수록 더 어려운 변형을 넣어요.', 'Standard push-ups are your base, with harder variations added as the weeks go on.') },
       '16+': { title: tr('이미 탄탄해요', 'You\'re already strong'), body: tr('다이아몬드 푸시업, 파이크 푸시업처럼 난이도 높은 동작으로 시작해요.', 'You start with tougher moves like diamond and pike push-ups.') },
     },
@@ -239,6 +239,8 @@ export function profileFromAnswers(a: Record<string, any>, weeks: number): UserP
     experience: experienceFromAnswers(a),
     workoutDays: FREQ_TO_DAYS[a.frequency] ?? [1, 3, 5],
     focusAreas: (a.focus as string[] | undefined)?.map((f) => FOCUS_TO_LABEL[f]).filter(Boolean) ?? [],
+    sessionMinutes: Number(a.duration) || 20,
+    pushups: a.pushups,
     planWeeks: weeks,
   };
 }

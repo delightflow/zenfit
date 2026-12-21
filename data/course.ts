@@ -50,8 +50,8 @@ export function getCourseStatus(startedAt: string | undefined, lengthWeeks = 8, 
   const start = new Date(startedAt);
   if (isNaN(start.getTime())) return null;
   const length = Math.max(1, Math.round(lengthWeeks));
-  const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startDay = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   const days = Math.max(0, Math.floor((today - startDay) / DAY));
   const rawWeek = Math.floor(days / 7) + 1;
   const finished = rawWeek > length;
