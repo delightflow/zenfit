@@ -15,7 +15,7 @@ const n2 = ([x, y]) => { const l = Math.hypot(x, y); return [x / l, y / l]; };
 
 /** 발목(중심)과 어깨 높이로 일자 몸(플랭크 계열) 만들기. 머리는 -x 쪽 */
 function line(ankle, shoulderY, supine = false) {
-  const L = LS + LEG;
+  const L = LS + 0.869;
   const dy = shoulderY - ankle[1];
   const dx = Math.sqrt(Math.max(0, L * L - dy * dy));
   const sx = ankle[0] - dx;
@@ -39,7 +39,7 @@ function pushupFamily({ ankle = [0.80, 0.185], top = 0.56, bottom = 0.25, wristZ
   const wristX = (hands?.x ?? T.sx) + wristDX;
   const wristY = hands?.y ?? WY;
   const common = {
-    wrist: [wristX, wristY, wristZ], handDir: [-1, 0, 0], elbowPole,
+    straightBody: true, wrist: [wristX, wristY, wristZ], handDir: [-1, 0, 0], elbowPole,
     ankle: [ankle[0], ankle[1], 0.1], footDir: [-0.45, -0.89, 0], kneePole: [0, -1, 0], headPitch: 8, ...extra,
   };
   return {
@@ -57,8 +57,8 @@ export const EXERCISES = {
   pushup: pushupFamily({}),
   wide_pushup: pushupFamily({ wristZ: 0.40, elbowPole: [0.15, 0.2, 1], camera: cam([-2.0, 1.15, 1.9], [-0.3, 0.3, 0]) }),
   diamond_pushup: pushupFamily({
-    wristZ: 0.04, wristDX: 0.06, elbowPole: [1, 0.25, 0.2],
-    extra: { handDirNear: [-0.7, 0, -0.7], handDirFar: [-0.7, 0, 0.7] },
+    wristZ: 0.083, wristDX: 0.06, elbowPole: [1, 0.25, 0.2],
+    extra: { handDirNear: [-0.93, 0, -0.36], handDirFar: [-0.93, 0, 0.36] },
     camera: cam([-2.0, 1.15, 1.9], [-0.3, 0.3, 0]),
   }),
   incline_pushup: pushupFamily({
@@ -67,7 +67,7 @@ export const EXERCISES = {
   }),
   decline_pushup: pushupFamily({
     ankle: [0.94, 0.63], top: 0.57, bottom: 0.27, wristZ: 0.24,
-    props: [{ type: 'chair', x: 1.12, face: -1 }], camera: cam([0.5, 1.0, 3.2], [0.1, 0.35, 0]),
+    props: [{ type: 'chair', x: 0.98, face: -1 }], camera: cam([0.5, 1.0, 3.2], [0.1, 0.35, 0]),
   }),
 
   pike_pushup: {
@@ -81,7 +81,7 @@ export const EXERCISES = {
     camera: cam([0.45, 1.15, 3.1], [-0.3, 0.6, 0]), props: [CHAIR_FRONT], period: 2.6,
     keys: [
       { t: 0, pose: { pelvis: [-0.22, 0.92, 0], torso: [-0.993, 0.119, 0], facing: [-0.119, -0.993, 0], wrist: [-0.79, 0.49, 0.2], handDir: [-1, 0, 0], elbowPole: [0.7, 0, 0.7], ankle: [0.02, 0.19, 0.1], footDir: [-0.3, -0.95, 0], kneePole: [0, -1, 0], headPitch: 10 } },
-      { t: 0.5, pose: { pelvis: [-0.349, 0.944, 0], torso: [-0.85, -0.53, 0], facing: [0.53, -0.85, 0], wrist: [-0.79, 0.49, 0.2], handDir: [-1, 0, 0], elbowPole: [0.7, 0, 0.7], ankle: [0.02, 0.19, 0.1], footDir: [-0.3, -0.95, 0], kneePole: [0, -1, 0] } },
+      { t: 0.5, pose: { pelvis: [-0.349, 0.944, 0], torso: [-0.871, -0.49, 0], facing: [0.49, -0.871, 0], wrist: [-0.79, 0.49, 0.2], handDir: [-1, 0, 0], elbowPole: [0.7, 0, 0.7], ankle: [0.02, 0.19, 0.1], footDir: [-0.3, -0.95, 0], kneePole: [0, -1, 0] } },
     ],
   },
 
@@ -101,6 +101,9 @@ export const EXERCISES = {
   mountain_climber: (() => {
     const A = [0.80, 0.185];
     const L = line(A, 0.56);
+    // 무릎을 당길 때 바닥 위로 충분한 공간이 생기도록 엉덩이를 높인다.
+    L.pelvis = [0.008, 0.535, 0];
+    L.torso = [-1, 0.055, 0];
     const base = { pelvis: L.pelvis, torso: L.torso, facing: L.facing, wrist: [L.sx, WY, 0.22], handDir: [-1, 0, 0], elbowPole: [0.6, 0.1, 0.8], headPitch: 10 };
     const back = { a: [A[0], A[1], 0.1], k: [0, -1, 0], f: [-0.45, -0.89, 0] };
     const inn = { a: [0.15, 0.30, 0.1], k: [-0.85, -0.35, 0], f: [-0.3, -0.95, 0] };
@@ -112,15 +115,15 @@ export const EXERCISES = {
   squat: {
     camera: SIDE_STAND, props: [], period: 2.6,
     keys: [
-      { t: 0, pose: { ...STAND, ankle: [0, 0.085, 0.15], footDir: [1, 0, 0.25], kneePole: [1, 0, 0.3], wrist: [0.45, 1.36, 0.17], handDir: [1, 0, 0], elbowPole: [0, -1, 0.2] } },
-      { t: 0.5, pose: { ...STAND, pelvis: [-0.24, 0.5, 0], torso: [0.5, 0.866, 0], ankle: [0, 0.085, 0.15], footDir: [1, 0, 0.25], kneePole: [1, 0, 0.3], wrist: [0.42, 0.92, 0.17], handDir: [1, 0, 0], elbowPole: [0, -1, 0.2] } },
+      { t: 0, pose: { ...STAND, ankle: [0, 0.085, 0.15], footDir: [1, 0, 0.25], kneePole: [1, 0, 0.3], wrist: [0.546, 1.39, 0.17], handDir: [1, 0, 0], elbowPole: [0, -1, 0.2] } },
+      { t: 0.5, pose: { ...STAND, pelvis: [-0.24, 0.5, 0], torso: [0.5, 0.866, 0], ankle: [0, 0.085, 0.15], footDir: [1, 0, 0.25], kneePole: [1, 0, 0.3], wrist: [0.535, 0.92, 0.17], handDir: [1, 0, 0], elbowPole: [0, -1, 0.2] } },
     ],
   },
   lunge: (() => {
     const base = (py) => ({
       pelvis: [-0.03, py, 0], torso: [0.02, 1, 0], facing: [1, 0, 0],
       ankleNear: [0.34, 0.085, 0.11], footDirNear: [1, 0, 0.05], kneePoleNear: [1, 0, 0],
-      ankleFar: [-0.40, 0.13, -0.11], footDirFar: [0.7, -0.7, 0], kneePoleFar: [0.35, -1, 0],
+      ankleFar: [-0.40, 0.16, -0.11], footDirFar: [0.7, -0.7, 0], kneePoleFar: [0.35, -1, 0],
       wrist: [0.0, py + 0.06, 0.2], elbowPole: [-0.4, 0, 1], headPitch: 0,
     });
     return { camera: SIDE_STAND, props: [], period: 2.6, keys: [{ t: 0, pose: base(0.86) }, { t: 0.5, pose: base(0.5) }] };
@@ -145,7 +148,7 @@ export const EXERCISES = {
   })(),
   prone_ytw: (() => {
     const base = { pelvis: [0, 0.11, 0], torso: [-0.985, 0.17, 0], facing: [-0.17, -0.985, 0], ankle: [0.86, 0.08, 0.1], footDir: [1, -0.25, 0], kneePole: [0, -0.2, 1], headPitch: 10 };
-    const P = (wrist, pole = [0, 1, 0]) => ({ ...base, wrist, elbowPole: pole });
+    const P = (wrist, pole = [0, 1, 0]) => ({ ...base, wrist, elbowPole: pole, handDir: [wrist[0]+.45,0,wrist[2]-.185] });
     const W = [1, 0.5, 0.6];
     return {
       camera: TOP_PRONE, props: [{ type: 'mat' }], period: 6,
@@ -198,7 +201,7 @@ export const EXERCISES = {
     const N = 8, R = 0.075, keys = [];
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2;
-      keys.push({ t: i / N, pose: { ...base, wrist: [0.72, 1.395 + R * Math.cos(a), R * Math.sin(a)] } });
+      keys.push({ t: i / N, pose: { ...base, wrist: [0.732, 1.395 + R * Math.cos(a), R * Math.sin(a)] } });
     }
     return { camera: FRONT_STAND, props: [], period: 0.9, linear: true, keys };
   })(),
@@ -215,6 +218,7 @@ export const EXERCISES = {
   // ───────── 코어 ─────────
   dead_bug: (() => {
     const base = { pelvis: [0, 0.12, 0], torso: [-1, 0, 0], facing: [0, 1, 0], headPitch: 14, kneePole: [0, 1, 0], footDir: [0.9, 0.4, 0], elbowPole: [1, 0, 0] };
+    base.straightArms = true;
     const armUp = (z) => [-0.46, 0.64, z], armBack = (z) => [-1.0, 0.16, z];
     const legUp = (z) => [0.40, 0.55, z], legOut = (z) => [0.86, 0.16, z];
     const P = (aN, aF, lN, lF) => ({ ...base, wristNear: aN, wristFar: aF, ankleNear: lN, ankleFar: lF });
@@ -230,9 +234,9 @@ export const EXERCISES = {
     };
   })(),
   bird_dog: (() => {
-    const base = { pelvis: [0.25, 0.55, 0], torso: [-1, 0, 0], facing: [0, -1, 0], headPitch: 5, handDir: [-1, 0, 0], elbowPole: [1, 0, 0], kneePole: [0, -1, 0] };
-    const hand = (z) => [-0.22, WY, z], reach = (z) => [-0.75, 0.57, z];
-    const knee = (z) => [0.70, 0.06, z], kick = (z) => [1.10, 0.55, z];
+    const base = { pelvis: [0.25, 0.506, 0], torso: [-1, 0.168, 0], facing: [-0.168, -1, 0], headPitch: 8, handDir: [-1, 0, 0], elbowPole: [1, 0, 0], kneePole: [0, -1, 0] };
+    const hand = (z) => [-0.22, WY, z], reach = (z) => [-0.756, 0.577, z];
+    const knee = (z) => [0.68, 0.066, z], kick = (z) => [1.118, 0.53, z];
     const P = (wN, wF, aN, aF) => ({ ...base, wristNear: wN, wristFar: wF, ankleNear: aN, ankleFar: aF, footDirNear: [1, 0, 0], footDirFar: [1, 0, 0] });
     const start = P(hand(0.18), hand(-0.18), knee(0.1), knee(-0.1));
     const A = P(reach(0.17), hand(-0.18), knee(0.1), kick(-0.1));
@@ -265,7 +269,7 @@ export const EXERCISES = {
       keys: [
         { t: 0, pose: { ...base, pelvis: [0, 0.935, 0], ankle: [0.10, 0.085, 0], wrist: [0.24, 0.88, 0.03], elbowPole: [0.3, 0, -1] } },
         { t: 0.25, pose: { ...base, pelvis: [0, 1.0, 0], ankle: [0.24, 0.16, 0], wrist: [0.70, 1.42, 0], elbowPole: [0.3, -1, 0] } },
-        { t: 0.5, pose: { ...base, pelvis: [0, 0.9, 0], ankle: [0.38, 0.085, 0], wrist: [0.30, 1.93, 0], elbowPole: [1, 0, 0] } },
+        { t: 0.5, pose: { ...base, pelvis: [0, 0.9, 0], ankle: [0.38, 0.085, 0], wrist: [0.30, 1.897, 0], elbowPole: [1, 0, 0] } },
         { t: 0.75, pose: { ...base, pelvis: [0, 1.0, 0], ankle: [0.24, 0.16, 0], wrist: [0.70, 1.42, 0], elbowPole: [0.3, -1, 0] } },
       ],
     };

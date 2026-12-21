@@ -39,12 +39,12 @@ wrap.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 if (!BG) {
-  scene.background = new THREE.Color(0x101412);
-  scene.fog = new THREE.Fog(0x101412, 6, 12);
+  scene.background = new THREE.Color(0xf3ede1);
+  scene.fog = new THREE.Fog(0xebe6d9, 5, 12);
 }
 
 // 배경 사진이 있으면 창가 햇살에 맞춰 따뜻한 빛, 민트 림라이트 없음
-scene.add(new THREE.HemisphereLight(0xffffff, BG ? 0x8a7560 : 0x1d2622, BG ? 1.3 : 0.9));
+scene.add(new THREE.HemisphereLight(0xffffff, BG ? 0x8a7560 : 0xb9a18a, BG ? 1.3 : 1.55));
 const key = new THREE.DirectionalLight(BG ? 0xfff0dc : 0xffffff, BG ? 2.0 : 2.2);
 key.position.set(2.5, 4.2, 3.2);
 key.castShadow = true;
@@ -53,23 +53,65 @@ Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.
 key.shadow.radius = 4;
 key.shadow.bias = -0.0005;
 scene.add(key);
-const rim = new THREE.DirectionalLight(0x4eeeb0, 0.9);
+const rim = new THREE.DirectionalLight(0xd8f6ff, 2.4);
 rim.position.set(-3, 2.5, -2.5);
 if (!BG) scene.add(rim);
 
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), BG ? new THREE.ShadowMaterial({ opacity: 0.45 }) : new THREE.MeshStandardMaterial({ color: 0x171d1a, roughness: 0.95 }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), BG ? new THREE.ShadowMaterial({ opacity: 0.45 }) : new THREE.MeshStandardMaterial({ color: 0xc6b5a0, roughness: 0.91 }));
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
 scene.add(floor);
 
+// 매트와 지면에 닿는 부위 가까이로 갈수록 진해지는 확산 그림자
+const contact = [];
+if (!BG) {
+  const tile = document.createElement('canvas');
+  tile.width=tile.height=128;
+  const ctx = tile.getContext('2d');
+  const grad = ctx.createRadialGradient(64,64,0,64,64,64);
+  grad.addColorStop(0,'rgba(41,26,19,.7)');
+  grad.addColorStop(.45,'rgba(41,26,19,.23)');
+  grad.addColorStop(1,'rgba(41,26,19,0)');
+  ctx.fillStyle=grad; ctx.fillRect(0,0,128,128);
+  const map = new THREE.CanvasTexture(tile);
+  for(const joint of ['P','shC','head','ankleL','ankleR','toeL','toeR','handL','handR','kneeL','kneeR','elbowL','elbowR']){
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+    plane.rotation.x=-Math.PI/2;
+    scene.add(plane);
+    contact.push({joint,plane});
+  }
+}
+
 const propMat = new THREE.MeshStandardMaterial({ color: 0x8a6f55, roughness: 0.7 });
-const wallMat = new THREE.MeshStandardMaterial({ color: 0x252c29, roughness: 0.95 });
+const wallMat = new THREE.MeshStandardMaterial({ color: 0xb1bcb6, roughness: 0.95 });
 const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; return b; };
+
+// 반투명 빛이 들어오는 스튜디오와 원목 벽체
+if (!BG) {
+  const plaster = new THREE.MeshStandardMaterial({color:0xd6ded6, roughness:1});
+  const oak = new THREE.MeshStandardMaterial({color:0x97745a, roughness:.9});
+  const light = new THREE.MeshBasicMaterial({color:0xfff5da,toneMapped:false});
+  const studio = (...args) => {
+    const b = box(...args);
+    b.castShadow = false;
+    scene.add(b);
+  };
+  studio(23,7,.08,plaster,0,3.5,-2.25);
+  studio(23,.085,.04,oak,0,.042,-2.17);
+  studio(23,.027,.035,light,0,.105,-2.17);
+  for(let i=0;i<20;i++) studio(.061,4,.09,oak,-3.15+i*.093,2,-2.14);
+  for(let i=0;i<4;i++) {
+    studio(.79,3.1,.04,light,1.52+i*.84,1.88,-2.18);
+    studio(.83,.06,.05,plaster,1.52+i*.84,1.1,-2.15);
+  }
+  const seams = new THREE.MeshBasicMaterial({color:0x876f57,transparent:true,opacity:.16});
+  for(let i=-7;i<8;i++) studio(15,.001,.003,seams,0,0,i*.32);
+}
 
 function buildProp(p) {
   const g = new THREE.Group();
   if (p.type === 'mat') {
-    g.add(box(1.95, 0.012, 0.66, new THREE.MeshStandardMaterial({ color: 0x1f3a30, roughness: 0.9 }), p.x ?? 0, 0.006, 0));
+    g.add(box(1.95, 0.012, 0.66, new THREE.MeshStandardMaterial({ color: 0x395b63, roughness: 0.9 }), p.x ?? 0, 0.006, 0));
   } else if (p.type === 'chair') {
     const s = p.face, x = p.x, seatY = 0.45;
     g.add(box(0.42, 0.04, 0.44, propMat, x, seatY - 0.02, 0));
@@ -89,6 +131,7 @@ function buildProp(p) {
 
 let fig, ex, towel;
 window.setup = async (id) => {
+  if (BG) await photo.decode();
   ex = EXERCISES[id];
   if (!ex) throw new Error('no exercise ' + id);
   let colors;
@@ -117,7 +160,7 @@ function autoFrame(c) {
   for (let i = 0; i < 32; i++) {
     const J = computeJoints(sample(ex, (i / 32) * ex.period));
     for (const k of Object.keys(J)) if (J[k] && J[k].isVector3 && !['T', 'F', 'S', 'headAxis'].includes(k)) pts.push(J[k].clone());
-    pts.push(J.head.clone().add(new THREE.Vector3(0, 0.12, 0)));
+    pts.push(J.head.clone().add(new THREE.Vector3(0, 0.19, 0)));
   }
   for (const p of ex.props) {
     if (p.type === 'chair') for (const dx of [-0.21, 0.21]) for (const y of [0, 0.9]) pts.push(new THREE.Vector3(p.x + dx, y, 0));
@@ -132,7 +175,7 @@ function autoFrame(c) {
     cam.updateMatrixWorld();
     let mx = 0;
     for (const p of pts) { const n = p.clone().project(cam); mx = Math.max(mx, Math.abs(n.x), Math.abs(n.y)); }
-    d *= mx / (BG ? BG_FILL : 0.78);
+    d *= mx / (BG ? BG_FILL : 0.805);
   }
   if (BG) {
     const n = new THREE.Vector3(center.x, 0, center.z).project(cam);
@@ -152,6 +195,14 @@ function placeTube(mesh, a, b) {
 window.renderAt = (t) => {
   const J = computeJoints(sample(ex, t));
   fig.update(J);
+  for(const {joint,plane} of contact) {
+    const p = J[joint];
+    const trunk = joint === 'P' || joint === 'shC';
+    const h = Math.max(0,p.y-(trunk ? .12 : .06));
+    plane.position.set(p.x, ex.props.some(a=>a.type==='mat') ? .014 : .002,p.z);
+    plane.scale.setScalar((trunk ? .65 : .32)+h);
+    plane.material.opacity = .64*Math.exp(-7*h);
+  }
   if (towel) {
     const nL = J.nearIsL;
     const hn = nL ? J.handL : J.handR, hf = nL ? J.handR : J.handL;
@@ -176,6 +227,28 @@ window.check = (steps = 24) => {
     }
   }
   return { maxErr: +maxErr.toFixed(3), minY: +minY.toFixed(3), minAt };
+};
+// 합성용 캔버스에 화면과 같은 배경 및 워드마크를 그려 프레임을 전달한다.
+const still = document.createElement('canvas');
+still.width = W; still.height = H;
+const ctx = still.getContext('2d');
+const photo = new Image();
+if (BG) photo.src = BG;
+window.snapshot = () => {
+  if (BG) {
+    const scale = Math.max(W/photo.width, H/photo.height);
+    const w = photo.width*scale, h = photo.height*scale;
+    ctx.drawImage(photo, (W-w)/2, (H-h)/2, w, h);
+  }
+  ctx.drawImage(renderer.domElement, 0, 0);
+  if (q.get('mark') !== '0') {
+    ctx.fillStyle = 'rgba(14,51,55,.56)';
+    ctx.font = 'bold 20px Arial';
+    ctx.letterSpacing = '2px';
+    ctx.textAlign = 'right';
+    ctx.fillText('ULTRABODY', W-28, H-24);
+  }
+  return still.toDataURL('image/jpeg', .97).split(',')[1];
 };
 window.ready = true;
 </script>

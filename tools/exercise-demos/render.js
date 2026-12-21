@@ -5,7 +5,7 @@
 //   node render.js --sheet         # 키 장면 콘택트 시트 → tools/exercise-demos/out/sheet-<id>.png
 //   node render.js --tex           # textures/face.png, top.png 를 입혀서 렌더
 //   node render.js --bg living-16x9.jpg  # backgrounds/ 의 실사 사진 위에 합성 (Gemini 나노바나나 생성)
-// 출력: 960x540, 30fps, H.264, 2회 반복(최소 4초)
+// 출력: 1280x720, 30fps, H.264, 2회 반복(최소 4초)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -19,6 +19,7 @@ const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
 const opt = (f) => (args.includes(f) ? args[args.indexOf(f) + 1] : null);
 const FPS = 30;
+const width = 1280, height = 720;
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const server = http.createServer((req, res) => {
@@ -29,31 +30,37 @@ const server = http.createServer((req, res) => {
 });
 
 (async () => {
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   const { EXERCISES } = await import(require('url').pathToFileURL(path.join(__dirname, 'poses.js')).href);
   const ids = opt('--only') ? opt('--only').split(',') : Object.keys(EXERCISES);
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: flag('--software') ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+    : [...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   fs.mkdirSync(OUT_VIDEO, { recursive: true });
   fs.mkdirSync(OUT_SHEET, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'demo-'));
 
   for (const id of ids) {
-    const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+    const page = await browser.newPage({ viewport: { width, height } });
     page.on('pageerror', (e) => console.error(id, 'pageerror', e.message));
-    await page.goto(`http://127.0.0.1:${port}/tools/exercise-demos/scene.html?tex=${flag('--tex') ? 1 : 0}${opt('--bg') ? `&bg=backgrounds/${opt('--bg')}` : ''}`);
+    await page.goto(`http://127.0.0.1:${port}/tools/exercise-demos/scene.html?w=${width}&h=${height}&tex=${flag('--tex') ? 1 : 0}${opt('--bg') ? `&bg=backgrounds/${opt('--bg')}` : ''}`);
     await page.waitForFunction(() => window.ready === true);
     const { period } = await page.evaluate((id) => window.setup(id), id);
-    const wrap = await page.$('#wrap');
+    async function frame(time, file) {
+      const jpeg = await page.evaluate(t => {
+        window.renderAt(t);
+        return window.snapshot();
+      }, time);
+      fs.writeFileSync(file, Buffer.from(jpeg, 'base64'));
+    }
 
     if (flag('--check')) {
       console.log(id.padEnd(22), JSON.stringify(await page.evaluate(() => window.check(48))));
     } else if (flag('--sheet')) {
       const n = 6, files = [];
       for (let i = 0; i < n; i++) {
-        await page.evaluate((t) => window.renderAt(t), (i / n) * period);
-        const f = path.join(tmp, `${id}-${i}.png`);
-        await wrap.screenshot({ path: f });
+        const f = path.join(tmp, `${id}-${i}.jpg`);
+        await frame(i * period / n, f);
         files.push(f);
       }
       const inputs = files.flatMap((f) => ['-i', f]);
@@ -62,16 +69,17 @@ const server = http.createServer((req, res) => {
       console.log('sheet', id);
     } else {
       const reps = Math.max(2, Math.ceil(4 / period));
-      const frames = Math.round(period * reps * FPS);
+      const frames = Math.round(period * FPS);
       const dir = path.join(tmp, id);
       fs.mkdirSync(dir, { recursive: true });
-      for (let i = 0; i < frames; i++) {
-        await page.evaluate((t) => window.renderAt(t), i / FPS);
-        await wrap.screenshot({ path: path.join(dir, `${String(i).padStart(4, '0')}.png`) });
+      // 정지 자세도 포함해 한 주기만 그린 뒤 인코딩할 때 반복한다.
+      const count = EXERCISES[id].keys.length === 1 ? 1 : frames;
+      for (let i = 0; i < count; i++) {
+        await frame(i * period / frames, path.join(dir, String(i).padStart(4, '0') + '.jpg'));
       }
       const out = path.join(OUT_VIDEO, `${id}.mp4`);
-      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(dir, '%04d.png'),
-        '-c:v', 'libx264', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-crf', '27', '-preset', 'slow', '-movflags', '+faststart', '-an', out]);
+      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(FPS), '-stream_loop', '-1', '-i', path.join(dir, '%04d.jpg'), '-frames:v', String(frames * reps),
+        '-c:v', 'libx264', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-crf', '19', '-preset', 'fast', '-movflags', '+faststart', '-an', out]);
       fs.rmSync(dir, { recursive: true, force: true });
       console.log('video', id, (fs.statSync(out).size / 1024).toFixed(0) + 'KB');
     }
