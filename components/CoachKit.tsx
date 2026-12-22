@@ -11,23 +11,34 @@ const films: Record<string, number> = {
   pushup: require('../marketing/ads/src/real/pushup.mp4'),
   glute_bridge: require('../marketing/ads/src/real/glute_bridge.mp4'),
   plank: require('../marketing/ads/src/real/plank.mp4'),
+  squat: require('../marketing/ads/src/real/squat.mp4'),
+  superman: require('../marketing/ads/src/real/superman.mp4'),
 };
 export const hasFilm = (e: Exercise) => !!films[e.id];
+const angles: Record<string, number> = {
+  lunge: require('../assets/angles/lunge.mp4'),
+  high_knees: require('../assets/angles/high_knees.mp4'),
+  bird_dog: require('../assets/angles/bird_dog.mp4'),
+  dead_bug: require('../assets/angles/dead_bug.mp4'),
+};
 
 export function Demo({ exercise, playing = true }: { exercise: Exercise; playing?: boolean }) {
-  const [model, setModel] = useState(false);
+  const [model, setModel] = useState(exercise.id === 'squat' || exercise.id === 'superman');
   const [failed, setFailed] = useState(false);
   const focused = useIsFocused();
   const film = hasFilm(exercise) && !model;
-  const source = film ? films[exercise.id] : getExerciseDemo(exercise.id);
-  const onError = () => film ? setModel(true) : setFailed(true);
+  const angle = angles[exercise.id];
+  const source = film ? films[exercise.id] : angle && model ? angle : getExerciseDemo(exercise.id);
+  const onError = () => film ? setModel(true) : angle && model ? setModel(false) : setFailed(true);
   const run = playing && focused;
   return <View style={s.frame}>
     {!source || failed ? <Text style={s.copy}>{exercise.guide[0]}</Text>
       : <Video key={source} source={source} style={StyleSheet.absoluteFill} videoStyle={{width:'100%',height:'100%'}} resizeMode={ResizeMode.CONTAIN}
             isMuted isLooping shouldPlay={run} onError={onError} />}
-    <Pressable disabled={!hasFilm(exercise)} onPress={() => { setModel(!model); setFailed(false); }} style={s.tag}>
-      <Text style={s.small}>{film ? tr('AI 시연  ⇄  3D 보기', 'AI demo  ⇄  See 3D') :
+    <Pressable accessibilityRole="button" disabled={!hasFilm(exercise) && !angle} onPress={() => { setModel(!model); setFailed(false); }} style={s.tag}>
+      <Text style={s.small}>{angle ? (model ? tr('3D  ⇄  기본 각도', '3D  ⇄  Main view') : tr('3D  ⇄  다른 각도', '3D  ⇄  Second view')) :
+        film && exercise.id === 'squat' ? tr('AI 하체 시연  ⇄  3D 전신', 'AI lower body  ⇄  3D full body') :
+        film ? tr('AI 시연  ⇄  3D 보기', 'AI demo  ⇄  See 3D') :
         hasFilm(exercise) ? tr('3D  ⇄  AI 시연 보기', '3D  ⇄  See AI demo') : tr('3D 시연', '3D demo')}</Text>
     </Pressable>
   </View>;

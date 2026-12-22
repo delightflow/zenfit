@@ -130,7 +130,7 @@ function buildProp(p) {
 }
 
 let fig, ex, towel;
-window.setup = async (id) => {
+window.setup = async (id, angle = false) => {
   if (BG) await photo.decode();
   ex = EXERCISES[id];
   if (!ex) throw new Error('no exercise ' + id);
@@ -144,7 +144,8 @@ window.setup = async (id) => {
       towel = [0, 1].map(() => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 10), m); c.castShadow = true; scene.add(c); return c; });
     } else if (!(BG && p.type === 'mat')) scene.add(buildProp(p)); // 사진에 매트가 있으면 3D 매트는 생략
   }
-  const c = ex.camera;
+  const c = angle ? { ...ex.camera, pos: ['dead_bug','bird_dog'].includes(id)
+    ? [-2.1, 3.3, 1.6] : [3.4, 1.45, 0.8] } : ex.camera;
   window.cam = new THREE.PerspectiveCamera(c.fov, W / H, 0.05, 30);
   autoFrame(c);
   return { period: ex.period };

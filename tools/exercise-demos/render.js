@@ -1,6 +1,7 @@
 // 동작 시연 영상 렌더러
 //   node render.js                 # 전체 → assets/demos/<id>.mp4
 //   node render.js --only pushup,squat
+//   node render.js --angle --only lunge,high_knees,bird_dog,dead_bug  # 보조 시점
 //   node render.js --check         # IK 도달 오차·바닥 관통 검사
 //   node render.js --sheet         # 키 장면 콘택트 시트 → tools/exercise-demos/out/sheet-<id>.png
 //   node render.js --tex           # textures/face.png, top.png 를 입혀서 렌더
@@ -13,7 +14,7 @@ const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const OUT_VIDEO = path.join(ROOT, 'assets', 'demos');
+const OUT_VIDEO = path.join(ROOT, 'assets', process.argv.includes('--angle') ? 'angles' : 'demos');
 const OUT_SHEET = path.join(__dirname, 'out');
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
@@ -34,7 +35,7 @@ const server = http.createServer((req, res) => {
   const port = server.address().port;
   const { EXERCISES } = await import(require('url').pathToFileURL(path.join(__dirname, 'poses.js')).href);
   const ids = opt('--only') ? opt('--only').split(',') : Object.keys(EXERCISES);
-  const browser = await chromium.launch({ args: flag('--software') ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+  const browser = await chromium.launch({ channel: flag('--chrome') ? 'chrome' : undefined, args: flag('--software') ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
     : [...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   fs.mkdirSync(OUT_VIDEO, { recursive: true });
   fs.mkdirSync(OUT_SHEET, { recursive: true });
@@ -45,7 +46,7 @@ const server = http.createServer((req, res) => {
     page.on('pageerror', (e) => console.error(id, 'pageerror', e.message));
     await page.goto(`http://127.0.0.1:${port}/tools/exercise-demos/scene.html?w=${width}&h=${height}&tex=${flag('--tex') ? 1 : 0}${opt('--bg') ? `&bg=backgrounds/${opt('--bg')}` : ''}`);
     await page.waitForFunction(() => window.ready === true);
-    const { period } = await page.evaluate((id) => window.setup(id), id);
+    const { period } = await page.evaluate(([id, angle]) => window.setup(id, angle), [id, flag('--angle')]);
     async function frame(time, file) {
       const jpeg = await page.evaluate(t => {
         window.renderAt(t);
