@@ -1,6 +1,6 @@
 // 구간별 전신 시연과 음성 코칭을 재생하고 실제 수행 시간 및 체감 강도를 기록한다.
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { AppState, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { classes } from '../../data/studio';
@@ -20,7 +20,7 @@ const home = () => router.dismissTo('/(tabs)');
 export default function CoachScreen() {
   const profile = useStore(st => st.profile);
   const purchase = useStore(st => st.purchase);
-  if (Platform.OS === 'web' && !hasActivePlan(purchase)) return <Redirect href="/quiz" />;
+  if (!hasActivePlan(purchase)) return <Redirect href="/quiz" />;
   if (!profile?.courseStartedAt) return <Redirect href="/(tabs)" />;
   return <Player profile={profile} />;
 }

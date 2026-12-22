@@ -26,6 +26,7 @@ export interface PlanPurchase {
   amount: number; // KRW
   orderId: string;
   paymentKey?: string;
+  storeProof?: string;
   status: 'paid' | 'pending_confirm' | 'test';
   paidAt: string; // ISO
   expiresAt: string; // ISO — 이용 기간 끝 (자동 갱신 없음)

@@ -1,6 +1,6 @@
 // 추가 수업을 고르고 부위별 동작을 영상과 함께 미리 연습한다.
 import { useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, router } from 'expo-router';
 import { Action, Demo, hasFilm, mint, s } from '../../components/CoachKit';
@@ -31,7 +31,7 @@ export default function Studio() {
   const [picked, pick] = useState('');
   const [playing, play] = useState(true);
   const wide = useWindowDimensions().width >= 760;
-  if (Platform.OS === 'web' && !hasActivePlan(purchase)) return <Redirect href="/quiz" />;
+  if (!hasActivePlan(purchase)) return <Redirect href="/quiz" />;
   const category = categories.find(c => c.id === group);
   const term = query.trim().toLowerCase();
   const results = (category?.lessons ?? classes).filter(c => (!level || c.level === level) &&

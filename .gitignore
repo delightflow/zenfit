@@ -34,6 +34,9 @@ yarn-error.*
 .env
 .env*.local
 credentials.json
+google-service-account.json
+.wrangler/
+supabase/.temp/
 
 # GitHub Pages build output (contains inlined API keys)
 docs/

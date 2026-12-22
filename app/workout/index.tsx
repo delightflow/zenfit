@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback, Component, ErrorInfo, ReactNode } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Vibration, Modal, FlatList, TextInput, Platform, ActivityIndicator, Alert, Image, NativeModules, BackHandler, AppState } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
+import { hasActivePlan } from '../../services/planActivation';
 import type { Exercise, SetDetail, WorkoutPlan } from '../../data/exercises';
 import { tr, isEn, fmtReps, fmtKg, SPEECH_LANG } from '../../services/i18n';
 
@@ -420,6 +421,7 @@ export default function WorkoutScreenWrapper() {
     );
   }
 
+  if (!hasActivePlan(useStore.getState().purchase)) return <Redirect href="/quiz" />;
   return (
     <WorkoutErrorBoundary>
       <WorkoutScreenInner />

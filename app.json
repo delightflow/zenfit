@@ -30,6 +30,7 @@
       "edgeToEdgeEnabled": true,
       "package": "com.zenfit.app",
       "permissions": [
+        "com.android.vending.BILLING",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ]
@@ -42,6 +43,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-iap",
       "expo-font",
       [
         "expo-notifications",

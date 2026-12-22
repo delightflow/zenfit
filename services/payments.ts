@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { TOSS_CLIENT_KEY, PAYMENT_CONFIRM_URL, POLAR_LINKS, TOSS_READY } from './config';
+import { checkoutReference } from './receipts';
 import { getAttribution } from './funnelAnalytics';
 import { isEn, tr } from './i18n';
 import type { PlanId, PlanOffer } from '../data/funnel';
@@ -9,13 +10,13 @@ import type { PlanId, PlanOffer } from '../data/funnel';
 //
 // 모드
 //  - 'toss'      : 한국어 + 클라이언트 키 + 승인 서버 URL이 모두 설정됨 → 실제(또는 test_ck) 결제
-//  - 'polar'     : 그 밖의 웹 → Polar 고정 결제 링크로 이동 (서버 없음)
-//  - 'fake_door' : 앱(웹이 아님) → 결제 의향만 측정하고 결제는 하지 않음
+//  - 'polar'     : 그 밖의 웹 → Polar 고정 결제 링크로 이동
+//  - 'store' : 앱 → Apple 또는 Google 인앱결제
 
-export type PaymentMode = 'toss' | 'polar' | 'fake_door';
+export type PaymentMode = 'toss' | 'polar' | 'store';
 
 export const paymentMode = (): PaymentMode => {
-  if (Platform.OS !== 'web') return 'fake_door';
+  if (Platform.OS !== 'web') return 'store';
   return !isEn && TOSS_READY ? 'toss' : 'polar';
 };
 
@@ -101,16 +102,14 @@ export async function confirmPlanPayment(paymentKey: string, orderId: string, am
 }
 
 // ───────────────────────── Polar (영어판, 달러) ─────────────────────────
-// 서버 없이 Polar 고정 결제 링크로 보낸다. 결제 후 /quiz/success?checkout_id=…&plan=… 로 돌아온다.
-// 서버 확인이 없어 주소만으로 완료 화면이 열릴 수 있다(결제 시험 단계라 감수). 실제 결제 내역은 Polar 대시보드 기준.
-
 /** Polar 결제창으로 이동. 광고 유입 정보(utm_*)를 붙여 Polar 쪽 주문에서도 어느 광고인지 보이게 한다 */
-export function requestPolarCheckout(plan: PlanId): void {
+export async function requestPolarCheckout(plan: PlanId): Promise<void> {
   const attr = getAttribution();
   const q = new URLSearchParams();
   ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => { if (attr[k]) q.set(k, attr[k]); });
   // 광고 링크는 ?v=<컨셉> 만 붙이므로 캠페인 값이 없으면 컨셉을 넣는다
   if (!q.has('utm_campaign') && attr.v) q.set('utm_campaign', attr.v);
+  q.set('reference_id', await checkoutReference());
   const qs = q.toString();
   window.location.href = POLAR_LINKS[plan] + (qs ? `?${qs}` : '');
 }

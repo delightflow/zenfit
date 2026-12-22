@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Modal, ActivityIndicator, Image,
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Linking, Platform, ActivityIndicator, Image,
   type ImageSourcePropType, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import Svg, { Polyline, Circle, Text as SvgText, Line } from 'react-native-svg';
 import { Colors, Spacing, FontSize, BorderRadius } from '../../constants/theme';
 import { useStore } from '../../store/useStore';
@@ -19,7 +19,7 @@ import { getAttribution } from '../../services/funnelAnalytics';
 import { buildSession } from '../../data/coach';
 import { track } from '../../services/funnelAnalytics';
 import { paymentMode, isTestKey, newOrderId, requestPlanPayment, requestPolarCheckout } from '../../services/payments';
-import { activatePlan } from '../../services/planActivation';
+import { useStoreBilling } from '../../services/useStoreBilling';
 import { quizStyles } from '../../components/quizStyles';
 
 type Phase = 'intro' | 'quiz' | 'loading' | 'result' | 'paywall';
@@ -65,7 +65,7 @@ export default function QuizScreen() {
     <SafeAreaView style={styles.container}>
       <View style={styles.frame}>
         {phase === 'intro' && (
-          <Intro onStart={() => { track('quiz_start'); setPhase('quiz'); }} />
+          <Intro onRestore={() => setPhase('paywall')} onStart={() => { track('quiz_start'); setPhase('quiz'); }} />
         )}
         {phase === 'quiz' && (
           <QuizQuestion
@@ -95,7 +95,7 @@ export default function QuizScreen() {
 
 // ───────────────────────── Intro ─────────────────────────
 
-function Intro({ onStart }: { onStart: () => void }) {
+function Intro({ onStart, onRestore }: { onStart: () => void; onRestore: () => void }) {
   // 광고 컨셉(?v=)과 같은 헤드라인. 첫 방문 값이 저장돼 있어 새로고침해도 유지된다
   const urlV = typeof window !== 'undefined' && window.location
     ? new URLSearchParams(window.location.search).get('v') : null;
@@ -122,6 +122,11 @@ function Intro({ onStart }: { onStart: () => void }) {
       <TouchableOpacity style={styles.primaryBtn} onPress={onStart}>
         <Text style={styles.primaryBtnText}>{tr('퀴즈 시작하기', 'Start the quiz')}</Text>
       </TouchableOpacity>
+      {Platform.OS !== 'web' && (
+        <TouchableOpacity onPress={onRestore}>
+          <Text style={styles.policyToggle}>{tr('이미 구매하셨나요? 이용권 복원', 'Already purchased? Restore access')}</Text>
+        </TouchableOpacity>
+      )}
       <LegalLinks />
       <Text style={styles.finePrint}>{tr('사진은 AI로 만든 이미지입니다', 'Photos are AI-generated')}</Text>
       <Text style={styles.finePrint}>{tr(`약 1분 · 질문 ${QUIZ_STEPS.filter((s) => s.kind !== 'info').length}개`, `About 1 min · ${QUIZ_STEPS.filter((s) => s.kind !== 'info').length} questions`)}</Text>
@@ -141,6 +146,10 @@ function Photo({ source, ratio, style }: { source: ImageSourcePropType; ratio: n
 /** 약관·환불 규정, 개인정보처리방침 링크 (배포 때 함께 올리는 정적 페이지) */
 function LegalLinks() {
   const open = (file: string) => {
+    if (Platform.OS !== 'web') {
+      void Linking.openURL('https://delightflow.github.io/zenfit/' + file + (isEn ? '' : '#ko'));
+      return;
+    }
     if (typeof window === 'undefined' || !window.location) return;
     window.open(`${window.location.pathname.split('/quiz')[0]}/${file}${isEn ? '' : '#ko'}`, '_blank');
   };
@@ -506,21 +515,20 @@ function Paywall({
   const offer = getOffer(selected);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fakeDoor, setFakeDoor] = useState(false);
+  const store = useStoreBilling();
+  const disabled = busy || !!store && (store.busy || !store.prices[selected]);
+  const price = store ? store.prices[selected] ?? '—' : formatWon(offer.price);
   const [showPolicy, setShowPolicy] = useState(false);
   const name = (answers.name || '').trim();
 
   const startCheckout = async () => {
     setError(null);
     track('checkout_click', { plan: selected, price: offer.price, mode });
-    if (mode === 'fake_door') {
-      setFakeDoor(true);
-      return;
-    }
+    if (mode === 'store') return store?.buy(selected);
     const orderId = newOrderId(selected);
     try {
       setBusy(true);
-      if (mode === 'polar') requestPolarCheckout(selected);
+      if (mode === 'polar') await requestPolarCheckout(selected);
       else await requestPlanPayment(offer, orderId);
       // 리다이렉트 방식이면 여기까지 오지 않는다
     } catch (e: any) {
@@ -532,17 +540,10 @@ function Paywall({
     }
   };
 
-  const startFree = () => {
-    track('fake_door_continue', { plan: selected });
-    activatePlan({ planId: selected, status: 'test', orderId: `trial-${Date.now().toString(36)}` });
-    setFakeDoor(false);
-    router.replace('/(tabs)');
-  };
-
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.resultWrap}>
-        <Text style={styles.resultTitle}>{tr(`${name ? `${name}님의 ` : ''}8주 맨몸 코스,\n오늘 시작하세요`, `Start your 8-week\nbodyweight course today${name ? `, ${name}` : ''}`)}</Text>
+        <Text style={styles.resultTitle}>{tr(`${name ? `${name}님의 ` : ''}맨몸 운동 코스,\n오늘 시작하세요`, `Start your\nbodyweight course today${name ? `, ${name}` : ''}`)}</Text>
 
         <View style={styles.card}>
           {tr([
@@ -577,8 +578,8 @@ function Paywall({
                 <Text style={styles.planSub}>{tr('1회 결제 · 자동 갱신 없음', 'Pay once · No auto-renewal')}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={styles.planPrice}>{formatWon(o.price)}</Text>
-                <Text style={styles.planPerDay}>{tr(`하루 ${formatWon(perDay(o))}`, `${formatWon(perDay(o))} a day`)}</Text>
+                <Text style={styles.planPrice}>{store ? store.prices[o.id] ?? '—' : formatWon(o.price)}</Text>
+                {!store && <Text style={styles.planPerDay}>{tr(`하루 ${formatWon(perDay(o))}`, `${formatWon(perDay(o))} a day`)}</Text>}
               </View>
             </TouchableOpacity>
           );
@@ -593,15 +594,22 @@ function Paywall({
         {mode === 'toss' && isTestKey() && (
           <Text style={styles.testNotice}>{tr('테스트 결제 모드 — 실제로 청구되지 않습니다', 'Test payment mode. You will not be charged')}</Text>
         )}
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {store && (
+          <TouchableOpacity disabled={store.busy} onPress={store.restore}>
+            <Text style={styles.policyToggle}>{tr('구매 복원', 'Restore purchases')}</Text>
+          </TouchableOpacity>
+        )}
+        {error || store?.message ? <Text style={styles.errorText}>{error || store?.message}</Text> : null}
 
         <TouchableOpacity onPress={() => setShowPolicy(!showPolicy)}>
           <Text style={styles.policyToggle}>{mode === 'toss' ? '환불 규정 · 사업자 정보' : tr('환불 규정', 'Refund policy')} {showPolicy ? '▲' : '▼'}</Text>
         </TouchableOpacity>
         {showPolicy && (
           <View style={styles.policyBox}>
-            {REFUND_POLICY.map((p) => <Text key={p} style={styles.policyText}>· {p}</Text>)}
-            {mode !== 'toss' ? (
+            {!store && REFUND_POLICY.map((p) => <Text key={p} style={styles.policyText}>· {p}</Text>)}
+            {store ? (
+              <Text style={styles.policyText}>{tr('구매한 스토어에서 결제와 환불을 처리합니다. 같은 스토어 계정으로 남은 이용 기간을 복원할 수 있어요.', 'Your store handles purchases and refunds. Restore remaining access with the same store account.')}</Text>
+            ) : mode !== 'toss' ? (
               <Text style={[styles.policyText, { marginTop: Spacing.sm }]}>
                 {tr('결제는 판매 대행사 Polar(polar.sh)가 처리합니다. 카드 명세서에 Polar 로 표시될 수 있어요.', 'Payments are processed by Polar (polar.sh), our merchant of record.')}
               </Text>
@@ -619,31 +627,14 @@ function Paywall({
       </ScrollView>
 
       <View style={styles.footer}>
-        <TouchableOpacity style={[styles.primaryBtn, busy && styles.btnDisabled]} disabled={busy} onPress={startCheckout}>
-          {busy
+        <TouchableOpacity style={[styles.primaryBtn, disabled && styles.btnDisabled]} disabled={disabled} onPress={startCheckout}>
+          {busy || store?.busy
             ? <ActivityIndicator color={Colors.background} />
-            : <Text style={styles.primaryBtnText}>{tr(`${offer.title} 시작하기 · ${formatWon(offer.price)}`, `Start ${offer.title} · ${formatWon(offer.price)}`)}</Text>}
+            : <Text style={styles.primaryBtnText}>{tr(`${offer.title} 시작하기 · ${price}`, `Start ${offer.title} · ${price}`)}</Text>}
         </TouchableOpacity>
         <Text style={styles.finePrint}>{tr('결제 시 이용약관과 환불 규정에 동의한 것으로 봅니다', 'By paying, you agree to the Terms and refund policy')}</Text>
       </View>
 
-      <Modal visible={fakeDoor} transparent animationType="fade" onRequestClose={() => setFakeDoor(false)}>
-        <View style={styles.modalBg}>
-          <View style={styles.modalCard}>
-            <Text style={styles.infoEmoji}>🙌</Text>
-            <Text style={styles.qTitle}>{tr('관심 가져주셔서 고마워요!', 'Thanks for your interest!')}</Text>
-            <Text style={styles.infoBody}>
-              {tr(`결제는 아직 준비 중이에요. 준비되는 동안 ${offer.weeks}주 플랜을 무료로 먼저 써보세요.\n결제 정보는 받지 않았고, 청구되지 않아요.`, `Payments aren't open yet. Until they are, try the ${offer.weeks}-week plan for free.\nWe didn't take any payment details and you won't be charged.`)}
-            </Text>
-            <TouchableOpacity style={[styles.primaryBtn, { alignSelf: 'stretch' }]} onPress={startFree}>
-              <Text style={styles.primaryBtnText}>{tr('무료로 플랜 시작하기', 'Start my plan for free')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => setFakeDoor(false)}>
-              <Text style={styles.policyToggle}>{tr('닫기', 'Close')}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
@@ -750,9 +741,4 @@ const styles = StyleSheet.create({
   policyBox: { backgroundColor: Colors.surface, borderRadius: BorderRadius.md, padding: Spacing.md, gap: 4 },
   policyText: { color: Colors.textMuted, fontSize: FontSize.xs, lineHeight: 18 },
 
-  modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center', padding: Spacing.lg },
-  modalCard: {
-    width: '100%', maxWidth: 420, backgroundColor: Colors.card, borderRadius: BorderRadius.xl,
-    padding: Spacing.lg, gap: Spacing.md, alignItems: 'center',
-  },
 });

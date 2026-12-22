@@ -6,7 +6,8 @@ import { Colors, Spacing, FontSize } from '../../constants/theme';
 import { quizStyles } from '../../components/quizStyles';
 import { useStore } from '../../store/useStore';
 import { getOffer, formatWon } from '../../data/funnel';
-import { confirmPlanPayment, planFromOrderId } from '../../services/payments';
+import { verifyReceipt } from '../../services/receipts';
+import { confirmPlanPayment, planFromOrderId, paymentMode } from '../../services/payments';
 import { tr } from '../../services/i18n';
 import { activatePlan, formatDate } from '../../services/planActivation';
 import { track } from '../../services/funnelAnalytics';
@@ -15,37 +16,37 @@ import { track } from '../../services/funnelAnalytics';
 // Polar(영어판) 결제 링크 Success URL: ?checkout_id=...&plan=plan_8w|plan_4w
 export default function PaymentSuccess() {
   const { paymentKey, orderId, amount, checkout_id: checkoutId, plan: polarPlan } = useLocalSearchParams<{ paymentKey?: string; orderId?: string; amount?: string; checkout_id?: string; plan?: string }>();
-  const purchase = useStore((s) => s.purchase);
-  const [state, setState] = useState<'confirming' | 'done' | 'error'>(
-    purchase && (purchase.orderId === orderId || (!!checkoutId && purchase.paymentKey === checkoutId)) ? 'done' : 'confirming'
-  );
+  const [state, setState] = useState<'confirming' | 'done' | 'error'>('confirming');
   const [message, setMessage] = useState('');
   const started = useRef(false);
 
   useEffect(() => {
     if (state !== 'confirming' || started.current) return;
     started.current = true;
-    if (checkoutId) {
-      // Polar: 서버 확인 없이 돌아온 주소의 플랜으로 연다 (결제 내역은 Polar 대시보드 기준)
-      if (polarPlan === 'plan_8w' || polarPlan === 'plan_4w') {
-        activatePlan({ planId: polarPlan, status: 'paid', orderId: `polar-${checkoutId}`, paymentKey: checkoutId, paidAt: new Date().toISOString() });
-        track('payment_success', { plan: polarPlan, provider: 'polar' });
+    if (checkoutId && paymentMode() === 'polar' && (polarPlan === 'plan_8w' || polarPlan === 'plan_4w')) {
+      verifyReceipt({ plan: polarPlan, key: checkoutId }).then(result => {
+        if (typeof result === 'string') throw Error();
+        const previous = useStore.getState().purchase;
+        if (previous?.paymentKey !== checkoutId) {
+          activatePlan({ planId: result.plan, status: 'paid', orderId: 'polar-' + checkoutId, paymentKey: checkoutId, paidAt: result.paidAt });
+          track('payment_success', { plan: result.plan, provider: 'polar' });
+        }
         setState('done');
-      } else {
+      }).catch(() => {
         track('payment_confirm_fail', { provider: 'polar' });
-        setMessage('Invalid payment details.');
+        setMessage(tr('유효한 결제를 확인하지 못했어요.', 'Could not verify an active purchase.'));
         setState('error');
-      }
+      });
       return;
     }
     const planId = orderId ? planFromOrderId(orderId) : null;
-    if (!paymentKey || !orderId || !amount || !planId) {
+    if (paymentMode() !== 'toss' || !paymentKey || !orderId || !amount || !planId) {
       setState('error');
       setMessage(tr('결제 정보가 올바르지 않아요.', 'Invalid payment details.'));
       return;
     }
     confirmPlanPayment(paymentKey, orderId, Number(amount)).then((r) => {
-      if (r.ok) {
+      if (r.ok && r.plan === planId && r.approvedAt) {
         activatePlan({ planId, status: 'paid', orderId, paymentKey, paidAt: r.approvedAt });
         track('payment_success', { plan: planId, amount: Number(amount) });
         setState('done');
@@ -87,8 +88,8 @@ export default function PaymentSuccess() {
           <>
             <Text style={styles.emoji}>⚠️</Text>
             <Text style={styles.title}>{tr('결제를 완료하지 못했어요', "We couldn't complete your payment")}</Text>
-            <Text style={styles.body}>{message}{'\n'}{tr('카드에서 금액이 빠져나갔다면 자동으로 취소되거나, 고객센터로 문의해주세요.', 'If your card was charged, it will be refunded automatically, or contact support.')}</Text>
-            <TouchableOpacity style={[quizStyles.primaryBtn, styles.btn]} onPress={() => router.replace('/quiz?step=paywall')}>
+            <Text style={styles.body}>{message}{'\n'}{tr('이미 결제하셨다면 다시 구매하지 말고 contact@patentwith.com으로 문의해 주세요.', 'If charged, contact contact@patentwith.com before buying again.')}</Text>
+            <TouchableOpacity style={[quizStyles.primaryBtn, styles.btn]} onPress={() => { if (checkoutId) { started.current = false; setState('confirming'); } else router.replace('/quiz?step=paywall'); }}>
               <Text style={quizStyles.primaryBtnText}>{tr('다시 시도하기', 'Try again')}</Text>
             </TouchableOpacity>
           </>

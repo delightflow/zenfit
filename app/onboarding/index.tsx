@@ -13,6 +13,7 @@ type Step = 'welcome' | 'name' | 'gender' | 'body' | 'goal' | 'focus' | 'experie
 const STEPS: Step[] = ['welcome', 'name', 'gender', 'body', 'goal', 'focus', 'experience', 'pushup', 'schedule', 'duration', 'recommend', 'done'];
 
 export default function OnboardingScreen() {
+  const purchase = useStore((s) => s.purchase);
   const setProfile = useStore((s) => s.setProfile);
   const setOnboarded = useStore((s) => s.setOnboarded);
 
@@ -36,6 +37,7 @@ export default function OnboardingScreen() {
   const progress = (stepIndex / (STEPS.length - 1)) * 100;
 
   const next = () => {
+    if (step === 'schedule' && purchase) return setStep('recommend');
     const idx = STEPS.indexOf(step);
     if (idx < STEPS.length - 1) setStep(STEPS[idx + 1]);
   };
@@ -62,8 +64,8 @@ export default function OnboardingScreen() {
       experience: level,
       workoutDays,
       focusAreas,
-      planWeeks: durationMode === 'custom-weeks' ? (parseInt(customWeeks) || 8) : planWeeks,
-      courseStartedAt: new Date().toISOString(),
+      planWeeks: purchase?.weeks ?? (durationMode === 'custom-weeks' ? (parseInt(customWeeks) || 8) : planWeeks),
+      courseStartedAt: purchase?.paidAt ?? new Date().toISOString(),
     };
     setProfile(profile);
     setOnboarded(true);
@@ -89,7 +91,7 @@ export default function OnboardingScreen() {
     { key: 'sports', goal: 'maintain' as const, icon: '⚡', label: tr('스포츠 능력 강화', 'Boost Athletic Performance'),      desc: tr('운동 능력을 높여 더 나은 퍼포먼스를 달성해요', 'Improve your athleticism and perform better') },
   ];
   const [goalKey, setGoalKey] = useState<string>('start');
-  const [planWeeks, setPlanWeeks] = useState<number>(8);
+  const [planWeeks, setPlanWeeks] = useState<number>(purchase?.weeks ?? 8);
   const [customWeeks, setCustomWeeks] = useState<string>('');
   const [durationMode, setDurationMode] = useState<'preset' | 'custom-weeks' | 'custom-date'>('preset');
   const [focusAreas, setFocusAreas] = useState<string[]>([]);

@@ -24,14 +24,10 @@ export default function TabLayout() {
   const purchase = useStore((s) => s.purchase);
   const insets = useSafeAreaInsets();
 
-  // 웹 빌드 = '8주 맨몸 홈트 플랜' 퍼널: 퀴즈 → 결제(단건) 후 앱 진입
-  // 이용 기간이 끝났으면 결제 화면으로 돌려보낸다
-  if (Platform.OS === 'web' && (!onboarded || !hasActivePlan(purchase))) {
-    return <Redirect href={onboarded && purchase ? '/quiz?step=paywall' : '/quiz'} />;
+  if (!hasActivePlan(purchase)) {
+    return <Redirect href={onboarded ? '/quiz?step=paywall' : '/quiz'} />;
   }
-  if (!onboarded) {
-    return <Redirect href="/onboarding" />;
-  }
+  if (!onboarded) return <Redirect href="/onboarding" />;
 
   // Android navigation bar needs extra bottom padding
   const bottomPadding = Platform.OS === 'android' ? Math.max(insets.bottom, 10) : 10;

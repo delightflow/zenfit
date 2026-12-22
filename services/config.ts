@@ -8,7 +8,7 @@ export const TOSS_CLIENT_KEY = process.env.EXPO_PUBLIC_TOSS_CLIENT_KEY || '';
 /** 결제 승인 서버 (Supabase Edge Function `payments-confirm`) URL */
 export const PAYMENT_CONFIRM_URL = process.env.EXPO_PUBLIC_PAYMENT_CONFIRM_URL || '';
 
-/** 영어판 결제: Polar 고정 결제 링크 (UltraBody 조직). 공개 주소라 노출돼도 되고 서버가 필요 없다.
+/** 웹 결제용 Polar 공개 링크. 이용권은 서버에서 확인한다.
  *  결제 후 Polar가 /quiz/success?checkout_id=…&plan=… 로 돌려보낸다 (링크 설정의 Success URL). */
 export const POLAR_LINKS = {
   plan_8w: 'https://buy.polar.sh/polar_cl_RKCS4TlnFK5UxoiUoFe9HVTa6OLig3mEh8Umv1rPVHU',

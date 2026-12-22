@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Stack, usePathname, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View, ActivityIndicator, Platform } from 'react-native';
+import { View, ActivityIndicator, Button, Text, AppState } from 'react-native';
 import { Colors } from '../constants/theme';
 import { useStore } from '../store/useStore';
+import { recheckPurchase } from '../services/receipts';
+import { tr } from '../services/i18n';
 import { hasActivePlan } from '../services/planActivation';
 
 let mobileAds: any = null;
@@ -13,20 +15,47 @@ try {
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
-  const loadFromStorage = useStore((s) => s.loadFromStorage);
+  const [failed, setFailed] = useState(false);
+  const purchase = useStore((s) => s.purchase);
+  const pathname = usePathname();
+
+  const start = async () => {
+    setFailed(false);
+    const store = useStore.getState();
+    await store.loadFromStorage();
+    const saved = useStore.getState().purchase;
+    try {
+      if (saved) store.setPurchase(await recheckPurchase(saved));
+      setReady(true);
+    } catch {
+      setFailed(true);
+    }
+  };
 
   useEffect(() => {
-    // AdMob SDK 초기화 (광고 로드 전에 반드시 필요)
     mobileAds?.().initialize().catch(() => {});
-    loadFromStorage().then(() => setReady(true));
+    void start();
   }, []);
 
-  // 웹은 유료 플랜 퍼널이라, 운동·온보딩 화면을 주소로 바로 열어도 구매가 없으면 퀴즈로 보낸다
-  const pathname = usePathname();
-  const purchase = useStore((s) => s.purchase);
   useEffect(() => {
-    if (ready && Platform.OS === 'web' && /^\/(workout|onboarding)/.test(pathname) && !hasActivePlan(purchase)) router.replace('/quiz');
+    if (!ready) return;
+    const check = () => {
+      if (hasActivePlan(purchase)) return;
+      if (/^\/(workout|onboarding)/.test(pathname) || purchase) router.replace('/quiz');
+      if (purchase) useStore.getState().setPurchase(null);
+    };
+    check();
+    const subscription = AppState.addEventListener('change', state => { if (state === 'active') check(); });
+    const timer = purchase ? setInterval(check, 30000) : undefined;
+    return () => { subscription.remove(); clearInterval(timer); };
   }, [ready, pathname, purchase]);
+
+  if (failed) return (
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.background }}>
+      <Text style={{ color: Colors.text }}>{tr('인터넷 연결 후 이용권을 다시 확인해 주세요.', 'Reconnect to verify your purchase.')}</Text>
+      <Button title={tr('다시 확인', 'Retry')} onPress={start} />
+    </View>
+  );
 
   if (!ready) {
     return (
