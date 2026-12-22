@@ -88,6 +88,7 @@ for (const lesson of classes) for (const rounds of [1,2,3]) {
   let last = 0;
   for (const [i,stage] of session.stages.entries()) {
     assert.ok(library.includes(stage.exercise));
+    for (const cue of cueKeys(stage,session.stages[i+1])) assert.ok(coachClips[en?'en':'ko'][cue],cue);
     const key = paceKey(session.stages,i);
     assert.ok(paceClips[key],key);
     if (key==='pace_last') last++;

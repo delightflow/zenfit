@@ -110,7 +110,7 @@ export default function Studio() {
         </View>
         <View style={[s.card,wide && {flex:1}]}>
           {!lesson ? <Text style={s.eyebrow}>{tr('동작 선택','CHOOSE A MOVE')}  /  {moves.length}</Text> : <>
-            <Text style={s.eyebrow}>{levels[lesson.level]}  /  {tr('수업 구성', 'Class overview')}</Text>
+            <Text style={s.eyebrow}>{levels[lesson.level]}  /  {tr('코치 음성 선택 가능', 'Two coaching styles')}</Text>
             <Text style={s.heading}>{lesson.title}</Text>
             <Text style={s.copy}>{tr('준비 1분 · 4동작 · 마무리 1분','1 min warm-up · 4 moves · 1 min cool-down')}</Text>
             <Text style={s.small}>{tr('준비물  ·  ','Equipment  ·  ')}{lesson.props}</Text>

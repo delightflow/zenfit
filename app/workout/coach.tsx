@@ -218,9 +218,12 @@ function Player({ profile }: { profile: UserProfile }) {
             </View>}
           </View>
         </View>
-        {!active && !extra && <Action label={brief ? tr('라이언  ⇄  소희의 자세 설명 듣기','Aiden  ⇄  Switch to form cues with Ryan')
+        {!active && <Action label={brief ? tr('라이언  ⇄  소희의 자세 설명 듣기','Aiden  ⇄  Switch to form cues with Ryan')
           : tr('소희  ⇄  라이언의 짧은 신호 듣기','Ryan  ⇄  Switch to pace cues with Aiden')}
-          onPress={() => {setBrief(!brief);setSound(true);setVoiceError(false);}} />}
+          onPress={() => {
+            if (remaining >= 8) announced.current = -1;
+            setBrief(!brief); setSound(true); setVoiceError(false);
+          }} />}
         <View style={s.card}>
           {!rest && next && <Text style={s.small}>{tr('다음  /  ','NEXT  /  ')}{next.phase === 'rest' ? labels.rest+'  '+next.seconds+'s  ·  '+plan.stages[pos+2].exercise.name : next.exercise.name}</Text>}
           <Text style={s.copy}>{exercise.warnings[0]}</Text>
