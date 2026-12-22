@@ -183,10 +183,6 @@ export default function ProfileScreen() {
         {/* Settings */}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>{tr('설정', 'Settings')}</Text>
-          <TouchableOpacity style={styles.settingRow}>
-            <Text style={styles.settingLabel}>{tr('⭐ 프리미엄 구독 (광고 제거)', '⭐ Premium (remove ads)')}</Text>
-            <Text style={styles.settingArrow}>→</Text>
-          </TouchableOpacity>
           <TouchableOpacity style={styles.settingRow} onPress={handleResetOnboarding}>
             <Text style={[styles.settingLabel, { color: Colors.accent }]}>{tr('🔄 온보딩 다시 하기', '🔄 Redo onboarding')}</Text>
             <Text style={styles.settingArrow}>→</Text>

@@ -2149,13 +2149,6 @@ function WorkoutScreenInner() {
             </TouchableOpacity>
           )}
 
-          {/* Ad placeholder */}
-          {!coachingActive && (
-            <View style={styles.adPlaceholder}>
-              <Text style={styles.adText}>{tr('📢 광고 영역 (구독 시 제거)', '📢 Ad space (removed with subscription)')}</Text>
-            </View>
-          )}
-
           {/* Coaching control bar */}
           {coachingActive && (
             <View style={[styles.coachingBar, { position: 'relative', marginTop: Spacing.lg, width: '100%' }]}>
@@ -2679,12 +2672,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md, paddingHorizontal: Spacing.xl,
   },
   skipRestBtnText: { color: Colors.primary, fontSize: FontSize.md, fontWeight: '600' },
-  adPlaceholder: {
-    marginTop: Spacing.xl, backgroundColor: Colors.card, borderRadius: BorderRadius.md,
-    padding: Spacing.lg, width: '100%', alignItems: 'center',
-    borderWidth: 1, borderColor: Colors.cardBorder, borderStyle: 'dashed',
-  },
-  adText: { color: Colors.textMuted, fontSize: FontSize.sm },
 
   // Toggle row
   toggleRow: {
