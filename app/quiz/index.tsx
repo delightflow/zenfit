@@ -136,8 +136,9 @@ function Intro({ onStart, onRestore }: { onStart: () => void; onRestore: () => v
 
 /** 가로 폭에 맞춰 비율을 지키는 사진. 웹에서 Image 의 aspectRatio 가 지켜지지 않아 padding 으로 높이를 잡는다 */
 function Photo({ source, ratio, style }: { source: ImageSourcePropType; ratio: number; style?: StyleProp<ViewStyle> }) {
+  const size: ViewStyle = Platform.OS === 'web' ? { paddingTop: `${100 / ratio}%` } : { aspectRatio: ratio };
   return (
-    <View style={[{ width: '100%', paddingTop: `${100 / ratio}%`, overflow: 'hidden', backgroundColor: Colors.surface }, style]}>
+    <View style={[{ width: '100%', overflow: 'hidden', backgroundColor: Colors.surface }, size, style]}>
       <Image source={source} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" />
     </View>
   );
