@@ -1,9 +1,19 @@
 # 울트라바디 8주 맨몸 홈트 플랜 — 웹 퀴즈 퍼널 설정
 
 웹 빌드(GitHub Pages `https://delightflow.github.io/zenfit/`)는 이 흐름으로 동작합니다:
-**인트로 → 퀴즈 15단계 → 로딩 → 결과(BMI·8주 예상·1주차 맨몸 루틴) → 결제(4주 12,900원 / 8주 19,900원, 단건·자동 갱신 없음) → 앱**.
+**인트로 → 퀴즈 15단계 → 로딩 → 결과(BMI·8주 예상·1주차 맨몸 루틴) → 결제(웹 4주 $9.99 / 8주 $14.99, 단건·자동 갱신 없음) → 앱**.
 
-네이티브 앱은 기존 온보딩을 그대로 씁니다. 퍼널은 웹에서만 열립니다.
+Android와 iOS도 퀴즈에서 시작합니다. 웹과 두 스토어의 이용권은 독립적입니다.
+
+## 운영 결제 검증
+
+Cloudflare Worker 설정은 `billing/wrangler.jsonc`에 있습니다. 비밀 값은 해당 Worker의 암호화된 시크릿으로만 설정합니다.
+
+- 웹은 Polar 공개 결제 링크의 `reference_id`로 구매한 브라우저를 확인합니다. `POLAR_TOKEN`에는 checkouts:read, 환불 대조용 `POLAR_ORDERS_TOKEN`에는 orders:read 권한이 필요합니다. 주문 조회 키가 없으면 결제창 성공 상태와 생성일만 사용하므로 환불이 자동 반영되지 않습니다.
+- 상품 ID는 두 스토어 공통으로 `ultrabody.plan_4w`와 `ultrabody.plan_8w`입니다. 각각 28일, 56일입니다. 앱 식별자는 `com.zenfit.app`입니다.
+- Google Play는 1회성 상품을 등록하고 `GOOGLE_SERVICE_ACCOUNT`에 Play 결제 조회 권한이 있는 서비스 계정 JSON을 설정합니다. 승인 후 복원을 위해 소유 상태를 유지하고 만료 후 다음 결제 화면에서 소비합니다.
+- Apple은 비갱신 구독 상품을 등록하고 `APPLE_IAP_KEY`에 `issuer`, `kid`, `private_key` 필드가 있는 JSON을 설정합니다. 마지막 필드는 In-App Purchase 키의 PEM입니다.
+- `node --test billing/worker.test.mjs`는 모의 응답으로 검증합니다. 출시 전 각 스토어에서 두 상품의 가격, 승인, 취소, 재설치 복원, 환불 및 만료 후 재구매를 테스트합니다. 스토어 서명과 검증 키는 별개입니다.
 
 ## 0. 먼저: 유출된 Gemini 키 폐기 (필수)
 
@@ -20,11 +30,11 @@ GitHub 저장소 Secrets의 `EXPO_PUBLIC_GEMINI_API_KEY`도 삭제하세요 (더
 
 | 설정 | 동작 |
 |---|---|
-| 토스 키 없음 (기본) | **Fake door**: 결제 버튼 클릭(`checkout_click`)만 측정하고, 결제 없이 무료 체험으로 진입 |
+| 토스 키 없음 (기본) | Polar 웹 결제 및 서버 승인 |
 | `EXPO_PUBLIC_TOSS_CLIENT_KEY=test_ck_…` | 토스 테스트 결제창 (실제 청구 없음, 화면에 "테스트 결제 모드" 표시) |
 | `live_ck_…` | 실결제. 사업자 정보·환불 규정을 채운 뒤에만 |
 
-금액은 서버가 정합니다. `orderId`의 플랜 코드(`simfit-4w-…`/`simfit-8w-…`)로 서버 가격표의 금액을 찾고,
+토스 결제 금액은 서버가 정합니다. `orderId`의 플랜 코드(`simfit-4w-…`/`simfit-8w-…`)로 서버 가격표의 금액을 찾고,
 결제창에서 넘어온 금액이 그 값과 다르면 승인하지 않습니다.
 
 ## 2. Supabase Edge Functions 배포
@@ -50,7 +60,7 @@ supabase functions deploy funnel-events   --no-verify-jwt
 | `EXPO_PUBLIC_AI_PROXY_URL` | `https://<ref>.supabase.co/functions/v1/body-analysis` |
 | `EXPO_PUBLIC_PAYMENT_CONFIRM_URL` | `https://<ref>.supabase.co/functions/v1/payments-confirm` |
 | `EXPO_PUBLIC_FUNNEL_EVENTS_URL` | `https://<ref>.supabase.co/functions/v1/funnel-events` |
-| `EXPO_PUBLIC_TOSS_CLIENT_KEY` | `test_ck_…` (비우면 fake door) |
+| `EXPO_PUBLIC_TOSS_CLIENT_KEY` | `test_ck_…` (비우면 Polar) |
 
 배포 워크플로는 번들에서 `AIza…` 형태의 키가 발견되면 실패하도록 되어 있습니다.
 
@@ -73,5 +83,5 @@ from funnel_events group by 1;
 ```
 
 주요 이벤트: `landing_view` → `quiz_start` → `quiz_step` → `quiz_complete` → `result_view` → `paywall_view`
-→ `plan_select` → `checkout_click` → `payment_success` / `payment_fail` / `fake_door_continue`.
+→ `plan_select` → `checkout_click` → `payment_success` / `payment_fail`.
 첫 방문의 `utm_*` 값과 `?v=` (A/B 변형 표시)는 모든 이벤트에 붙습니다.
