@@ -15,10 +15,12 @@ require.extensions['.ts'] = (m, path) => m._compile(ts.transpileModule(fs.readFi
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, path);
 require.extensions['.mp4'] = (m, path) => { assert.ok(fs.statSync(path).size > 1000); m.exports = path; };
 require.extensions['.mp3'] = require.extensions['.mp4'];
+require.extensions['.jpg'] = require.extensions['.mp4'];
 const { coachClips } = require('../services/coachClips.generated');
 const { cueKeys, paceKey } = require('../services/coachVoice');
 const { paceClips } = require('../services/paceClips');
-const { classes, library } = require('../data/studio');
+const { categories, classes, library } = require('../data/studio');
+const { covers } = require('../services/studioCovers');
 const script = require('./app-sounds/coach.json');
 for (const locale of ['ko','en']) {
   assert.deepEqual(Object.keys(coachClips[locale]), Object.keys(script));
@@ -63,9 +65,24 @@ for (const e of library) {
   assert.equal(/[가-힣]/.test(e.name + e.guide.join('')), !en, e.id);
 }
 assert.ok(paceClips.pace_finish);
+assert.equal(categories.length,12);
+assert.equal(classes.length,100);
+assert.equal(new Set(classes.map(c => c.id)).size,classes.length);
+assert.equal(new Set(classes.map(c => c.title)).size,classes.length);
+assert.equal(new Set(classes.map(c => [...c.ids].sort().join(','))).size,classes.length);
+assert.deepEqual(new Set(classes.flatMap(c => c.ids)),new Set(library.map(e => e.id)));
+assert.deepEqual(new Set(classes.map(c => c.level)),new Set(['beginner','intermediate','advanced']));
+for (const lesson of classes) {
+  assert.equal(new Set(lesson.ids).size,4,lesson.id);
+  assert.equal(/[가-힣]/.test(lesson.title + lesson.props),!en,lesson.id);
+  assert.ok(covers[lesson.ids[0]],lesson.id);
+  assert.ok(lesson.props.includes(en?'Wall':'벽'));
+  if (lesson.ids.some(id => ['towel_bicep_curl','prone_ytw'].includes(id)))
+    assert.ok(lesson.props.includes(en?'Towel':'수건'),lesson.id);
+}
 for (const lesson of classes) for (const rounds of [1,2,3]) {
   const session = buildSession(p,1,0,0,{lesson,rounds});
-  assert.equal(session.minutes,2+rounds*4);
+  assert.equal(session.minutes,[6,10,14][rounds-1]);
   assert.equal(session.stages.reduce((sum,stage)=>sum+stage.seconds,0), session.minutes*60);
   assert.deepEqual(session.moves.map(e=>e.id),lesson.ids);
   let last = 0;
@@ -105,4 +122,4 @@ const finished = courseState(p,[partial,{...partial,completed:true}],new Date('2
 assert.equal(finished.index,1);
 assert.equal(finished.weeks[1].count,1);
 assert.equal(finished.next.key,'2026-03-11');
-console.log(en ? 'EN' : 'KO', cases, 'plans,', tested.size, 'demonstrations OK');
+console.log(en ? 'EN' : 'KO', cases, 'plans,', classes.length, 'studio classes,', library.length, 'demos OK');
