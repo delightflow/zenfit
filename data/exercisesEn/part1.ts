@@ -375,8 +375,8 @@ export const EN_PART1: Record<string, ExerciseText> = {
       'Hold for 1 second at the top with your calves fully contracted',
       'Lower slowly',
     ],
-    tips: ['Doing them on the edge of a step increases your range of motion', 'One leg at a time is even more effective'],
-    warnings: [],
+    tips: ['Lift your heels to a comfortable height', 'Lower them slowly with control'],
+    warnings: ['Hold the back of a stable chair if you need help balancing'],
     voiceCoaching: ['Rise up!', 'Hold!', 'Lower down...'],
   },
   wall_sit: {

@@ -53,7 +53,97 @@ function pushupFamily({ ankle = [0.80, 0.185], top = 0.56, bottom = 0.25, wristZ
 
 const CHAIR_FRONT = { type: 'chair', x: -0.95, face: 1, back: false };   // 등받이 없는 의자(스툴)   // 좌석 앞모서리 x≈-0.75
 
+const onMat = [{ type: 'mat' }];
+const faceUp = { pelvis:[0,.125,0], torso:[-1,0,0], facing:[0,1,0], kneePole:[0,1,0],
+  ankle:[.42,.085,.13], footDir:[1,0,0], wrist:[.075,.05,.27], handDir:[1,0,0], elbowPole:[0,1,.4] };
+const faceDown = { pelvis:[0,.12,0], torso:[-.99,.145,0], facing:[-.145,-.99,0], headPitch:8,
+  ankle:[.863,.09,.1], footDir:[1,-.22,0], kneePole:[0,0,1], handDir:[-1,0,0] };
+function lift(camera, start, peak, period=3, props=onMat) {
+  return {camera, props, period, keys:[{t:0,pose:start},{t:.4,pose:peak},{t:.56,pose:peak}]};
+}
+
+// 한쪽씩 무릎을 드는 동안 반대쪽 정강이와 두 손을 고정한다.
+function kneeLift(sideways) {
+  const base = {pelvis:[.02,.506,0],torso:[-1,.168,0],facing:[-.168,-1,0],headPitch:8,
+    wrist:[-.44,WY,.19],handDir:[-1,0,0],elbowPole:[1,0,0]};
+  const pose = (near,far) => {
+    const p = {...base};
+    for (const [side,a,s] of [['Near',near,1],['Far',far,-1]]) {
+      const x = Math.sin(a), y = Math.cos(a);
+      const knee = sideways ? [0,-y,s*x] : [x,-y,0];
+      const shin = sideways ? [1,0,0] : [y,x,0];
+      p['ankle'+side] = [.02,.506,.095*s].map((v,i)=>v+.44*knee[i]+.43*shin[i]);
+      p['kneePole'+side] = knee;
+      p['footDir'+side] = sideways ? shin : [1,0,0];
+    }
+    return p;
+  };
+  const max = sideways ? 1.05 : 1.48;
+  const keys = Array.from({length:40},(_,i)=>{
+    const a = max * Math.sin(Math.PI*i/20)**2;
+    return {t:i/40,pose:i<20?pose(a,0):pose(0,a)};
+  });
+  return {camera:cam(sideways?[1.9,1.8,2.1]:[.5,1.15,2.7],[0,.42,0]),props:onMat,period:4.8,linear:true,keys};
+}
+
 export const EXERCISES = {
+  donkey_kick: kneeLift(false),
+  fire_hydrant: kneeLift(true),
+  calf_raise: (() => {
+    const stand = { ...STAND, pelvis:[0,.946,0], wrist:[.04,.865,.235], elbowPole:[-1,0,.3], footDir:[1,0,0] };
+    const top = {...stand,pelvis:[.03,1.035,0],wrist:[.07,.954,.235],ankle:[.03,.174,.11],footDir:[.824,-.566,0]};
+    return {camera:SIDE_STAND,props:[],period:3.2,keys:[{t:0,pose:stand},{t:.32,pose:top},{t:.63,pose:top}]};
+  })(),
+  wall_sit: (() => {
+    const pose = y => ({pelvis:[0,y,-.07],torso:[0,1,0],facing:[0,0,1],ankle:[.15,.085,.37],
+      footDir:[.08,0,1],kneePole:[.12,0,1],wrist:[.18,y+.46,.48],elbowPole:[0,-1,0]});
+    return lift(cam([2.65,1.2,2.1],[0,.62,.1]),pose(.52),pose(.526),4,[{type:'wall',z:-.2}]);
+  })(),
+  sumo_squat: (() => {
+    const pose = (y,x) => ({...STAND, pelvis:[x,y,0],torso:[-x,1,0],ankle:[0,.085,.36],
+      footDir:[.8,0,.6],kneePole:[.8,0,.75],wrist:[x+.25,y+.42,.05],elbowPole:[0,-1,.55]});
+    return lift(cam([3.1,1.35,1.5],[0,.85,0]),pose(.909,0),pose(.50,-.19),3,[]);
+  })(),
+  crunch: (() => {
+    const pose = a => ({...faceUp,torso:[-Math.cos(a),Math.sin(a),0],headPitch:7,
+      wrist:[-.32+.18*a,.32+.32*a,.055],handDir:[-.85,.12,.4],elbowPole:[1,0,1]});
+    return lift(cam([1.1,1.15,2.35],[0,.26,0]),pose(0),pose(.3));
+  })(),
+  leg_raise: {
+    camera:SIDE_LOW,props:onMat,period:3.6,linear:true,
+    keys:Array.from({length:48},(_,i)=>{
+      const a = .07 + 1.48*Math.sin(Math.PI*i/48)**2;
+      return {t:i/48,pose:{...faceUp,ankle:[.869*Math.cos(a),.125+.869*Math.sin(a),.095],
+        kneePole:[-Math.sin(a),Math.cos(a),0],footDir:[Math.cos(a+.7),Math.sin(a+.7),0]}};
+    }),
+  },
+  hollow_body_hold: (() => {
+    const pose = y => ({...faceUp,torso:[-.966,.259,0],headPitch:9,wrist:[-.966,y+.1,.2],
+      handDir:[-1,.15,0],ankle:[.845,y,.095],footDir:[1,.35,0]});
+    return lift(SIDE_LOW,pose(.315),pose(.322),3.5);
+  })(),
+  toe_touch_crunch: (() => {
+    const pose = a => ({...faceUp,torso:[-Math.cos(a),Math.sin(a),0],headPitch:12,
+      ankle:[.01,.994,.095],footDir:[-.8,.6,0],wrist:[-.22+a*.38,.6+.29*a,.15],handDir:[.62,1,0],straightArms:true});
+    return lift(cam([.6,1.1,2.6],[0,.46,0]),pose(0),pose(.36));
+  })(),
+  prone_cobra: (() => {
+    const pose = y => ({...faceDown,torso:[-.99,y,0],wrist:[.071,y,.285],handDir:[1,0,.1],elbowPole:[0,1,0]});
+    return lift(cam([.48,1.55,2.6],[0,.15,0]),pose(.18),pose(.198),4);
+  })(),
+  prone_pulldown: lift(TOP_PRONE,
+    {...faceDown,wrist:[-.98,.21,.32],elbowPole:[1,.28,1]},
+    {...faceDown,wrist:[-.49,.23,.36],elbowPole:[1,.28,.4]}),
+  plank_shoulder_tap: (() => {
+    const start = pushupFamily({ankle:[.8,.189]}).keys[0].pose;
+    const rest = [start.wrist[0],WY,.21], tap = [start.wrist[0]+.06,.46,-.125];
+    const pose = (a,b) => ({...start,ankle:[.8,.189,.13],wristNear:a,wristFar:[b[0],b[1],-b[2]],
+      elbowPole:[1,-.45,.3],handDirNear:a===tap?[-.7,.48,-.4]:[-1,0,0],handDirFar:b===tap?[-.7,.48,.4]:[-1,0,0]});
+    const base = pose(rest,rest);
+    return {camera:cam([-2.5,.92,1.6],[0,.3,0]),props:onMat,period:3.6,keys:[
+      {t:0,pose:base},{t:.2,pose:pose(tap,rest)},{t:.28,pose:pose(tap,rest)},
+      {t:.48,pose:base},{t:.52,pose:base},{t:.72,pose:pose(rest,tap)},{t:.8,pose:pose(rest,tap)}]};
+  })(),
   pushup: pushupFamily({}),
   wide_pushup: pushupFamily({ wristZ: 0.40, elbowPole: [0.15, 0.2, 1], camera: cam([-2.0, 1.15, 1.9], [-0.3, 0.3, 0]) }),
   diamond_pushup: pushupFamily({

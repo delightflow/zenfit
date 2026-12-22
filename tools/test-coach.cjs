@@ -56,7 +56,7 @@ for (let i = 0; i < 3; i++) {
   cases++;
 }
 const p = resolveProfile({courseStartedAt: '2026-03-03T12:00:00', workoutDays: [1,3,5], planWeeks: 8, goal: 'gain'}, {duration: '15', pushups:'0'});
-assert.equal(library.length,27);
+assert.equal(library.length,39);
 assert.equal(new Set(library.map(e=>e.id)).size,library.length);
 for (const e of library) {
   assert.ok(e.guide.length && e.tips.length && e.warnings.length, e.id);
