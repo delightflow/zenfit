@@ -10,7 +10,7 @@ import { hasActivePlan } from '../services/planActivation';
 
 let mobileAds: any = null;
 try {
-  mobileAds = require('react-native-google-mobile-ads').default;
+  if (__DEV__) mobileAds = require('react-native-google-mobile-ads').default;
 } catch (e) {}
 
 export default function RootLayout() {

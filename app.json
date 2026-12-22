@@ -29,6 +29,18 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.zenfit.app",
+      "versionCode": 5,
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "com.google.android.gms.permission.AD_ID",
+        "android.permission.ACCESS_ADSERVICES_AD_ID",
+        "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+        "android.permission.ACCESS_ADSERVICES_TOPICS"
+      ],
       "permissions": [
         "com.android.vending.BILLING",
         "android.permission.FOREGROUND_SERVICE",

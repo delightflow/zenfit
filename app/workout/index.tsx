@@ -891,7 +891,7 @@ function WorkoutScreenInner() {
   useEffect(() => {
     setupBackgroundAudio();
     initWorkoutNotificationChannel();
-    loadInterstitialAd(); // 광고 미리 로드
+    if (__DEV__) loadInterstitialAd(); // 테스트 광고는 개발 빌드에서만 로드
     return () => {
       if (silentSoundRef.current) {
         silentSoundRef.current.stopAsync().catch(() => {});
