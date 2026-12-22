@@ -15,6 +15,7 @@ from qwen_tts import Qwen3TTSModel
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'assets' / 'coach'
 VOICES = {'ko': ('Korean', 'Sohee'), 'en': ('English', 'Ryan')}
+PACE = {'ko': ('Korean', 'Ryan'), 'en': ('English', 'Aiden')}
 
 
 def encode(wav, rate, path):
@@ -41,17 +42,19 @@ def main():
     parser.add_argument('--batch', type=int, default=6)
     parser.add_argument('--seed', type=int, default=317)
     parser.add_argument('--lang', choices=VOICES)
+    parser.add_argument('--pace', action='store_true', help='짧은 신호를 주는 코치 음원 생성')
     parser.add_argument('--only', help='다시 생성할 키 목록 (쉼표로 구분)')
     args = parser.parse_args()
     print('GPU', torch.cuda.get_device_name(0), torch.cuda.mem_get_info(), flush=True)
     model = Qwen3TTSModel.from_pretrained(args.model, device_map='cuda:0', dtype=torch.bfloat16,
                                           attn_implementation='sdpa', local_files_only=True)
-    script = json.loads(Path(__file__).with_name('coach.json').read_text(encoding='utf8'))
+    script = json.loads(Path(__file__).with_name('pace.json' if args.pace else 'coach.json').read_text(encoding='utf8'))
     only = set(args.only.split(',')) if args.only else set()
-    for i, (lang, (language, speaker)) in enumerate(VOICES.items()):
+    voices = PACE if args.pace else VOICES
+    for i, (lang, (language, speaker)) in enumerate(voices.items()):
         if args.lang and lang != args.lang:
             continue
-        folder = OUT / lang
+        folder = (ROOT / 'assets' / 'pace' if args.pace else OUT) / lang
         keys = [k for k in script if (k in only if only else not (folder / (k+'.mp3')).exists())]
         for j in range(0, len(keys), args.batch):
             group = keys[j:j+args.batch]
@@ -66,7 +69,7 @@ def main():
                 except ValueError as error:
                     print(error, flush=True)
             print('batch', round(time.monotonic()-start,1), 's', torch.cuda.max_memory_allocated()//1048576, 'MiB',flush=True)
-    if not only and not args.lang:
+    if not only and not args.lang and not args.pace:
         lines = ['// 코칭 음원의 정적 경로를 등록한다. make_coach.py에서 생성한다.', 'export const coachClips = {']
         for lang in VOICES:
             lines.append(f'  {lang}: {{')

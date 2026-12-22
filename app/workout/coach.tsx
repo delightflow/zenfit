@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { classes } from '../../data/studio';
 import { useIsFocused } from '@react-navigation/native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { createCoachVoice, cueKeys } from '../../services/coachVoice';
+import { createCoachVoice, cueKeys, paceKey } from '../../services/coachVoice';
 import { tr } from '../../services/i18n';
 import { useStore, UserProfile } from '../../store/useStore';
 import { adjust, nextAdjustment, buildSession, courseState, dateKey, effortText, Effort, resolveProfile } from '../../data/coach';
@@ -26,13 +27,17 @@ export default function CoachScreen() {
 
 function Player({ profile }: { profile: UserProfile }) {
   const focused = useIsFocused();
+  const params = useLocalSearchParams<{lesson?:string; rounds?:string}>();
+  const lesson = classes.find(item => item.id === params.lesson);
+  const extra = lesson && {lesson, rounds:params.rounds === '3' ? 3 : params.rounds === '2' ? 2 : 1};
   const wide = useWindowDimensions().width >= 810;
   const [initial] = useState(() => {
     const st = useStore.getState();
     return { p: resolveProfile(profile, st.quizAnswers), c: courseState(profile, st.workoutLogs) };
   });
   const { p, c } = initial;
-  const [plan, setPlan] = useState(() => buildSession(p, c.week, c.index, c.last?.adjustment));
+  const [plan, setPlan] = useState(() => buildSession(p, c.week, c.index, extra ? 0 : c.last?.adjustment, extra));
+  const [brief, setBrief] = useState(!!extra);
   const [pos, setPos] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [playing, play] = useState(false);
@@ -103,23 +108,23 @@ function Player({ profile }: { profile: UserProfile }) {
     if (!sound || !focused || saved) return;
     const failed = () => { setVoiceError(true); setSound(false); };
     if (feedback && done && !next) {
-      voice.play(['finish'], tr('오늘 운동은 여기까지예요. 수고하셨어요!', 'That’s it for today. Nicely done!'), failed);
+      voice.play([brief ? 'pace_finish' : 'finish'], tr('오늘 운동은 여기까지예요. 수고하셨어요!', 'That’s it for today. Nicely done!'), failed);
     } else if (playing && !feedback && announced.current !== pos) {
       announced.current = pos;
       const duration = remaining + tr('초', ' seconds');
       const text = rest ? labels.rest + ' ' + duration + '. ' + cue
         : labels[stage.phase] + '. ' + exercise.name + ', ' + duration + '. ' + cue;
-      const keys = cueKeys(stage, next);
+      const keys = brief ? [paceKey(plan.stages,pos)] : cueKeys(stage, next);
       const instruction = rest ? cue : exercise.name + '. ' + cue;
       // 도중에 소리를 켠 경우 이미 지나간 시간은 다시 안내하지 않는다.
       if (elapsed > 0 && keys.length > 1) voice.play(keys.slice(1), instruction, failed);
       else voice.play(keys, text, failed, instruction);
     }
     return voice.stop;
-  }, [pos, playing, focused, sound, feedback, saved, voice]);
+  }, [pos, playing, focused, sound, feedback, saved, voice, brief]);
 
   function changeIntensity(delta: number) {
-    const changed = buildSession(p, c.week, c.index, adjust(plan.adjustment, delta));
+    const changed = buildSession(p, c.week, c.index, adjust(plan.adjustment, delta), extra);
     const first = pos + (rest ? 1 : stage.phase === 'work' && elapsed >= changed.work ? 2 : 0);
     setPlan({...changed, stages: [...plan.stages.slice(0,first), ...changed.stages.slice(first)]});
   }
@@ -132,8 +137,12 @@ function Player({ profile }: { profile: UserProfile }) {
     const st = useStore.getState();
     st.addWorkoutLog({ date:dateKey(new Date()), duration:Math.round(seconds/60), calories:0,
       exercises:Math.min(intervals,plan.moves.length), completed:done,
-      coach:{course:profile.courseStartedAt!, seconds, intervals, planned, effort, adjustment, title:plan.title} });
+      coach:{course:profile.courseStartedAt!, seconds, intervals, planned, effort, adjustment, title:plan.title, extra:!!extra} });
     if (done) st.completeToday();
+    if (extra) {
+      setSaved(plan.title + '  ·  ' + clock(seconds));
+      return;
+    }
     const after = courseState(p,useStore.getState().workoutLogs);
     const week = after.next ? after.weeks.findIndex(w => w.days.includes(after.next!)) + 1 : after.week;
     const follow = buildSession(p,week,after.index,adjustment);
@@ -157,7 +166,7 @@ function Player({ profile }: { profile: UserProfile }) {
   return <SafeAreaView style={s.page}>
     <ScrollView contentContainerStyle={s.body}>
       <View style={s.between}>
-        <Text style={s.eyebrow}>ULTRABODY   /   {tr(c.week+'주차','WEEK '+c.week)}</Text>
+        <Text style={[s.eyebrow,{flex:1}]}>{lesson?.title ?? 'ULTRABODY   /   ' + tr(c.week+'주차','WEEK '+c.week)}</Text>
         {!saved && <Action label={sound ? tr('음성 켜짐','Voice on') : tr('음성 꺼짐','Voice off')} onPress={() => {
           if (!sound && remaining >= 8) announced.current = -1;
           setVoiceError(false);
@@ -169,16 +178,16 @@ function Player({ profile }: { profile: UserProfile }) {
         <Text style={s.title}>{saved ? tr('기록을 저장했어요','Session saved') : done ? tr('오늘 운동 완료!','Session complete!') : tr('여기까지 할까요?', 'Finish here?')}</Text>
         <Text style={s.copy}>{tr('진행 시간 ','Time ')}{clock(measured.current.seconds)}  ·  {tr('완료한 운동 구간 ','Work intervals ')}{measured.current.intervals}/{planned}</Text>
         {saved ? <>
-          <Text style={s.eyebrow}>{tr('다음 운동','NEXT SESSION')}</Text>
+          <Text style={s.eyebrow}>{extra ? tr('추가 수업','EXTRA CLASS') : tr('다음 운동','NEXT SESSION')}</Text>
           <Text style={s.heading}>{saved}</Text>
           <Action primary label={tr('주간 리포트 보기','See weekly report')} onPress={() => router.replace('/(tabs)/analysis')} />
           <Action label={tr('홈으로','Home')} onPress={home} />
         </> : <>
           {hasWork && <>
             <Text style={s.heading}>{tr('오늘 강도는 어땠나요?', 'How did that feel?')}</Text>
-            <Text style={s.copy}>{tr('선택하면 기록을 저장하고 다음 운동과 휴식 시간을 조절해요.','Choose to save and adjust the work and rest intervals for next time.')}</Text>
+            <Text style={s.copy}>{extra ? tr('선택하면 정규 코스의 강도를 바꾸지 않고 기록을 저장해요.', 'Save this class without changing your course intensity.') : tr('선택하면 기록을 저장하고 다음 운동과 휴식 시간을 조절해요.','Choose to save and adjust the work and rest intervals for next time.')}</Text>
             {(['easy','right','hard'] as const).map((e,i) => <Action key={e} primary={i===1}
-              label={effortText[e] + '   ·   ' + effortDelta(e)} onPress={() => finish(e)} />)}
+              label={effortText[e] + (extra ? '' : '   ·   ' + effortDelta(e))} onPress={() => finish(e)} />)}
           </>}
           {!hasWork && <Text style={s.copy}>{tr('본운동을 시작한 뒤부터 기록을 남길 수 있어요.', 'Start a work interval to log this session.')}</Text>}
           {next && <Action label={tr('계속하기','Continue')} onPress={() => {setFeedback(false);play(true);}} />}
@@ -209,6 +218,9 @@ function Player({ profile }: { profile: UserProfile }) {
             </View>}
           </View>
         </View>
+        {!active && !extra && <Action label={brief ? tr('라이언  ⇄  소희의 자세 설명 듣기','Aiden  ⇄  Switch to form cues with Ryan')
+          : tr('소희  ⇄  라이언의 짧은 신호 듣기','Ryan  ⇄  Switch to pace cues with Aiden')}
+          onPress={() => {setBrief(!brief);setSound(true);setVoiceError(false);}} />}
         <View style={s.card}>
           {!rest && next && <Text style={s.small}>{tr('다음  /  ','NEXT  /  ')}{next.phase === 'rest' ? labels.rest+'  '+next.seconds+'s  ·  '+plan.stages[pos+2].exercise.name : next.exercise.name}</Text>}
           <Text style={s.copy}>{exercise.warnings[0]}</Text>

@@ -4,8 +4,21 @@ import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
 import { getNativeSourceFromSource } from 'expo-av/build/AV';
 import { coachClips } from './coachClips.generated';
+import { paceClips } from './paceClips';
 import { isEn } from './i18n';
 import type { Stage } from '../data/coach';
+
+export function paceKey(stages: Stage[], pos: number): keyof typeof paceClips {
+  const phase = stages[pos].phase;
+  const n = stages.slice(0, pos).filter(s => s.phase === phase).length;
+  switch (phase) {
+    case 'warm': return n === 0 ? 'pace_warm' : 'pace_easy';
+    case 'cool': return n === 0 ? 'pace_cool' : 'pace_release';
+    case 'rest': return n % 2 ? 'pace_break' : 'pace_rest';
+    case 'work': return stages[pos+2]?.phase === 'cool' ? 'pace_last'
+      : (['pace_start','pace_again','pace_steady'] as const)[n % 3];
+  }
+}
 
 export function cueKeys(stage: Stage, next?: Stage): string[] {
   const id = stage.exercise.id;
@@ -17,7 +30,7 @@ export function cueKeys(stage: Stage, next?: Stage): string[] {
   }
 }
 
-const clips: Record<string, number> = isEn ? coachClips.en : coachClips.ko;
+const clips: Record<string, number> = { ...(isEn ? coachClips.en : coachClips.ko), ...paceClips };
 
 // 모바일 브라우저에서 첫 재생 때 허용한 오디오 요소를 다음 구간에도 사용한다.
 export function createCoachVoice() {

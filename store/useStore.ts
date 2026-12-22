@@ -38,6 +38,7 @@ export interface WorkoutLog {
   duration: number; // minutes
   calories: number;
   coach?: {
+    extra?: boolean;
     course: string;
     effort: 'easy' | 'right' | 'hard';
     adjustment: number;

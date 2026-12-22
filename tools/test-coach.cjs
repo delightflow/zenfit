@@ -16,7 +16,9 @@ require.extensions['.ts'] = (m, path) => m._compile(ts.transpileModule(fs.readFi
 require.extensions['.mp4'] = (m, path) => { assert.ok(fs.statSync(path).size > 1000); m.exports = path; };
 require.extensions['.mp3'] = require.extensions['.mp4'];
 const { coachClips } = require('../services/coachClips.generated');
-const { cueKeys } = require('../services/coachVoice');
+const { cueKeys, paceKey } = require('../services/coachVoice');
+const { paceClips } = require('../services/paceClips');
+const { classes, library } = require('../data/studio');
 const script = require('./app-sounds/coach.json');
 for (const locale of ['ko','en']) {
   assert.deepEqual(Object.keys(coachClips[locale]), Object.keys(script));
@@ -54,6 +56,27 @@ for (let i = 0; i < 3; i++) {
   cases++;
 }
 const p = resolveProfile({courseStartedAt: '2026-03-03T12:00:00', workoutDays: [1,3,5], planWeeks: 8, goal: 'gain'}, {duration: '15', pushups:'0'});
+assert.equal(library.length,27);
+assert.equal(new Set(library.map(e=>e.id)).size,library.length);
+for (const e of library) {
+  assert.ok(e.guide.length && e.tips.length && e.warnings.length, e.id);
+  assert.equal(/[가-힣]/.test(e.name + e.guide.join('')), !en, e.id);
+}
+assert.ok(paceClips.pace_finish);
+for (const lesson of classes) for (const rounds of [1,2,3]) {
+  const session = buildSession(p,1,0,0,{lesson,rounds});
+  assert.equal(session.minutes,2+rounds*4);
+  assert.equal(session.stages.reduce((sum,stage)=>sum+stage.seconds,0), session.minutes*60);
+  assert.deepEqual(session.moves.map(e=>e.id),lesson.ids);
+  let last = 0;
+  for (const [i,stage] of session.stages.entries()) {
+    assert.ok(library.includes(stage.exercise));
+    const key = paceKey(session.stages,i);
+    assert.ok(paceClips[key],key);
+    if (key==='pace_last') last++;
+  }
+  assert.equal(last,1);
+}
 const logs = [true, true, false].map(completed => ({date:'2026-03-04', completed, duration: 5}));
 const state = courseState(p, logs, new Date('2026-03-10T09:00:00'));
 assert.equal(state.weeks.length, 8);
@@ -65,6 +88,10 @@ assert.equal(adjust(10,5),10);
 assert.equal(adjust(-10,-5),-10);
 const partial = {date:'2026-03-10',completed:false,coach:{course:p.courseStartedAt,seconds:31,effort:'hard',intervals:1,adjustment:-5}};
 const first = courseState(p,[partial],new Date('2026-03-10T10:00:00'));
+const bonus = courseState(p,[partial,{...partial,completed:true,coach:{...partial.coach,extra:true,seconds:360,adjustment:0}}],new Date('2026-03-10T10:00:00'));
+assert.equal(bonus.index,0);
+assert.equal(bonus.weeks[1].seconds,391);
+assert.equal(bonus.last.adjustment,-5);
 assert.equal(first.index,0);
 assert.equal(first.weeks[1].seconds,31);
 assert.equal(first.weeks[1].count,0);

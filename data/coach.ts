@@ -3,6 +3,7 @@ import type { UserProfile, WorkoutLog } from '../store/useStore';
 import { tr } from '../services/i18n';
 import { exercises, Exercise } from './exercises';
 import { getCourseStatus, templateFor } from './course';
+import type { StudioClass } from './studio';
 
 export type Effort = NonNullable<WorkoutLog['coach']>['effort'];
 export const effortText = {
@@ -35,9 +36,12 @@ const sizes = {
 const catalog = new Map(exercises.map(e => [e.id, e]));
 const move = (id: string) => catalog.get(id)!;
 export type Stage = { phase: 'warm' | 'work' | 'rest' | 'cool'; seconds: number; exercise: Exercise; round: number };
-export function buildSession(profile: UserProfile, week: number, index: number, adjustment = 0) {
-  const minutes = ([15, 20, 30, 45].find(n => n === profile.sessionMinutes) ?? 20) as keyof typeof sizes;
-  const { warm, count, rounds, cool } = sizes[minutes];
+export function buildSession(profile: UserProfile, week: number, index: number, adjustment = 0,
+  extra?: { lesson: StudioClass; rounds: number }) {
+  const length = ([15, 20, 30, 45].find(n => n === profile.sessionMinutes) ?? 20) as keyof typeof sizes;
+  const { warm, count, rounds, cool } = extra
+    ? {warm:1, count:extra.lesson.ids.length, rounds:extra.rounds, cool:1} : sizes[length];
+  const minutes = warm + count * rounds + cool;
   const w = templateFor(week, profile.planWeeks ?? 8).week;
   const variant = (index + Math.floor((week - 1) / 2)) % 3;
   const novice = profile.experience === 'beginner' || profile.pushups === '0';
@@ -57,11 +61,11 @@ export function buildSession(profile: UserProfile, week: number, index: number, 
   const emphasis = profile.goal === 'gain' ? [press, legs, back, core]
     : profile.goal === 'lose' ? [novice ? 'squat' : 'high_knees', core, legs, back, press]
     : [legs, core, press, back];
-  const ids = [...new Set([...(lead ? [lead[0]] : []), ...emphasis, 'glute_bridge', 'bird_dog',
+  const ids = extra?.lesson.ids ?? [...new Set([...(lead ? [lead[0]] : []), ...emphasis, 'glute_bridge', 'bird_dog',
     'squat', 'dead_bug', 'prone_ytw', 'lunge', 'plank', 'reverse_snow_angel'])].slice(0, count);
   const moves = ids.map(move);
   const base = novice ? 20 : profile.experience === 'advanced' ? 35 : 30;
-  const work = Math.max(10, Math.min(50, base + [0, 0, 5, -5, 5, 5, 10, 0][w - 1] + adjustment));
+  const work = Math.max(10, Math.min(50, (extra ? Math.min(30,base) : base + [0, 0, 5, -5, 5, 5, 10, 0][w - 1]) + adjustment));
   const stages: Stage[] = [];
   function gentle(phase: 'warm' | 'cool', duration: number) {
     for (let i = 0; i < duration * 2; i++) {
@@ -78,12 +82,12 @@ export function buildSession(profile: UserProfile, week: number, index: number, 
     }
   }
   gentle('cool', cool);
-  const props = [
+  const props = extra ? extra.lesson.props : [
     tr('벽', 'wall'), ids.includes('incline_pushup') && tr('고정된 받침', 'stable raised surface'),
     (ids.includes('towel_bicep_curl') || ids.includes('prone_ytw')) && tr('수건', 'towel'),
   ].filter(Boolean).join(' · ');
   return { minutes, moves, stages, work, rounds, warm, cool, props, goal,
-    title: (lead?.[1] ?? goal) + tr(' 중심 전신 운동', ' • Full body'), adjustment };
+    title: extra?.lesson.title ?? (lead?.[1] ?? goal) + tr(' 중심 전신 운동', ' • Full body'), adjustment };
 }
 
 export function dateKey(date: Date) {
@@ -100,7 +104,7 @@ export function courseState(profile: UserProfile, logs: WorkoutLog[], now = new 
     const sessions = logs.filter(l => l.date === key && (!l.coach || l.coach.course === start));
     return { key, date, sessions, done: sessions.some(l => l.completed), planned: profile.workoutDays.includes(date.getDay()) };
   });
-  const history = days.flatMap(day => day.sessions).filter(l => l.coach);
+  const history = days.flatMap(day => day.sessions).filter(l => l.coach && !l.coach.extra);
   const last = history[history.length - 1]?.coach;
   const index = history.filter(l => l.completed).length;
   const weeks = Array.from({ length: status.length }, (_, i) => {

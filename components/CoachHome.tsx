@@ -7,6 +7,7 @@ import { useStore, UserProfile } from '../store/useStore';
 import { buildSession, courseState, resolveProfile, mission, effortText } from '../data/coach';
 import { tr } from '../services/i18n';
 import { Action, Demo, s, mint, clock, hasFilm } from './CoachKit';
+import { classes, library } from '../data/studio';
 
 const weekdays = tr(['일','월','화','수','목','금','토'], ['Su','Mo','Tu','We','Th','Fr','Sa']);
 const shortDate = (d: Date) => (d.getMonth() + 1) + '/' + d.getDate();
@@ -67,6 +68,16 @@ export default function CoachHome({ profile, report = false }: { profile: UserPr
               onPress={() => router.push('/workout/coach')} />
           </View>
         </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/workout/studio')}
+          style={[s.card,s.between,{backgroundColor:'#15332C'}]}>
+          <View style={{flex:1,gap:4}}>
+            <Text style={s.eyebrow}>ULTRABODY STUDIO</Text>
+            <Text style={s.heading}>{tr('짧은 수업과 동작 사전','Short classes & move library')}</Text>
+            <Text style={s.small}>{tr('6분부터 · 수업 '+classes.length+'개 · 동작 '+library.length+'개',
+              'From 6 min · '+classes.length+' classes · '+library.length+' moves')}</Text>
+          </View>
+          <Text style={[s.title,{color:mint}]}>›</Text>
+        </Pressable>
         <View style={s.card}>
           <View style={s.between}>
             <Text style={s.heading}>{tr('운동 순서', 'Session outline')}</Text>

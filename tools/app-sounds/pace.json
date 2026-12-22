@@ -1,0 +1,13 @@
+{
+  "warm": ["가볍게 몸을 풀어 볼게요.", "Let’s warm up. Keep it light."],
+  "start": ["준비되셨죠? 시작합니다.", "Ready? Let’s go."],
+  "rest": ["지금은 휴식 시간입니다.", "Take a break. Catch your breath."],
+  "cool": ["이제 천천히 마무리할게요.", "Let’s cool down. Nice and easy."],
+  "easy": ["무리하지 말고 가볍게 움직여요.", "Keep it easy. Move at your own pace."],
+  "again": ["좋아요. 다음 동작 시작할게요.", "Looking good! Let's start the next move."],
+  "steady": ["자, 자기 속도에 맞춰서 시작해요.", "Here we go. Find your rhythm."],
+  "break": ["잘했어요. 잠시 쉬어 갑니다.", "Well done. Take a moment to rest."],
+  "release": ["마지막으로 어깨를 가볍게 풀어 주세요.", "Relax your shoulders and breathe out slowly."],
+  "finish": ["오늘도 해냈어요. 수고하셨습니다.", "You did it. Great work today!"],
+  "last": ["마지막 동작이에요. 끝까지 힘내세요.", "One more move. You've got this!"]
+}
