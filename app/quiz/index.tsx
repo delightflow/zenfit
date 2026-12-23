@@ -520,6 +520,7 @@ function Paywall({
   const disabled = busy || !!store && (store.busy || !store.prices[selected]);
   const price = store ? store.prices[selected] ?? '—' : formatWon(offer.price);
   const [showPolicy, setShowPolicy] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
   const name = (answers.name || '').trim();
 
   const startCheckout = async () => {
@@ -600,6 +601,28 @@ function Paywall({
             <Text style={styles.policyToggle}>{tr('구매 복원', 'Restore purchases')}</Text>
           </TouchableOpacity>
         )}
+        {store && Platform.OS === 'android' && (code === null ? (
+          <TouchableOpacity onPress={() => setCode('')}>
+            <Text style={styles.policyToggle}>{tr('이용 코드 입력', 'Enter access code')}</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={{ gap: Spacing.sm }}>
+            <TextInput
+              style={styles.codeInput}
+              value={code}
+              onChangeText={setCode}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              placeholder={tr('이용 코드', 'Access code')}
+              placeholderTextColor={Colors.textMuted}
+              accessibilityLabel={tr('이용 코드', 'Access code')}
+              onSubmitEditing={() => store.redeem(code)}
+            />
+            <TouchableOpacity disabled={store.busy || !code.trim()} onPress={() => store.redeem(code)}>
+              <Text style={styles.policyToggle}>{tr('코드 적용', 'Apply code')}</Text>
+            </TouchableOpacity>
+          </View>
+        ))}
         {error || store?.message ? <Text style={styles.errorText}>{error || store?.message}</Text> : null}
 
         <TouchableOpacity onPress={() => setShowPolicy(!showPolicy)}>
@@ -645,6 +668,10 @@ function Paywall({
 const styles = StyleSheet.create({
   ...quizStyles,
   introWrap: { padding: Spacing.lg, paddingTop: Spacing.xl, flexGrow: 1, justifyContent: 'center' },
+  codeInput: {
+    color: Colors.text, fontSize: FontSize.md, textAlign: 'center', padding: Spacing.md,
+    backgroundColor: Colors.card, borderRadius: BorderRadius.lg, borderWidth: 1, borderColor: Colors.cardBorder,
+  },
   brand: { color: Colors.primary, fontSize: FontSize.md, fontWeight: '800', textAlign: 'center', letterSpacing: 2 },
   heroTitle: { color: Colors.text, fontSize: 34, fontWeight: '900', textAlign: 'center', marginTop: Spacing.md },
   heroSub: { color: Colors.textSecondary, fontSize: FontSize.md, textAlign: 'center', marginTop: Spacing.sm, lineHeight: 24 },

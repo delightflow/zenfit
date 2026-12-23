@@ -73,6 +73,19 @@ test('Play 승인, 대기, 환불, 소비 및 상품 확인', async () => {
   assert.equal(await status(), 403);
 });
 
+test('심사 코드는 Android에서 설정된 값과 같을 때만 승인', async () => {
+  const secrets = { GOOGLE_SERVICE_ACCOUNT: '{}', APPLE_IAP_KEY: '{}', POLAR_TOKEN: 'test', REVIEW_CODE: 'UBR-TEST' };
+  const args = { provider: 'android', key: 'UBR-TEST', plan };
+  global.fetch = async () => { throw Error(); };
+  const r = await verify(args, secrets);
+  assert.equal(r.status, 200);
+  assert.equal(Date.parse((await r.json()).expiresAt), Date.now() + 56*86400000);
+  for (const [change, env] of [[{ key: 'UBR-OTHER' }, {}], [{ provider: 'ios' }, {}], [{ provider: 'polar' }, {}],
+    [{}, { REVIEW_CODE: undefined }], [{ key: '' }, { REVIEW_CODE: '' }]]) {
+    assert.notEqual((await verify({ ...args, ...change }, { ...secrets, ...env })).status, 200);
+  }
+});
+
 test('Apple 비갱신 거래, 계정 토큰, 취소와 앱 식별자 확인', async () => {
   const args = { provider: 'ios', key: '123', proof, plan };
   assert.equal((await verify(args)).status, 503);

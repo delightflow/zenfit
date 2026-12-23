@@ -92,6 +92,31 @@ export function useStoreBilling() {
     }
   }
 
+  /** Play 심사자가 받은 코드를 서버에서 확인하고 이용권을 연다 */
+  async function redeem(input: string) {
+    const key = input.trim();
+    if (!key || processing.current) return;
+    processing.current = true;
+    setBusy(true);
+    setMessage('');
+    try {
+      const plan: PlanId = 'plan_8w';
+      const result = await verifyReceipt({ plan, key });
+      if (typeof result === 'string') {
+        setMessage(tr('사용할 수 없는 코드예요.', 'This code is not valid.'));
+        return;
+      }
+      activatePlan({ planId: plan, status: 'paid', orderId: provider + '-review', paymentKey: key, paidAt: result.paidAt });
+      await useStore.getState().saveToStorage();
+      router.replace('/(tabs)');
+    } catch {
+      setMessage(tr('코드를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.', "Couldn't check the code. Please try again."));
+    } finally {
+      processing.current = false;
+      setBusy(false);
+    }
+  }
+
   useEffect(() => {
     const updated = iap.purchaseUpdatedListener(p => { void run('update', undefined, p); });
     const failed = iap.purchaseErrorListener(e => {
@@ -101,5 +126,5 @@ export function useStoreBilling() {
     void run('load');
     return () => { updated.remove(); failed.remove(); void iap.endConnection(); };
   }, []);
-  return { prices, busy, message, buy: (id: PlanId) => run('buy', id), restore: () => run('restore') };
+  return { prices, busy, message, buy: (id: PlanId) => run('buy', id), restore: () => run('restore'), redeem };
 }
