@@ -29,7 +29,7 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.zenfit.app",
-      "versionCode": 10,
+      "versionCode": 11,
       "blockedPermissions": [
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
@@ -42,9 +42,7 @@
         "android.permission.ACCESS_ADSERVICES_TOPICS"
       ],
       "permissions": [
-        "com.android.vending.BILLING",
-        "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+        "com.android.vending.BILLING"
       ]
     },
     "web": {
