@@ -6,6 +6,7 @@ import { getNativeSourceFromSource } from 'expo-av/build/AV';
 import { coachClips } from './coachClips.generated';
 import { paceClips } from './paceClips';
 import { isEn } from './i18n';
+import { mediaSource } from './mediaSource';
 import type { Stage } from '../data/coach';
 
 export function paceKey(stages: Stage[], pos: number): keyof typeof paceClips {
@@ -86,7 +87,7 @@ export function createCoachVoice() {
           await web.play();
         } else {
           const sound = new Audio.Sound();
-          await sound.loadAsync(src);
+          await sound.loadAsync(mediaSource(src));
           if (token !== version) { await sound.unloadAsync(); return; }
           native = sound;
           sound.setOnPlaybackStatusUpdate(status => {

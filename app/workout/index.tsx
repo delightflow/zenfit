@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Vibration, Modal,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, router } from 'expo-router';
 import { hasActivePlan } from '../../services/planActivation';
+import { mediaSource } from '../../services/mediaSource';
 import type { Exercise, SetDetail, WorkoutPlan } from '../../data/exercises';
 import { tr, isEn, fmtReps, fmtKg, SPEECH_LANG } from '../../services/i18n';
 
@@ -357,7 +358,7 @@ const playCountAudio = async (source: any) => {
       _activeCountSound.unloadAsync().catch(() => {});
       _activeCountSound = null;
     }
-    const { sound } = await Audio.Sound.createAsync(source, { volume: 1.0 });
+    const { sound } = await Audio.Sound.createAsync(mediaSource(source), { volume: 1.0 });
     _activeCountSound = sound;
     await sound.playAsync();
     sound.setOnPlaybackStatusUpdate((status: any) => {
@@ -587,7 +588,7 @@ function WorkoutScreenInner() {
         await coachingActiveSoundRef.current.stopAsync().catch(() => {});
         await coachingActiveSoundRef.current.unloadAsync().catch(() => {});
       }
-      const { sound } = await Audio.Sound.createAsync(source, { volume: 1.0 });
+      const { sound } = await Audio.Sound.createAsync(mediaSource(source), { volume: 1.0 });
       coachingActiveSoundRef.current = sound;
       await sound.playAsync();
       await new Promise<void>((resolve) => {
@@ -621,7 +622,7 @@ function WorkoutScreenInner() {
     if (!silentSoundRef.current && Audio?.Sound) {
       try {
         const { sound } = await Audio.Sound.createAsync(
-          COUNT_SOUND_SOURCES[1], { isLooping: true, volume: 0.001 }
+          mediaSource(COUNT_SOUND_SOURCES[1]), { isLooping: true, volume: 0.001 }
         );
         await sound.setProgressUpdateIntervalAsync(200);
         silentSoundRef.current = sound;
@@ -927,7 +928,7 @@ function WorkoutScreenInner() {
           // Use a real (non-silent) audio source at near-zero volume.
           // Android drops truly silent streams, killing the JS thread.
           const { sound } = await Audio.Sound.createAsync(
-            COUNT_SOUND_SOURCES[1],
+            mediaSource(COUNT_SOUND_SOURCES[1]),
             { isLooping: true, volume: 0.001 }
           );
           // Fast native callbacks keep JS thread alive in background
@@ -1888,7 +1889,7 @@ function WorkoutScreenInner() {
               <View style={styles.exerciseDemoCard}>
                 <Video
                   key={ex.id}
-                  source={exerciseMedia.demo}
+                  source={mediaSource(exerciseMedia.demo)}
                   style={styles.exerciseMediaImage}
                   videoStyle={styles.exerciseMediaImage}
                   resizeMode={ResizeMode?.CONTAIN ?? 'contain'}

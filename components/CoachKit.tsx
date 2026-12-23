@@ -4,6 +4,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Video, ResizeMode } from 'expo-av';
 import { useIsFocused } from '@react-navigation/native';
 import { getExerciseDemo } from '../services/exerciseDemos';
+import { mediaSource } from '../services/mediaSource';
 import { tr } from '../services/i18n';
 import type { Exercise } from '../data/exercises';
 
@@ -33,7 +34,7 @@ export function Demo({ exercise, playing = true }: { exercise: Exercise; playing
   const run = playing && focused;
   return <View style={s.frame}>
     {!source || failed ? <Text style={s.copy}>{exercise.guide[0]}</Text>
-      : <Video key={source} source={source} style={StyleSheet.absoluteFill} videoStyle={{width:'100%',height:'100%'}} resizeMode={ResizeMode.CONTAIN}
+      : <Video key={source} source={mediaSource(source)} style={StyleSheet.absoluteFill} videoStyle={{width:'100%',height:'100%'}} resizeMode={ResizeMode.CONTAIN}
             isMuted isLooping shouldPlay={run} onError={onError} />}
     <Pressable accessibilityRole="button" disabled={!hasFilm(exercise) && !angle} onPress={() => { setModel(!model); setFailed(false); }} style={s.tag}>
       <Text style={s.small}>{angle ? (model ? tr('3D  ⇄  기본 각도', '3D  ⇄  Main view') : tr('3D  ⇄  다른 각도', '3D  ⇄  Second view')) :
