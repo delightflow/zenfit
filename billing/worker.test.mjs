@@ -84,6 +84,10 @@ test('심사 코드는 Android에서 설정된 값과 같을 때만 승인', asy
     [{}, { REVIEW_CODE: undefined }], [{ key: '' }, { REVIEW_CODE: '' }]]) {
     assert.notEqual((await verify({ ...args, ...change }, { ...secrets, ...env })).status, 200);
   }
+  const tester = { ...args, key: 'UBT-TEST' };
+  assert.notEqual((await verify(tester, secrets)).status, 200);
+  assert.equal((await verify(tester, { ...secrets, TESTER_CODE: 'UBT-TEST' })).status, 200);
+  assert.notEqual((await verify({ ...tester, provider: 'ios' }, { ...secrets, TESTER_CODE: 'UBT-TEST' })).status, 200);
 });
 
 test('Apple 비갱신 거래, 계정 토큰, 취소와 앱 식별자 확인', async () => {

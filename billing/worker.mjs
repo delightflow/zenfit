@@ -59,8 +59,8 @@ export default {
     if (input.checkOnly === true && provider !== 'polar') return reply(200, { ready: true });
     if (typeof key !== 'string' || !key || key.length > 4096 || !Object.hasOwn(offers, plan)) return reply(400);
     const offer = offers[plan];
-    // Play 심사자용 코드. REVIEW_CODE를 지우면 앱이 다음에 이용권을 확인할 때 해제된다.
-    const review = provider === 'android' && !!env.REVIEW_CODE && key === env.REVIEW_CODE;
+    // Play 심사자용과 비공개 테스터용 코드. 비밀 값을 지우면 앱이 다음에 이용권을 확인할 때 해제된다.
+    const review = provider === 'android' && [env.REVIEW_CODE, env.TESTER_CODE].includes(key);
     try {
       const start = review ? Date.now() : provider === 'polar' ? await verifyPolar(input, offer, env) : await verifyStore(input, env);
       if (!Number.isFinite(start) || start <= 0 || start > Date.now()) return reply(403);
